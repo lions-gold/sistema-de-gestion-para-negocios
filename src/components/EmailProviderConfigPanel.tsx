@@ -1225,26 +1225,26 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
   return (
     <div className={compact ? 'space-y-4' : 'space-y-6'}>
       {/* Section Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-cyan-400/15 pb-4">
         <div>
-          <h2 className="text-base sm:text-lg font-bold text-white font-display flex items-center gap-2">
-            <Server className="w-5 h-5 text-amber-400 shrink-0" />
+          <h2 className="text-base sm:text-lg font-bold text-slate-100 font-display flex items-center gap-2">
+            <Server className="w-5 h-5 text-cyan-400 shrink-0" />
             <span>{tr('Configuración de Tienda (Correo, Push y Pagos POS)', 'Store Settings (Email, Push & POS Payments)', '店铺配置（邮件、推送与 POS 收款）')}</span>
           </h2>
-          <p className="text-xs text-zinc-400 mt-1">
+          <p className="text-xs text-slate-400 mt-1">
             {tr('Administra alertas de stock, reportes SMTP/Resend y los métodos de cobro propios para clientes de', 'Manage stock alerts, SMTP/Resend reports, and your own payment methods for customers of', '管理库存预警、SMTP/Resend 报告以及以下店铺的专属客户收款方式：')}{' '}
-            <strong className="text-zinc-200">{storeName || tr('tu tienda', 'your store', '您的店铺')}</strong>.
+            <strong className="text-slate-200">{storeName || tr('tu tienda', 'your store', '您的店铺')}</strong>.
           </p>
         </div>
 
-        <div className="flex items-center gap-1.5 bg-[#09090b] p-1 rounded-xl border border-white/[0.08] self-start lg:self-auto overflow-x-auto max-w-full no-scrollbar">
+        <div className="flex items-center gap-1.5 aurora-glass-deep p-1.5 rounded-xl self-start lg:self-auto overflow-x-auto max-w-full no-scrollbar">
           <button
             type="button"
             onClick={() => setSubTab('config')}
             className={`px-3 py-2 min-h-[38px] rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
               subTab === 'config'
-                ? 'bg-amber-400 text-zinc-950 font-bold'
-                : 'text-zinc-400 hover:text-white'
+                ? 'aurora-btn-primary font-bold'
+                : 'text-slate-400 hover:text-white'
             }`}
           >
             {tr('Credenciales y Alertas', 'Credentials & Alerts', '凭据与预警')}
@@ -1254,8 +1254,8 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
             onClick={() => setSubTab('payment_methods')}
             className={`px-3 py-2 min-h-[38px] rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
               subTab === 'payment_methods'
-                ? 'bg-amber-400 text-zinc-950 font-bold'
-                : 'text-zinc-400 hover:text-white'
+                ? 'aurora-btn-primary font-bold'
+                : 'text-slate-400 hover:text-white'
             }`}
           >
             <Wallet className="w-3.5 h-3.5" />
@@ -1266,8 +1266,8 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
             onClick={() => setSubTab('history')}
             className={`px-3 py-2 min-h-[38px] rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
               subTab === 'history'
-                ? 'bg-amber-400 text-zinc-950 font-bold'
-                : 'text-zinc-400 hover:text-white'
+                ? 'aurora-btn-primary font-bold'
+                : 'text-slate-400 hover:text-white'
             }`}
           >
             <Clock className="w-3.5 h-3.5" />
@@ -1281,14 +1281,14 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
           className={`p-3.5 rounded-xl border text-xs sm:text-sm flex items-start gap-2.5 ${
             feedback.type === 'success'
               ? 'bg-emerald-950/50 border-emerald-500/40 text-emerald-200'
-              : 'bg-red-950/50 border-red-500/40 text-red-200'
+              : 'bg-rose-950/50 border-rose-500/40 text-rose-200'
           }`}
           role="status"
         >
           {feedback.type === 'success' ? (
             <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
           ) : (
-            <AlertTriangle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+            <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
           )}
           <span className="flex-1">{feedback.text}</span>
         </div>
@@ -1297,14 +1297,14 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
       {subTab === 'config' ? (
         <div className="space-y-5">
           {/* Real-Time Browser Push Notifications (Foreground & Background) */}
-          <div className="p-4 rounded-xl bg-[#09090b] border border-white/[0.1] space-y-3.5">
+          <div className="p-4 sm:p-5 aurora-card space-y-3.5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-start gap-3">
                 <div
                   className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 border ${
                     notifPerm === 'granted' && notifPrefs.enabled
                       ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-400'
-                      : 'bg-amber-400/10 border-amber-400/30 text-amber-400'
+                      : 'bg-cyan-400/10 border-cyan-400/30 text-cyan-300'
                   }`}
                 >
                   {notifPerm === 'granted' && notifPrefs.enabled ? (
@@ -1314,10 +1314,10 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                   )}
                 </div>
                 <div className="space-y-0.5">
-                  <div className="text-sm font-bold text-white flex flex-wrap items-center gap-2">
+                  <div className="text-sm font-bold text-slate-100 flex flex-wrap items-center gap-2">
                     <span>{tr('Notificaciones del Navegador (Tiempo Real y Segundo Plano)', 'Browser Notifications (Real-Time & Background)', '浏览器通知（实时与后台）')}</span>
                   </div>
-                  <p className="text-xs text-zinc-400">
+                  <p className="text-xs text-slate-400">
                     {notifPerm === 'unsupported'
                       ? tr('Este navegador no soporta la API de Notification.', 'This browser does not support the Notification API.', '此浏览器不支持 Notification API。')
                       : notifPerm === 'denied'
@@ -1335,7 +1335,7 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                     <button
                       type="button"
                       onClick={handleRequestBrowserPush}
-                      className="px-3.5 py-2 min-h-[40px] rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 text-xs font-bold flex items-center gap-1.5 whitespace-nowrap"
+                      className="aurora-btn-primary px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap"
                     >
                       <Bell className="w-3.5 h-3.5" />
                       <span>{tr('Activar Notificaciones', 'Enable Notifications', '开启通知')}</span>
@@ -1346,9 +1346,9 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                         type="button"
                         onClick={handleTestBrowserPush}
                         disabled={isTestingPush}
-                        className="px-3 py-2 min-h-[40px] rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-amber-400/35 text-amber-300 text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50"
+                        className="aurora-btn-secondary px-3 py-2 min-h-[40px] rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50"
                       >
-                        <Send className="w-3.5 h-3.5" />
+                        <Send className="w-3.5 h-3.5 text-cyan-300" />
                         <span>{tr('Probar Push', 'Test Push', '测试推送')}</span>
                       </button>
                       <button
@@ -1358,8 +1358,8 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                         }
                         className={`px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-bold whitespace-nowrap transition-colors ${
                           notifPrefs.enabled
-                            ? 'bg-emerald-500 text-zinc-950'
-                            : 'bg-zinc-800 text-zinc-300 border border-white/[0.1]'
+                            ? 'bg-emerald-500 text-slate-950'
+                            : 'aurora-glass-deep text-slate-300'
                         }`}
                       >
                         {notifPrefs.enabled ? tr('Push Activo', 'Push Active', '推送已开启') : tr('Push Pausado', 'Push Paused', '推送已暂停')}
@@ -1371,40 +1371,40 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
             </div>
 
             {notifPerm === 'granted' && (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-white/[0.06] text-xs">
-                <label className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#111114] border border-white/[0.07] cursor-pointer">
-                  <span className="text-zinc-300">{tr('Alertas stock crítico', 'Critical stock alerts', '严重低库存预警')}</span>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-cyan-400/15 text-xs">
+                <label className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl aurora-glass-deep cursor-pointer">
+                  <span className="text-slate-300">{tr('Alertas stock crítico', 'Critical stock alerts', '严重低库存预警')}</span>
                   <input
                     type="checkbox"
                     checked={notifPrefs.notifyCriticalStock}
                     onChange={(e) =>
                       saveBrowserNotificationPrefs({ notifyCriticalStock: e.target.checked })
                     }
-                    className="accent-amber-400 w-4 h-4"
+                    className="accent-cyan-400 w-4 h-4"
                   />
                 </label>
 
-                <label className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#111114] border border-white/[0.07] cursor-pointer">
-                  <span className="text-zinc-300">{tr('Cierres de caja Z', 'Z Cash Closings', 'Z 结账通知')}</span>
+                <label className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl aurora-glass-deep cursor-pointer">
+                  <span className="text-slate-300">{tr('Cierres de caja Z', 'Z Cash Closings', 'Z 结账通知')}</span>
                   <input
                     type="checkbox"
                     checked={notifPrefs.notifyCashClosing}
                     onChange={(e) =>
                       saveBrowserNotificationPrefs({ notifyCashClosing: e.target.checked })
                     }
-                    className="accent-amber-400 w-4 h-4"
+                    className="accent-cyan-400 w-4 h-4"
                   />
                 </label>
 
-                <label className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#111114] border border-white/[0.07] cursor-pointer">
-                  <span className="text-zinc-300">{tr('Solo en segundo plano', 'Background only', '仅后台运行')}</span>
+                <label className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl aurora-glass-deep cursor-pointer">
+                  <span className="text-slate-300">{tr('Solo en segundo plano', 'Background only', '仅后台运行')}</span>
                   <input
                     type="checkbox"
                     checked={notifPrefs.notifyOnlyWhenBackground}
                     onChange={(e) =>
                       saveBrowserNotificationPrefs({ notifyOnlyWhenBackground: e.target.checked })
                     }
-                    className="accent-amber-400 w-4 h-4"
+                    className="accent-cyan-400 w-4 h-4"
                   />
                 </label>
               </div>
@@ -1414,30 +1414,30 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
           <form onSubmit={handleSave} className="space-y-5">
           {/* Master Enable Toggle + Last Test Summary */}
           <div
-            className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+            className={`p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
               config.isEnabled
                 ? 'bg-emerald-950/25 border-emerald-500/35'
-                : 'bg-[#09090b] border-white/[0.08]'
+                : 'aurora-glass-deep'
             }`}
           >
             <div className="flex items-start gap-3">
               <ShieldCheck
                 className={`w-5 h-5 shrink-0 mt-0.5 ${
-                  config.isEnabled ? 'text-emerald-400' : 'text-zinc-500'
+                  config.isEnabled ? 'text-emerald-400' : 'text-slate-500'
                 }`}
               />
               <div className="space-y-0.5">
-                <div className="text-sm font-bold text-white flex flex-wrap items-center gap-2">
+                <div className="text-sm font-bold text-slate-100 flex flex-wrap items-center gap-2">
                   <span>
                     {config.isEnabled
                       ? tr('Envío Automático de Correos Activo', 'Automatic Email Dispatch Active', '自动邮件发送已开启')
                       : tr('Envío Automático Pausado', 'Automatic Dispatch Paused', '自动发送已暂停')}
                   </span>
                   {isLoadingCloud && (
-                    <span className="text-[11px] font-normal text-zinc-400">{tr('Sincronizando...', 'Syncing...', '同步中...')}</span>
+                    <span className="text-[11px] font-normal text-slate-400">{tr('Sincronizando...', 'Syncing...', '同步中...')}</span>
                   )}
                 </div>
-                <p className="text-xs text-zinc-400">
+                <p className="text-xs text-slate-400">
                   {config.lastTestStatus
                     ? `${tr('Última verificación:', 'Last verification:', '上次验证：')} ${config.lastTestStatus} (${config.lastTestAt || ''})`
                     : tr('Activa el interruptor y guarda tus credenciales para despachar correos automáticamente.', 'Enable the switch and save your credentials to dispatch emails automatically.', '开启开关并保存凭据即可自动发送邮件。')}
@@ -1450,9 +1450,9 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                 type="checkbox"
                 checked={config.isEnabled}
                 onChange={(e) => updateField('isEnabled', e.target.checked)}
-                className="w-5 h-5 accent-amber-500 rounded"
+                className="w-5 h-5 accent-cyan-400 rounded"
               />
-              <span className="text-xs font-semibold text-zinc-200">
+              <span className="text-xs font-semibold text-slate-200">
                 {config.isEnabled ? tr('Activo', 'Active', '已启用') : tr('Activar', 'Enable', '启用')}
               </span>
             </label>
@@ -1460,7 +1460,7 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
 
           {/* Provider Segmented Selector */}
           <div className="space-y-2">
-            <label className="block text-xs font-bold text-zinc-300">
+            <label className="block text-xs font-bold text-slate-300">
               {tr('Proveedor de Envío de Correos', 'Email Delivery Provider', '邮件发送服务商')}
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1489,18 +1489,18 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                     onClick={() => updateField('provider', item.id)}
                     className={`p-3.5 rounded-xl border text-left transition-colors min-h-[56px] flex items-start gap-3 ${
                       active
-                        ? 'bg-amber-500/10 border-amber-400 text-white'
-                        : 'bg-[#09090b] border-white/[0.08] text-zinc-400 hover:text-zinc-200'
+                        ? 'bg-cyan-500/15 border-cyan-400 text-slate-100 neon-glow-cyan'
+                        : 'aurora-glass-deep text-slate-400 hover:text-slate-200'
                     }`}
                   >
                     <Icon
                       className={`w-4 h-4 shrink-0 mt-0.5 ${
-                        active ? 'text-amber-400' : 'text-zinc-500'
+                        active ? 'text-cyan-300' : 'text-slate-500'
                       }`}
                     />
                     <div>
                       <div className="text-xs sm:text-sm font-bold">{item.title}</div>
-                      <div className="text-[11px] text-zinc-400 mt-0.5">{item.desc}</div>
+                      <div className="text-[11px] text-slate-400 mt-0.5">{item.desc}</div>
                     </div>
                   </button>
                 );
@@ -1510,18 +1510,18 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
 
           {/* Provider Credentials Section */}
           {config.provider === 'resend' ? (
-            <div className="bg-[#09090b] border border-white/[0.08] rounded-xl p-4 space-y-4">
+            <div className="aurora-card p-4 sm:p-5 space-y-4">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-amber-400 flex items-center gap-1.5">
+                <span className="text-xs font-bold text-cyan-300 flex items-center gap-1.5">
                   <Key className="w-4 h-4" />
                   <span>{tr('Credenciales de Resend API', 'Resend API Credentials', 'Resend API 凭据')}</span>
                 </span>
-                <span className="text-[11px] text-zinc-500 font-mono">HTTPS · api.resend.com</span>
+                <span className="text-[11px] text-slate-400 font-mono">HTTPS · api.resend.com</span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div className="sm:col-span-2">
-                  <label className="text-xs text-zinc-300 block mb-1">
+                  <label className="text-xs text-slate-300 block mb-1">
                     Resend API Key *
                   </label>
                   <div className="relative">
@@ -1530,12 +1530,12 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                       value={config.resendApiKey || ''}
                       onChange={(e) => updateField('resendApiKey', e.target.value)}
                       placeholder="re_123456789_..."
-                      className="w-full pl-3.5 pr-11 py-2.5 min-h-[44px] bg-[#111114] border border-white/[0.1] rounded-xl text-xs font-mono text-white focus:outline-none focus:border-amber-400"
+                      className="aurora-input w-full pl-3.5 pr-11 py-2.5 min-h-[44px] rounded-xl text-xs font-mono"
                     />
                     <button
                       type="button"
                       onClick={() => setShowSecret((s) => !s)}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-zinc-400 hover:text-white"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-slate-400 hover:text-white"
                       aria-label={showSecret ? tr('Ocultar clave', 'Hide key', '隐藏密钥') : tr('Mostrar clave', 'Show key', '显示密钥')}
                     >
                       {showSecret ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -1544,7 +1544,7 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                 </div>
 
                 <div>
-                  <label className="text-xs text-zinc-300 block mb-1">
+                  <label className="text-xs text-slate-300 block mb-1">
                     {tr('Correo Remitente (From Email)', 'Sender Email (From)', '发件人邮箱 (From)')}
                   </label>
                   <input
@@ -1552,15 +1552,15 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                     value={config.fromEmail || ''}
                     onChange={(e) => updateField('fromEmail', e.target.value)}
                     placeholder={tr('onboarding@resend.dev o alertas@tudominio.com', 'onboarding@resend.dev or alerts@yourdomain.com', 'onboarding@resend.dev 或 alerts@yourdomain.com')}
-                    className="w-full px-3.5 py-2.5 min-h-[44px] bg-[#111114] border border-white/[0.1] rounded-xl text-xs text-white focus:outline-none focus:border-amber-400"
+                    className="aurora-input w-full px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs"
                   />
-                  <span className="text-[11px] text-zinc-500 mt-1 block">
+                  <span className="text-[11px] text-slate-400 mt-1 block">
                     {tr('Si aún no verificas dominio propio en Resend, déjalo vacío para usar onboarding@resend.dev.', 'If you have not verified a custom domain in Resend yet, leave empty to use onboarding@resend.dev.', '如尚未在 Resend 验证自有域名，请留空以使用 onboarding@resend.dev。')}
                   </span>
                 </div>
 
                 <div>
-                  <label className="text-xs text-zinc-300 block mb-1">
+                  <label className="text-xs text-slate-300 block mb-1">
                     {tr('Nombre Remitente (From Name)', 'Sender Name (From)', '发件人名称 (From Name)')}
                   </label>
                   <input
@@ -1568,15 +1568,15 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                     value={config.fromName || ''}
                     onChange={(e) => updateField('fromName', e.target.value)}
                     placeholder={storeName || tr('Smith Solutions Alertas', 'Smith Solutions Alerts', 'Smith Solutions 预警')}
-                    className="w-full px-3.5 py-2.5 min-h-[44px] bg-[#111114] border border-white/[0.1] rounded-xl text-xs text-white focus:outline-none focus:border-amber-400"
+                    className="aurora-input w-full px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs"
                   />
                 </div>
               </div>
             </div>
           ) : (
-            <div className="bg-[#09090b] border border-white/[0.08] rounded-xl p-4 space-y-4">
+            <div className="aurora-card p-4 sm:p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-bold text-amber-400 flex items-center gap-1.5">
+                <span className="text-xs font-bold text-cyan-300 flex items-center gap-1.5">
                   <Server className="w-4 h-4" />
                   <span>{tr('Parámetros de Servidor SMTP', 'SMTP Server Parameters', 'SMTP 服务器参数')}</span>
                 </span>
@@ -1593,7 +1593,7 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                           smtpSecure: preset.secure,
                         }));
                       }}
-                      className="px-2.5 py-1.5 rounded-lg bg-[#111114] hover:bg-zinc-800 border border-white/[0.08] text-[11px] text-zinc-300 transition-colors"
+                      className="aurora-btn-secondary px-2.5 py-1.5 rounded-lg text-[11px] font-medium transition-colors"
                     >
                       {preset.label === 'cPanel / Corporativo SSL'
                         ? tr('cPanel / Corporativo SSL', 'cPanel / Corporate SSL', 'cPanel / 企业 SSL')
@@ -1605,18 +1605,18 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
 
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
                 <div className="sm:col-span-6">
-                  <label className="text-xs text-zinc-300 block mb-1">{tr('Servidor SMTP (Host) *', 'SMTP Server (Host) *', 'SMTP 服务器 (Host) *')}</label>
+                  <label className="text-xs text-slate-300 block mb-1">{tr('Servidor SMTP (Host) *', 'SMTP Server (Host) *', 'SMTP 服务器 (Host) *')}</label>
                   <input
                     type="text"
                     value={config.smtpHost || ''}
                     onChange={(e) => updateField('smtpHost', e.target.value)}
                     placeholder="smtp.gmail.com"
-                    className="w-full px-3.5 py-2.5 min-h-[44px] bg-[#111114] border border-white/[0.1] rounded-xl text-xs font-mono text-white focus:outline-none focus:border-amber-400"
+                    className="aurora-input w-full px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs font-mono"
                   />
                 </div>
 
                 <div className="sm:col-span-3">
-                  <label className="text-xs text-zinc-300 block mb-1">{tr('Puerto *', 'Port *', '端口 *')}</label>
+                  <label className="text-xs text-slate-300 block mb-1">{tr('Puerto *', 'Port *', '端口 *')}</label>
                   <input
                     type="number"
                     inputMode="numeric"
@@ -1628,35 +1628,35 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                       updateField('smtpPort', p);
                       if (p === 465) updateField('smtpSecure', true);
                     }}
-                    className="w-full px-3.5 py-2.5 min-h-[44px] bg-[#111114] border border-white/[0.1] rounded-xl text-xs font-mono tabular-nums text-white focus:outline-none focus:border-amber-400"
+                    className="aurora-input w-full px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs font-mono tabular-nums"
                   />
                 </div>
 
                 <div className="sm:col-span-3 flex items-end">
-                  <label className="w-full px-3 py-2.5 min-h-[44px] bg-[#111114] border border-white/[0.1] rounded-xl flex items-center justify-between gap-2 cursor-pointer text-xs text-zinc-200">
+                  <label className="w-full px-3 py-2.5 min-h-[44px] aurora-glass-deep rounded-xl flex items-center justify-between gap-2 cursor-pointer text-xs text-slate-200">
                     <span>SSL / TLS (465)</span>
                     <input
                       type="checkbox"
                       checked={Boolean(config.smtpSecure)}
                       onChange={(e) => updateField('smtpSecure', e.target.checked)}
-                      className="w-4 h-4 accent-amber-500"
+                      className="w-4 h-4 accent-cyan-400"
                     />
                   </label>
                 </div>
 
                 <div className="sm:col-span-6">
-                  <label className="text-xs text-zinc-300 block mb-1">{tr('Usuario SMTP *', 'SMTP Username *', 'SMTP 用户名 *')}</label>
+                  <label className="text-xs text-slate-300 block mb-1">{tr('Usuario SMTP *', 'SMTP Username *', 'SMTP 用户名 *')}</label>
                   <input
                     type="text"
                     value={config.smtpUser || ''}
                     onChange={(e) => updateField('smtpUser', e.target.value)}
                     placeholder={tr('tucorreo@gmail.com', 'youremail@gmail.com', 'youremail@gmail.com')}
-                    className="w-full px-3.5 py-2.5 min-h-[44px] bg-[#111114] border border-white/[0.1] rounded-xl text-xs font-mono text-white focus:outline-none focus:border-amber-400"
+                    className="aurora-input w-full px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs font-mono"
                   />
                 </div>
 
                 <div className="sm:col-span-6">
-                  <label className="text-xs text-zinc-300 block mb-1">
+                  <label className="text-xs text-slate-300 block mb-1">
                     {tr('Contraseña / App Password *', 'Password / App Password *', '密码 / 应用专用密码 *')}
                   </label>
                   <div className="relative">
@@ -1665,12 +1665,12 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                       value={config.smtpPass || ''}
                       onChange={(e) => updateField('smtpPass', e.target.value)}
                       placeholder="••••••••••••••••"
-                      className="w-full pl-3.5 pr-11 py-2.5 min-h-[44px] bg-[#111114] border border-white/[0.1] rounded-xl text-xs font-mono text-white focus:outline-none focus:border-amber-400"
+                      className="aurora-input w-full pl-3.5 pr-11 py-2.5 min-h-[44px] rounded-xl text-xs font-mono"
                     />
                     <button
                       type="button"
                       onClick={() => setShowSecret((s) => !s)}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-zinc-400 hover:text-white"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-slate-400 hover:text-white"
                       aria-label={showSecret ? tr('Ocultar contraseña', 'Hide password', '隐藏密码') : tr('Mostrar contraseña', 'Show password', '显示密码')}
                     >
                       {showSecret ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -1679,7 +1679,7 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                 </div>
 
                 <div className="sm:col-span-6">
-                  <label className="text-xs text-zinc-300 block mb-1">
+                  <label className="text-xs text-slate-300 block mb-1">
                     {tr('Correo Remitente (Opcional)', 'Sender Email (Optional)', '发件人邮箱（可选）')}
                   </label>
                   <input
@@ -1687,18 +1687,18 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                     value={config.fromEmail || ''}
                     onChange={(e) => updateField('fromEmail', e.target.value)}
                     placeholder={config.smtpUser || tr('alertas@tutienda.com', 'alerts@yourstore.com', 'alerts@yourstore.com')}
-                    className="w-full px-3.5 py-2.5 min-h-[44px] bg-[#111114] border border-white/[0.1] rounded-xl text-xs text-white focus:outline-none focus:border-amber-400"
+                    className="aurora-input w-full px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs"
                   />
                 </div>
 
                 <div className="sm:col-span-6">
-                  <label className="text-xs text-zinc-300 block mb-1">{tr('Nombre Remitente', 'Sender Name', '发件人名称')}</label>
+                  <label className="text-xs text-slate-300 block mb-1">{tr('Nombre Remitente', 'Sender Name', '发件人名称')}</label>
                   <input
                     type="text"
                     value={config.fromName || ''}
                     onChange={(e) => updateField('fromName', e.target.value)}
                     placeholder={storeName || 'Smith Solutions'}
-                    className="w-full px-3.5 py-2.5 min-h-[44px] bg-[#111114] border border-white/[0.1] rounded-xl text-xs text-white focus:outline-none focus:border-amber-400"
+                    className="aurora-input w-full px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs"
                   />
                 </div>
               </div>
@@ -1710,26 +1710,26 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                   smtpPingState.status === 'success' && smtpPingState.signature === currentSmtpSignature
                     ? 'bg-emerald-950/35 border-emerald-500/40 text-emerald-100'
                     : smtpPingState.status === 'error'
-                      ? 'bg-red-950/35 border-red-500/40 text-red-100'
+                      ? 'bg-rose-950/35 border-rose-500/40 text-rose-100'
                       : smtpPingState.status === 'checking'
-                        ? 'bg-amber-950/25 border-amber-400/40 text-amber-100'
+                        ? 'bg-cyan-950/30 border-cyan-400/40 text-cyan-100'
                         : smtpPingState.status === 'incomplete'
-                          ? 'bg-zinc-900/90 border-amber-400/25 text-zinc-200'
-                          : 'bg-[#111114] border-white/[0.08] text-zinc-300'
+                          ? 'bg-amber-950/25 border-amber-400/30 text-slate-200'
+                          : 'aurora-glass-deep text-slate-300'
                 }`}
               >
                 <div className="flex items-start gap-2.5 min-w-0">
                   {smtpPingState.status === 'checking' ? (
-                    <RefreshCw className="w-4 h-4 text-amber-400 animate-spin shrink-0 mt-0.5" />
+                    <RefreshCw className="w-4 h-4 text-cyan-400 animate-spin shrink-0 mt-0.5" />
                   ) : smtpPingState.status === 'success' &&
                     smtpPingState.signature === currentSmtpSignature ? (
                     <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                   ) : smtpPingState.status === 'error' ? (
-                    <XCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+                    <XCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
                   ) : smtpPingState.status === 'incomplete' ? (
                     <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                   ) : (
-                    <Activity className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" />
+                    <Activity className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
                   )}
 
                   <div className="min-w-0 space-y-0.5">
@@ -1753,7 +1753,7 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                           </span>
                         )}
                       {smtpPingState.checkedAt && smtpPingState.status !== 'checking' && (
-                        <span className="font-mono text-[11px] text-zinc-400 tabular-nums">
+                        <span className="font-mono text-[11px] text-slate-400 tabular-nums">
                           · {smtpPingState.checkedAt}
                         </span>
                       )}
@@ -1774,9 +1774,9 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                     !(config.smtpHost || '').trim()
                   }
                   onClick={() => runSmtpPing(config, currentSmtpSignature)}
-                  className="px-3 py-2 min-h-[38px] rounded-lg bg-[#09090b] hover:bg-zinc-900 border border-white/[0.12] hover:border-amber-400/40 text-xs font-semibold text-zinc-100 flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap disabled:opacity-45 transition-colors"
+                  className="aurora-btn-secondary px-3 py-2 min-h-[38px] rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap disabled:opacity-45"
                 >
-                  <Activity className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                  <Activity className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                   <span>{tr('Ping SMTP ahora', 'Ping SMTP now', '立即 Ping SMTP')}</span>
                 </button>
               </div>
@@ -1786,34 +1786,34 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
           {/* Recipients */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="text-xs font-bold text-zinc-200 block mb-1">
+              <label className="text-xs font-bold text-slate-200 block mb-1">
                 {tr('Correo Principal Receptor *', 'Primary Recipient Email *', '主要收件人邮箱 *')}
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   required
                   type="email"
                   value={config.recipientEmail}
                   onChange={(e) => updateField('recipientEmail', e.target.value)}
                   placeholder={tr('dueno@tutienda.com', 'owner@yourstore.com', 'owner@yourstore.com')}
-                  className="w-full pl-10 pr-3.5 py-2.5 min-h-[44px] bg-[#09090b] border border-white/[0.1] rounded-xl text-xs text-white focus:outline-none focus:border-amber-400"
+                  className="aurora-input w-full pl-10 pr-3.5 py-2.5 min-h-[44px] rounded-xl text-xs"
                 />
               </div>
             </div>
 
             <div>
-              <label className="text-xs font-bold text-zinc-200 block mb-1">
+              <label className="text-xs font-bold text-slate-200 block mb-1">
                 {tr('Copia Opcional (CC)', 'Optional Copy (CC)', '可选抄送 (CC)')}
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="email"
                   value={config.secondaryEmail || ''}
                   onChange={(e) => updateField('secondaryEmail', e.target.value)}
                   placeholder={tr('administracion@tutienda.com', 'admin@yourstore.com', 'admin@yourstore.com')}
-                  className="w-full pl-10 pr-3.5 py-2.5 min-h-[44px] bg-[#09090b] border border-white/[0.1] rounded-xl text-xs text-white focus:outline-none focus:border-amber-400"
+                  className="aurora-input w-full pl-10 pr-3.5 py-2.5 min-h-[44px] rounded-xl text-xs"
                 />
               </div>
             </div>
@@ -1822,51 +1822,51 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
           {/* Notification Triggers: Critical Stock + Sales Reports */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {/* Stock Alerts Card */}
-            <div className="bg-[#09090b] border border-white/[0.08] rounded-xl p-4 space-y-3">
-              <div className="flex items-center justify-between gap-2 border-b border-white/[0.06] pb-2.5">
-                <span className="text-xs font-bold text-white flex items-center gap-1.5">
-                  <Bell className="w-4 h-4 text-amber-400" />
+            <div className="aurora-card p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2 border-b border-cyan-400/15 pb-2.5">
+                <span className="text-xs font-bold text-slate-100 flex items-center gap-1.5">
+                  <Bell className="w-4 h-4 text-cyan-400" />
                   <span>{tr('Alertas de Stock Crítico', 'Critical Stock Alerts', '临界库存预警')}</span>
                 </span>
                 <input
                   type="checkbox"
                   checked={config.alertOnCriticalStock}
                   onChange={(e) => updateField('alertOnCriticalStock', e.target.checked)}
-                  className="w-4 h-4 accent-amber-500"
+                  className="w-4 h-4 accent-cyan-400"
                   aria-label={tr('Activar alertas de stock crítico', 'Enable critical stock alerts', '启用临界库存预警')}
                 />
               </div>
 
-              <label className="flex items-center justify-between gap-2 text-xs text-zinc-300 cursor-pointer min-h-[36px]">
+              <label className="flex items-center justify-between gap-2 text-xs text-slate-300 cursor-pointer min-h-[36px]">
                 <span>{tr('Notificar cuando una venta POS baje del stock mínimo', 'Notify when a POS sale drops below min stock', '当 POS 销售低于最低库存时通知')}</span>
                 <input
                   type="checkbox"
                   checked={config.notifyOnPOS}
                   onChange={(e) => updateField('notifyOnPOS', e.target.checked)}
-                  className="w-4 h-4 accent-amber-500"
+                  className="w-4 h-4 accent-cyan-400"
                 />
               </label>
 
-              <label className="flex items-center justify-between gap-2 text-xs text-zinc-300 cursor-pointer min-h-[36px]">
+              <label className="flex items-center justify-between gap-2 text-xs text-slate-300 cursor-pointer min-h-[36px]">
                 <span>{tr('Notificar al ajustar stock manualmente en Almacén', 'Notify on manual Warehouse stock adjustment', '仓库手动调整库存时通知')}</span>
                 <input
                   type="checkbox"
                   checked={config.notifyOnManualAdjustment}
                   onChange={(e) => updateField('notifyOnManualAdjustment', e.target.checked)}
-                  className="w-4 h-4 accent-amber-500"
+                  className="w-4 h-4 accent-cyan-400"
                 />
               </label>
 
               <div className="pt-1">
-                <label className="text-[11px] text-zinc-400 block mb-1">{tr('Frecuencia', 'Frequency', '频率')}</label>
+                <label className="text-[11px] text-slate-400 block mb-1">{tr('Frecuencia', 'Frequency', '频率')}</label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => updateField('alertFrequency', 'immediate')}
-                    className={`py-2 px-3 rounded-lg text-xs font-semibold border transition-colors ${
+                    className={`py-2 px-3 rounded-xl text-xs font-semibold border transition-colors ${
                       config.alertFrequency === 'immediate'
-                        ? 'bg-amber-400/15 border-amber-400 text-amber-300'
-                        : 'bg-[#111114] border-white/[0.08] text-zinc-400'
+                        ? 'bg-cyan-500/15 border-cyan-400 text-cyan-200'
+                        : 'aurora-glass-deep text-slate-400 hover:text-slate-200'
                     }`}
                   >
                     {tr('Inmediata', 'Immediate', '立即')}
@@ -1874,10 +1874,10 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                   <button
                     type="button"
                     onClick={() => updateField('alertFrequency', 'daily')}
-                    className={`py-2 px-3 rounded-lg text-xs font-semibold border transition-colors ${
+                    className={`py-2 px-3 rounded-xl text-xs font-semibold border transition-colors ${
                       config.alertFrequency === 'daily'
-                        ? 'bg-amber-400/15 border-amber-400 text-amber-300'
-                        : 'bg-[#111114] border-white/[0.08] text-zinc-400'
+                        ? 'bg-cyan-500/15 border-cyan-400 text-cyan-200'
+                        : 'aurora-glass-deep text-slate-400 hover:text-slate-200'
                     }`}
                   >
                     {tr('Resumen Diario', 'Daily Summary', '每日汇总')}
@@ -1887,9 +1887,9 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
             </div>
 
             {/* Sales Reports Card */}
-            <div className="bg-[#09090b] border border-white/[0.08] rounded-xl p-4 space-y-3">
-              <div className="flex items-center justify-between gap-2 border-b border-white/[0.06] pb-2.5">
-                <span className="text-xs font-bold text-white flex items-center gap-1.5">
+            <div className="aurora-card p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2 border-b border-cyan-400/15 pb-2.5">
+                <span className="text-xs font-bold text-slate-100 flex items-center gap-1.5">
                   <BarChart3 className="w-4 h-4 text-emerald-400" />
                   <span>{tr('Reportes de Ventas y Rentabilidad', 'Sales & Profitability Reports', '销售与盈利报告')}</span>
                 </span>
@@ -1897,12 +1897,12 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                   type="checkbox"
                   checked={config.sendSalesReports}
                   onChange={(e) => updateField('sendSalesReports', e.target.checked)}
-                  className="w-4 h-4 accent-amber-500"
+                  className="w-4 h-4 accent-cyan-400"
                   aria-label={tr('Activar envío de reportes de ventas', 'Enable sales report delivery', '启用销售报告发送')}
                 />
               </div>
 
-              <p className="text-[11px] text-zinc-400 leading-relaxed">
+              <p className="text-[11px] text-slate-400 leading-relaxed">
                 {tr(
                   'Envía automáticamente facturación USD/Bs, desglose de métodos de pago y ganancia estimada a tu correo.',
                   'Automatically sends USD/Bs revenue, payment method breakdown, and estimated profit to your email.',
@@ -1911,7 +1911,7 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
               </p>
 
               <div className="space-y-1.5">
-                <label className="text-[11px] text-zinc-400 block">{tr('Cuándo despachar reportes', 'When to send reports', '何时发送报告')}</label>
+                <label className="text-[11px] text-slate-400 block">{tr('Cuándo despachar reportes', 'When to send reports', '何时发送报告')}</label>
                 <div className="grid grid-cols-3 gap-1.5">
                   {(
                     [
@@ -1924,10 +1924,10 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                       key={opt.id}
                       type="button"
                       onClick={() => updateField('salesReportFrequency', opt.id)}
-                      className={`py-2 px-2 rounded-lg text-[11px] font-semibold border transition-colors ${
+                      className={`py-2 px-2 rounded-xl text-[11px] font-semibold border transition-colors ${
                         config.salesReportFrequency === opt.id
                           ? 'bg-emerald-500/15 border-emerald-400 text-emerald-300'
-                          : 'bg-[#111114] border-white/[0.08] text-zinc-400'
+                          : 'aurora-glass-deep text-slate-400 hover:text-slate-200'
                       }`}
                     >
                       {opt.label}
@@ -1936,7 +1936,7 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                 </div>
               </div>
 
-              <div className="pt-1 flex items-center justify-between text-[11px] text-zinc-400 font-mono tabular-nums">
+              <div className="pt-1 flex items-center justify-between text-[11px] text-slate-400 font-mono tabular-nums">
                 <span>{tr('Stock crítico detectado:', 'Critical stock detected:', '检测到临界库存：')} {lowStockProducts.length}</span>
                 <span>{tr('Ventas cargadas:', 'Loaded sales:', '已加载销售：')} {sales.length || orders.length}</span>
               </div>
@@ -1944,18 +1944,18 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
           </div>
 
           {/* Action Bar */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-white/[0.08]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-cyan-400/15">
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 disabled={busyAction !== null || isSaving || isVerifyingBeforeSave}
                 onClick={handleSendAdminConnectionTest}
-                className="px-3.5 py-2.5 min-h-[44px] rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-amber-400/35 text-amber-300 text-xs font-bold flex items-center gap-1.5 disabled:opacity-50"
+                className="aurora-btn-secondary px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs font-bold flex items-center gap-1.5 disabled:opacity-50"
               >
                 {busyAction === 'test' ? (
-                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin text-cyan-300" />
                 ) : (
-                  <Send className="w-3.5 h-3.5" />
+                  <Send className="w-3.5 h-3.5 text-cyan-300" />
                 )}
                 <span>{tr('Probar Conexión', 'Test Connection', '测试连接')}</span>
               </button>
@@ -1964,10 +1964,10 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                 type="button"
                 disabled={busyAction !== null}
                 onClick={() => handleDispatch('stock_alert')}
-                className="px-3.5 py-2.5 min-h-[44px] rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/[0.1] text-zinc-200 text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
+                className="aurora-btn-secondary px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
               >
                 {busyAction === 'stock_alert' ? (
-                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin text-amber-400" />
                 ) : (
                   <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
                 )}
@@ -1978,10 +1978,10 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                 type="button"
                 disabled={busyAction !== null}
                 onClick={() => handleDispatch('sales_report')}
-                className="px-3.5 py-2.5 min-h-[44px] rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/[0.1] text-zinc-200 text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
+                className="aurora-btn-secondary px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
               >
                 {busyAction === 'sales_report' ? (
-                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin text-emerald-400" />
                 ) : (
                   <BarChart3 className="w-3.5 h-3.5 text-emerald-400" />
                 )}
@@ -1995,7 +1995,7 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                   type="button"
                   disabled={isSaving}
                   onClick={() => persistEmailConfig(true)}
-                  className="px-3 py-2.5 min-h-[44px] rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-amber-400/35 text-xs text-amber-300 font-semibold disabled:opacity-50"
+                  className="aurora-btn-secondary px-3 py-2.5 min-h-[44px] rounded-xl text-xs font-semibold disabled:opacity-50"
                 >
                   {tr('Guardar sin verificar ping', 'Save without ping check', '跳过 Ping 验证并保存')}
                 </button>
@@ -2003,7 +2003,7 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
               <button
                 type="button"
                 onClick={handleReset}
-                className="px-3 py-2.5 min-h-[44px] rounded-xl bg-[#09090b] border border-white/[0.08] text-xs text-zinc-400 hover:text-white"
+                className="aurora-btn-secondary px-3 py-2.5 min-h-[44px] rounded-xl text-xs text-slate-300"
               >
                 {tr('Restablecer', 'Reset', '重置')}
               </button>
@@ -2011,7 +2011,7 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                 type="button"
                 disabled={isSaving || isVerifyingBeforeSave || busyAction !== null}
                 onClick={handleSaveAndTestEmail}
-                className="px-4 py-2.5 min-h-[44px] rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-bold text-xs flex items-center gap-1.5 disabled:opacity-50"
+                className="px-4 py-2.5 min-h-[44px] rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-300 font-bold text-xs flex items-center gap-1.5 disabled:opacity-50 transition-colors"
               >
                 {busyAction === 'test' || isSaving ? (
                   <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -2023,7 +2023,7 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
               <button
                 type="submit"
                 disabled={isSaving || isVerifyingBeforeSave}
-                className="px-5 py-2.5 min-h-[44px] rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-bold text-xs sm:text-sm flex items-center gap-2 disabled:opacity-50"
+                className="aurora-btn-primary px-5 py-2.5 min-h-[44px] rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 disabled:opacity-50"
               >
                 {isVerifyingBeforeSave ? (
                   <RefreshCw className="w-4 h-4 animate-spin" />
@@ -2047,15 +2047,15 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
           <div
             className={`p-4 sm:p-5 rounded-2xl border space-y-3.5 transition-colors ${
               justSavedCredentials && !hasUnsavedCredentialChanges
-                ? 'bg-emerald-950/20 border-emerald-500/45 shadow-lg shadow-emerald-950/25'
-                : 'bg-[#09090b] border-white/[0.1]'
+                ? 'bg-emerald-950/25 border-emerald-500/45 shadow-lg shadow-emerald-950/25'
+                : 'aurora-card'
             }`}
           >
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Activity className="w-4 h-4 text-amber-400 shrink-0" />
-                  <h3 className="text-sm font-bold text-white">
+                  <Activity className="w-4 h-4 text-cyan-400 shrink-0" />
+                  <h3 className="text-sm font-bold text-slate-100">
                     {tr(
                       'Prueba de Conexión — Email al Administrador',
                       'Connection Test — Administrator Email Verification',
@@ -2071,12 +2071,12 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                       {tr('Cambios sin guardar', 'Unsaved changes', '有未保存的更改')}
                     </span>
                   ) : hasSavedCredentials ? (
-                    <span className="text-[11px] font-semibold text-zinc-300 bg-zinc-800 border border-white/[0.1] px-2 py-0.5 rounded-md">
+                    <span className="text-[11px] font-semibold text-cyan-200 bg-cyan-500/15 border border-cyan-400/30 px-2 py-0.5 rounded-md">
                       {savedConfigSnapshot?.provider === 'smtp' ? 'SMTP' : 'Resend API'}
                     </span>
                   ) : null}
                 </div>
-                <p className="text-xs text-zinc-400 leading-relaxed">
+                <p className="text-xs text-slate-400 leading-relaxed">
                   {tr(
                     'Envía un correo real de verificación al administrador usando tus credenciales guardadas de SMTP o Resend API para confirmar al instante que todo funciona.',
                     'Send a real verification email to the administrator using your saved SMTP or Resend API credentials to confirm instant delivery.',
@@ -2088,7 +2088,7 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end">
               <div className="lg:col-span-7 space-y-1.5">
-                <label className="text-xs font-semibold text-zinc-200 block">
+                <label className="text-xs font-semibold text-slate-200 block">
                   {tr(
                     'Correo del Administrador para la Prueba',
                     'Administrator Email for Verification Test',
@@ -2096,7 +2096,7 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                   )}
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="email"
                     value={testAdminEmail}
@@ -2105,7 +2105,7 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                       setTestAdminEmail(e.target.value);
                     }}
                     placeholder={ownerEmail || SUPER_ADMIN_EMAIL}
-                    className="w-full pl-10 pr-3.5 py-2.5 min-h-[44px] bg-[#111114] border border-white/[0.1] rounded-xl text-xs text-white focus:outline-none focus:border-amber-400"
+                    className="aurora-input w-full pl-10 pr-3.5 py-2.5 min-h-[44px] rounded-xl text-xs"
                   />
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
@@ -2118,8 +2118,8 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                       }}
                       className={`px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors ${
                         testAdminEmail.trim().toLowerCase() === config.recipientEmail.trim().toLowerCase()
-                          ? 'bg-amber-400/15 border-amber-400 text-amber-300'
-                          : 'bg-[#111114] border-white/[0.08] text-zinc-400 hover:text-zinc-200'
+                          ? 'bg-cyan-500/15 border-cyan-400 text-cyan-200'
+                          : 'aurora-glass-deep text-slate-400 hover:text-slate-200'
                       }`}
                     >
                       {tr('Admin Tienda:', 'Store Admin:', '店铺管理员：')} {config.recipientEmail}
@@ -2134,7 +2134,7 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                           setTestRecipientTouched(true);
                           setTestAdminEmail(ownerEmail || auth.currentUser?.email || '');
                         }}
-                        className="px-2.5 py-1 rounded-lg border bg-[#111114] border-white/[0.08] text-[11px] text-zinc-400 hover:text-zinc-200"
+                        className="px-2.5 py-1 rounded-lg aurora-glass-deep text-[11px] text-slate-400 hover:text-slate-200"
                       >
                         {tr('Cuenta Google:', 'Google Account:', 'Google 账号：')} {ownerEmail || auth.currentUser?.email}
                       </button>
@@ -2146,7 +2146,7 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                         setTestRecipientTouched(true);
                         setTestAdminEmail(SUPER_ADMIN_EMAIL);
                       }}
-                      className="px-2.5 py-1 rounded-lg border bg-[#111114] border-white/[0.08] text-[11px] text-zinc-400 hover:text-zinc-200"
+                      className="px-2.5 py-1 rounded-lg aurora-glass-deep text-[11px] text-slate-400 hover:text-slate-200"
                     >
                       {tr('Admin Plataforma', 'Platform Admin', '平台管理员')}
                     </button>
@@ -2159,7 +2159,7 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                   type="button"
                   disabled={busyAction !== null || isSaving || isVerifyingBeforeSave}
                   onClick={handleSendAdminConnectionTest}
-                  className="w-full px-4 py-2.5 min-h-[44px] rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md shadow-amber-500/15 disabled:opacity-50 transition-colors cursor-pointer"
+                  className="aurora-btn-primary w-full px-4 py-2.5 min-h-[44px] rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
                 >
                   {busyAction === 'test' || isSaving ? (
                     <RefreshCw className="w-4 h-4 animate-spin" />
@@ -2174,7 +2174,7 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                         : tr('Enviar Email de Prueba al Admin', 'Send Test Email to Admin', '向管理员发送测试邮件')}
                   </span>
                 </button>
-                <span className="text-[11px] text-zinc-500 text-center">
+                <span className="text-[11px] text-slate-400 text-center">
                   {config.provider === 'resend'
                     ? tr('Canal: Resend API · Verificación real en bandeja', 'Channel: Resend API · Real inbox check', '通道：Resend API · 真实收件验证')
                     : tr(
@@ -2192,13 +2192,13 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                 className={`p-3.5 rounded-xl border text-xs flex items-start gap-2.5 ${
                   testConnectionResult.ok
                     ? 'bg-emerald-950/40 border-emerald-500/45 text-emerald-100'
-                    : 'bg-red-950/40 border-red-500/45 text-red-100'
+                    : 'bg-rose-950/40 border-rose-500/45 text-rose-100'
                 }`}
               >
                 {testConnectionResult.ok ? (
                   <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                 ) : (
-                  <XCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+                  <XCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
                 )}
                 <div className="space-y-1 min-w-0 flex-1">
                   <div className="font-bold flex flex-wrap items-center gap-2">
@@ -2243,13 +2243,13 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
       ) : subTab === 'payment_methods' ? (
         <div className="space-y-5">
           {/* Store Payment Methods Info Header */}
-          <div className="p-4 rounded-xl bg-[#09090b] border border-emerald-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="p-4 sm:p-5 aurora-card flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-1">
-              <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
                 <CreditCard className="w-4 h-4 text-emerald-400 shrink-0" />
                 <span>{tr('Métodos de Pago de la Tienda para Clientes y Caja POS', 'Store Payment Methods for Customers & POS', '商店收款方式（供客户与 POS 收银使用）')}</span>
               </h3>
-              <p className="text-xs text-zinc-400">
+              <p className="text-xs text-slate-400">
                 {tr(
                   'Configura y edita tus cuentas receptoras (Zelle, Pago Móvil, Transferencia, Binance Pay). Se guardan en la subcolección store_payment_methods de tu tienda y aparecen al instante en Caja POS.',
                   'Configure and edit your receiving accounts (Zelle, Pago Móvil, Bank Transfer, Binance Pay). Saved in your store payment collection and synced immediately to POS.',
@@ -2257,15 +2257,15 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                 )}
               </p>
             </div>
-            <div className="text-xs font-mono tabular-nums text-zinc-300 shrink-0">
+            <div className="text-xs font-mono tabular-nums text-slate-300 shrink-0">
               {tr('Activos:', 'Active:', '启用：')} <strong className="text-emerald-300">{storeMethods.filter((m) => m.isActive).length}</strong>
-              <span className="text-zinc-600 mx-1.5">·</span>
-              {tr('Total:', 'Total:', '总计：')} <strong className="text-white">{storeMethods.length}</strong>
+              <span className="text-slate-600 mx-1.5">·</span>
+              {tr('Total:', 'Total:', '总计：')} <strong className="text-slate-100">{storeMethods.length}</strong>
             </div>
           </div>
 
           {!isCloudStoreLinked && (
-            <div className="p-3 rounded-xl bg-amber-950/35 border border-amber-500/35 text-xs text-amber-200 flex items-start gap-2">
+            <div className="p-3 rounded-xl bg-amber-950/30 border border-amber-400/35 text-xs text-amber-200 flex items-start gap-2">
               <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
               <span>
                 {storeId === 'default-warehouse'
@@ -2287,19 +2287,19 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
             {/* Form: Add / Edit Store Payment Method */}
             <form
               onSubmit={handleSaveStoreMethod}
-              className="lg:col-span-5 min-w-0 bg-[#09090b] border border-white/[0.1] rounded-xl p-4 space-y-3.5 h-fit"
+              className="lg:col-span-5 min-w-0 aurora-card p-4 sm:p-5 space-y-3.5 h-fit"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h4 className="text-sm font-bold text-white flex items-center gap-1.5">
-                    <Plus className="w-4 h-4 text-amber-400 shrink-0" />
+                  <h4 className="text-sm font-bold text-slate-100 flex items-center gap-1.5">
+                    <Plus className="w-4 h-4 text-cyan-400 shrink-0" />
                     <span>
                       {editingStoreMethod
                         ? `${tr('Editar:', 'Edit:', '编辑：')} ${translatePaymentMethodLabel(editingStoreMethod.name, lang)}`
                         : tr('Agregar Método de Cobro', 'Add Payment Method', '添加收款方式')}
                     </span>
                   </h4>
-                  <p className="text-[11px] text-zinc-400 mt-0.5">
+                  <p className="text-[11px] text-slate-400 mt-0.5">
                     {tr('Tus clientes y cajeros verán estos datos al cobrar ventas.', 'Your customers and cashiers will see these details at checkout.', '您的客户和收银员在结账时将看到这些信息。')}
                   </p>
                 </div>
@@ -2307,7 +2307,7 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                   <button
                     type="button"
                     onClick={resetStoreMethodForm}
-                    className="px-2.5 py-1 rounded-lg bg-[#111114] border border-white/[0.08] text-[11px] text-zinc-300 hover:text-white whitespace-nowrap shrink-0"
+                    className="aurora-btn-secondary px-2.5 py-1 rounded-lg text-[11px] whitespace-nowrap shrink-0"
                   >
                     {tr('Cancelar', 'Cancel', '取消')}
                   </button>
@@ -2316,7 +2316,7 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
 
               {!editingStoreMethod && (
                 <div className="space-y-1.5">
-                  <div className="text-[11px] text-zinc-400">{tr('Plantillas rápidas:', 'Quick templates:', '快速模板：')}</div>
+                  <div className="text-[11px] text-slate-400">{tr('Plantillas rápidas:', 'Quick templates:', '快速模板：')}</div>
                   <div className="flex flex-wrap gap-1.5">
                     {STORE_PAYMENT_PRESETS.map((preset) => (
                       <button
@@ -2330,7 +2330,7 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                           setPmInstructions(preset.instructions);
                           setPmActive(true);
                         }}
-                        className="px-2.5 py-1.5 rounded-lg bg-[#111114] hover:bg-zinc-900 border border-white/[0.1] hover:border-amber-400/40 text-[11px] text-zinc-200 font-medium transition-colors whitespace-nowrap"
+                        className="aurora-btn-secondary px-2.5 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap"
                       >
                         + {translatePaymentMethodLabel(preset.name, lang)}
                       </button>
@@ -2341,7 +2341,7 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div className="sm:col-span-2">
-                  <label className="text-xs text-zinc-300 block mb-1">{tr('Nombre del Método *', 'Method Name *', '方式名称 *')}</label>
+                  <label className="text-xs text-slate-300 block mb-1">{tr('Nombre del Método *', 'Method Name *', '方式名称 *')}</label>
                   <input
                     required
                     type="text"
@@ -2349,15 +2349,15 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                     value={pmName}
                     onChange={(e) => setPmName(e.target.value)}
                     placeholder={tr('Ej: Zelle / Pago Móvil / Transferencia', 'Ex: Zelle / Mobile Pay / Bank Transfer', '例：Zelle / 移动支付 / 银行转账')}
-                    className="w-full px-3 py-2 min-h-[42px] bg-[#111114] border border-white/[0.1] rounded-xl text-xs text-white focus:outline-none focus:border-amber-400"
+                    className="aurora-input w-full px-3 py-2 min-h-[42px] rounded-xl text-xs"
                   />
                 </div>
                 <div>
-                  <label className="text-xs text-zinc-300 block mb-1">{tr('Moneda *', 'Currency *', '货币 *')}</label>
+                  <label className="text-xs text-slate-300 block mb-1">{tr('Moneda *', 'Currency *', '货币 *')}</label>
                   <select
                     value={pmCurrency}
                     onChange={(e) => setPmCurrency(e.target.value as PlatformPaymentCurrency)}
-                    className="w-full px-3 py-2 min-h-[42px] bg-[#111114] border border-white/[0.1] rounded-xl text-xs text-white focus:outline-none focus:border-amber-400"
+                    className="aurora-input w-full px-3 py-2 min-h-[42px] rounded-xl text-xs"
                   >
                     <option value="USD">USD</option>
                     <option value="Bs">Bs.</option>
@@ -2369,19 +2369,19 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
               </div>
 
               <div>
-                <label className="text-xs text-zinc-300 block mb-1">{tr('Titular / Beneficiario', 'Account Holder / Beneficiary', '持有人 / 收款人')}</label>
+                <label className="text-xs text-slate-300 block mb-1">{tr('Titular / Beneficiario', 'Account Holder / Beneficiary', '持有人 / 收款人')}</label>
                 <input
                   type="text"
                   maxLength={120}
                   value={pmHolder}
                   onChange={(e) => setPmHolder(e.target.value)}
                   placeholder={storeName || tr('Titular de la cuenta', 'Account holder name', '账户持有人')}
-                  className="w-full px-3 py-2 min-h-[42px] bg-[#111114] border border-white/[0.1] rounded-xl text-xs text-white focus:outline-none focus:border-amber-400"
+                  className="aurora-input w-full px-3 py-2 min-h-[42px] rounded-xl text-xs"
                 />
               </div>
 
               <div>
-                <label className="text-xs text-zinc-300 block mb-1">
+                <label className="text-xs text-slate-300 block mb-1">
                   {tr('Datos de Cobro (Correo, Teléfono, Banco, Cuenta o Wallet) *', 'Payment Details (Email, Phone, Bank, Account or Wallet) *', '收款信息（邮箱、电话、银行、账号或钱包）*') }
                 </label>
                 <textarea
@@ -2391,12 +2391,12 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                   value={pmDetails}
                   onChange={(e) => setPmDetails(e.target.value)}
                   placeholder={tr('Ej: 0134 Banesco · V-XXXXXXXX · 0414-XXXXXXX', 'Ex: Bank Account / Email / Wallet ID', '例：银行账号 / 邮箱 / 钱包地址')}
-                  className="w-full px-3 py-2 bg-[#111114] border border-white/[0.1] rounded-xl text-xs text-white font-mono focus:outline-none focus:border-amber-400"
+                  className="aurora-input w-full px-3 py-2 rounded-xl text-xs font-mono"
                 />
               </div>
 
               <div>
-                <label className="text-xs text-zinc-300 block mb-1">
+                <label className="text-xs text-slate-300 block mb-1">
                   {tr('Instrucciones para el Cliente (Opcional)', 'Customer Instructions (Optional)', '客户付款说明（可选）')}
                 </label>
                 <input
@@ -2405,26 +2405,26 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                   value={pmInstructions}
                   onChange={(e) => setPmInstructions(e.target.value)}
                   placeholder={tr('Ej: Indicar número de factura en el concepto', 'Ex: Include invoice number in payment memo', '例：请在转账备注中注明发票号')}
-                  className="w-full px-3 py-2 min-h-[42px] bg-[#111114] border border-white/[0.1] rounded-xl text-xs text-white focus:outline-none focus:border-amber-400"
+                  className="aurora-input w-full px-3 py-2 min-h-[42px] rounded-xl text-xs"
                 />
               </div>
 
               <div className="space-y-2 pt-1">
-                <label className="flex items-center gap-2.5 text-xs text-zinc-200 cursor-pointer">
+                <label className="flex items-center gap-2.5 text-xs text-slate-200 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={pmAppliesIgtf}
                     onChange={(e) => setPmAppliesIgtf(e.target.checked)}
-                    className="accent-amber-400 w-4 h-4"
+                    className="accent-cyan-400 w-4 h-4"
                   />
                   <span>{tr('Aplica IGTF 3% Divisas (POS SENIAT)', 'Applies 3% Foreign Currency IGTF Tax (POS)', '适用 3% 外汇交易税 IGTF（POS）')}</span>
                 </label>
-                <label className="flex items-center gap-2.5 text-xs text-zinc-200 cursor-pointer">
+                <label className="flex items-center gap-2.5 text-xs text-slate-200 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={pmActive}
                     onChange={(e) => setPmActive(e.target.checked)}
-                    className="accent-amber-400 w-4 h-4"
+                    className="accent-cyan-400 w-4 h-4"
                   />
                   <span>{tr('Activo para clientes y visible en Caja POS', 'Active for customers & visible in POS', '对客户启用并在 POS 收银台显示')}</span>
                 </label>
@@ -2433,7 +2433,7 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
               <button
                 type="submit"
                 disabled={isSavingMethod}
-                className="w-full py-2.5 px-4 min-h-[44px] rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-bold text-xs flex items-center justify-center gap-2 disabled:opacity-50"
+                className="aurora-btn-primary w-full py-2.5 px-4 min-h-[44px] rounded-xl font-bold text-xs flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 <Save className="w-4 h-4" />
                 <span>
@@ -2447,40 +2447,40 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
             </form>
 
             {/* Right Column: Store Configured Payment Methods List */}
-            <div className="lg:col-span-7 min-w-0 bg-[#09090b] border border-white/[0.1] rounded-xl p-4 space-y-3.5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
+            <div className="lg:col-span-7 min-w-0 aurora-card p-4 sm:p-5 space-y-3.5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-cyan-400/15 pb-3">
                 <div>
-                  <h4 className="text-sm font-bold text-white">
+                  <h4 className="text-sm font-bold text-slate-100">
                     {tr('Métodos Guardados', 'Saved Methods', '已保存方式')} ({storeMethods.length})
                   </h4>
-                  <p className="text-[11px] text-zinc-400">
+                  <p className="text-[11px] text-slate-400">
                     {tr('Edita tus datos bancarios o pausa cualquier método cuando lo necesites.', 'Edit your bank details or pause any method whenever needed.', '可随时编辑银行信息或暂停任一收款方式。')}
                   </p>
                 </div>
 
                 {storeMethods.length > 2 && (
                   <div className="relative sm:w-56">
-                    <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       value={pmSearch}
                       onChange={(e) => setPmSearch(e.target.value)}
                       placeholder={tr('Buscar método o cuenta...', 'Search method or account...', '搜索方式或账户...')}
-                      className="w-full pl-8 pr-3 py-1.5 min-h-[36px] bg-[#111114] border border-white/[0.08] rounded-lg text-xs text-white"
+                      className="aurora-input w-full pl-8 pr-3 py-1.5 min-h-[36px] rounded-lg text-xs"
                     />
                   </div>
                 )}
               </div>
 
               {filteredStoreMethods.length === 0 ? (
-                <div className="p-6 rounded-xl bg-[#111114] border border-white/[0.06] text-center space-y-2">
-                  <Wallet className="w-7 h-7 text-zinc-600 mx-auto" />
-                  <p className="text-xs font-semibold text-zinc-300">
+                <div className="p-6 rounded-xl aurora-glass-deep text-center space-y-2">
+                  <Wallet className="w-7 h-7 text-slate-500 mx-auto" />
+                  <p className="text-xs font-semibold text-slate-300">
                     {storeMethods.length === 0
                       ? tr('Aún no has configurado métodos de cobro propios para esta tienda', 'You have not configured store payment methods yet', '您尚未为此商店配置专属收款方式')
                       : tr('No hay métodos que coincidan con tu búsqueda', 'No methods match your search', '没有符合搜索条件的收款方式')}
                   </p>
-                  <p className="text-[11px] text-zinc-500 max-w-sm mx-auto">
+                  <p className="text-[11px] text-slate-400 max-w-sm mx-auto">
                     {tr(
                       'Usa las plantillas rápidas de Zelle, Pago Móvil o Transferencia para añadir tus datos y verlos al instante en el POS.',
                       'Use the quick templates for Zelle, Pago Móvil, or Transfer to add your details and see them instantly in POS.',
@@ -2493,25 +2493,25 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                   {filteredStoreMethods.map((method) => (
                     <div
                       key={method.id}
-                      className="p-3.5 rounded-xl bg-[#111114] border border-white/[0.08] flex flex-col sm:flex-row sm:items-start justify-between gap-3"
+                      className="p-3.5 rounded-xl aurora-glass-deep flex flex-col sm:flex-row sm:items-start justify-between gap-3"
                     >
                       <div className="space-y-1 text-xs min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-bold text-white text-sm">{translatePaymentMethodLabel(method.name, lang)}</span>
-                          <span className="text-zinc-500" aria-hidden="true">·</span>
-                          <span className="font-mono text-[11px] font-bold text-amber-300">
+                          <span className="font-bold text-slate-100 text-sm">{translatePaymentMethodLabel(method.name, lang)}</span>
+                          <span className="text-slate-500" aria-hidden="true">·</span>
+                          <span className="font-mono text-[11px] font-bold text-cyan-300">
                             {method.currency}
                           </span>
                           {method.appliesIgtf && (
                             <>
-                              <span className="text-zinc-500" aria-hidden="true">·</span>
-                              <span className="text-[11px] text-amber-200 font-mono">IGTF 3%</span>
+                              <span className="text-slate-500" aria-hidden="true">·</span>
+                              <span className="text-[11px] text-amber-300 font-mono">IGTF 3%</span>
                             </>
                           )}
-                          <span className="text-zinc-500" aria-hidden="true">·</span>
+                          <span className="text-slate-500" aria-hidden="true">·</span>
                           <span
                             className={`inline-flex items-center gap-1 text-[11px] font-semibold ${
-                              method.isActive ? 'text-emerald-300' : 'text-zinc-400'
+                              method.isActive ? 'text-emerald-300' : 'text-slate-400'
                             }`}
                           >
                             {method.isActive ? (
@@ -2524,15 +2524,15 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                         </div>
 
                         {method.accountHolder && (
-                          <div className="text-zinc-400 text-[11px]">
-                            {tr('Titular:', 'Holder:', '持有人：')} <span className="text-zinc-200">{method.accountHolder}</span>
+                          <div className="text-slate-400 text-[11px]">
+                            {tr('Titular:', 'Holder:', '持有人：')} <span className="text-slate-200">{method.accountHolder}</span>
                           </div>
                         )}
-                        <div className="text-zinc-200 font-mono text-[11px] whitespace-pre-line">
+                        <div className="text-slate-200 font-mono text-[11px] whitespace-pre-line">
                           {method.accountDetails}
                         </div>
                         {method.instructions && (
-                          <div className="text-zinc-400 text-[11px]">{translateCommonPaymentInstruction(method.instructions, lang)}</div>
+                          <div className="text-slate-400 text-[11px]">{translateCommonPaymentInstruction(method.instructions, lang)}</div>
                         )}
                       </div>
 
@@ -2544,7 +2544,7 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                           className={`px-2.5 py-1.5 min-h-[36px] rounded-lg text-[11px] font-bold border whitespace-nowrap ${
                             method.isActive
                               ? 'bg-emerald-950/50 border-emerald-500/35 text-emerald-300'
-                              : 'bg-[#09090b] border-white/[0.1] text-zinc-300'
+                              : 'aurora-btn-secondary text-slate-300'
                           }`}
                         >
                           {method.isActive ? tr('Pausar', 'Pause', '暂停') : tr('Activar', 'Enable', '启用')}
@@ -2561,7 +2561,7 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                             setPmAppliesIgtf(Boolean(method.appliesIgtf));
                             setPmActive(method.isActive);
                           }}
-                          className="p-2 min-h-[36px] min-w-[36px] rounded-lg bg-[#09090b] border border-white/[0.1] hover:border-amber-400 text-zinc-200 flex items-center justify-center"
+                          className="aurora-btn-secondary p-2 min-h-[36px] min-w-[36px] rounded-lg flex items-center justify-center"
                           title={tr('Editar método', 'Edit method', '编辑方式')}
                         >
                           <Edit3 className="w-3.5 h-3.5" />
@@ -2572,14 +2572,14 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                               type="button"
                               disabled={isSavingMethod}
                               onClick={() => handleDeleteStoreMethod(method)}
-                              className="px-2.5 py-1.5 min-h-[36px] rounded-lg bg-red-600 hover:bg-red-500 text-white text-[11px] font-bold whitespace-nowrap"
+                              className="px-2.5 py-1.5 min-h-[36px] rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold whitespace-nowrap"
                             >
                               {tr('Confirmar', 'Confirm', '确认')}
                             </button>
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteMethodId(null)}
-                              className="px-2 py-1.5 min-h-[36px] rounded-lg bg-[#09090b] border border-white/[0.1] text-zinc-400 hover:text-white text-[11px] whitespace-nowrap"
+                              className="aurora-btn-secondary px-2 py-1.5 min-h-[36px] rounded-lg text-[11px] whitespace-nowrap"
                             >
                               {tr('No', 'No', '取消')}
                             </button>
@@ -2588,7 +2588,7 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteMethodId(method.id)}
-                            className="p-2 min-h-[36px] min-w-[36px] rounded-lg bg-red-950/50 border border-red-500/30 hover:bg-red-900/60 text-red-300 flex items-center justify-center"
+                            className="p-2 min-h-[36px] min-w-[36px] rounded-lg bg-rose-950/50 border border-rose-500/30 hover:bg-rose-900/60 text-rose-300 flex items-center justify-center"
                             title={tr('Eliminar método', 'Delete method', '删除方式')}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -2606,8 +2606,8 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-sm font-bold text-white">{tr('Registro de Envíos Reales por Correo', 'Real Email Delivery Log', '真实邮件发送记录')}</h3>
-              <p className="text-xs text-zinc-400">
+              <h3 className="text-sm font-bold text-slate-100">{tr('Registro de Envíos Reales por Correo', 'Real Email Delivery Log', '真实邮件发送记录')}</h3>
+              <p className="text-xs text-slate-400">
                 {tr('Historial de alertas de stock, reportes de ventas y pruebas SMTP/Resend de esta tienda.', 'History of stock alerts, sales reports, and SMTP/Resend tests for this store.', '此商店的库存预警、销售报告及 SMTP/Resend 测试历史记录。')}
               </p>
             </div>
@@ -2615,7 +2615,7 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
               <button
                 type="button"
                 onClick={handleClearLogs}
-                className="px-3 py-2 min-h-[40px] rounded-lg bg-[#09090b] border border-white/[0.08] text-xs text-zinc-400 hover:text-red-400 flex items-center gap-1.5"
+                className="aurora-btn-secondary px-3 py-2 min-h-[40px] rounded-lg text-xs text-slate-300 hover:text-rose-400 flex items-center gap-1.5"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>{tr('Limpiar', 'Clear', '清空')}</span>
@@ -2624,10 +2624,10 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
           </div>
 
           {logs.length === 0 ? (
-            <div className="p-8 rounded-xl bg-[#09090b] border border-white/[0.08] text-center space-y-2">
-              <Mail className="w-8 h-8 text-zinc-500 mx-auto" />
-              <p className="text-sm font-semibold text-zinc-200">{tr('Sin envíos registrados todavía', 'No emails logged yet', '尚无邮件发送记录')}</p>
-              <p className="text-xs text-zinc-400 max-w-md mx-auto">
+            <div className="p-8 aurora-glass-deep rounded-2xl text-center space-y-2">
+              <Mail className="w-8 h-8 text-slate-500 mx-auto" />
+              <p className="text-sm font-semibold text-slate-200">{tr('Sin envíos registrados todavía', 'No emails logged yet', '尚无邮件发送记录')}</p>
+              <p className="text-xs text-slate-400 max-w-md mx-auto">
                 {tr(
                   'Configura tu clave Resend API o servidor SMTP y pulsa "Probar Conexión" para verificar la entrega en tu bandeja.',
                   'Configure your Resend API key or SMTP server and click "Test Connection" to verify inbox delivery.',
@@ -2642,29 +2642,29 @@ export const EmailProviderConfigPanel: React.FC<EmailProviderConfigPanelProps> =
                 return (
                   <div
                     key={log.id}
-                    className="p-3.5 rounded-xl bg-[#09090b] border border-white/[0.08] space-y-1.5 text-xs"
+                    className="p-3.5 rounded-xl aurora-glass-deep space-y-1.5 text-xs"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono font-bold text-white">{log.recipientEmail}</span>
+                        <span className="font-mono font-bold text-slate-100">{log.recipientEmail}</span>
                         <span
                           className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
                             isErr
-                              ? 'bg-red-500/15 text-red-300 border border-red-500/30'
+                              ? 'bg-rose-500/15 text-rose-300 border border-rose-500/30'
                               : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
                           }`}
                         >
                           {isErr ? tr('Error de Envío', 'Delivery Error', '发送失败') : tr('Enviado', 'Sent', '已发送')}
                         </span>
                       </div>
-                      <span className="font-mono text-[11px] text-zinc-500 tabular-nums">
+                      <span className="font-mono text-[11px] text-slate-400 tabular-nums">
                         {log.timestamp}
                       </span>
                     </div>
-                    <div className="font-semibold text-amber-300">{log.subject}</div>
-                    <div className="text-zinc-400">{log.triggerEvent}</div>
+                    <div className="font-semibold text-cyan-300">{log.subject}</div>
+                    <div className="text-slate-400">{log.triggerEvent}</div>
                     {log.errorDetail && (
-                      <div className="text-red-300 bg-red-950/30 border border-red-500/25 rounded-lg p-2">
+                      <div className="text-rose-300 bg-rose-950/30 border border-rose-500/25 rounded-lg p-2">
                         {log.errorDetail}
                       </div>
                     )}

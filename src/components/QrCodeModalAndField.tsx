@@ -62,24 +62,24 @@ export const QrUploadField: React.FC<QrUploadFieldProps> = ({
 
   const accentBorder =
     accent === 'emerald'
-      ? 'border-emerald-500/35 hover:border-emerald-400/60'
+      ? 'border-[#34D399]/35 hover:border-[#34D399]/60'
       : accent === 'indigo'
-        ? 'border-indigo-500/35 hover:border-indigo-400/60'
-        : 'border-amber-500/35 hover:border-amber-400/60';
+        ? 'border-[#8B5CF6]/35 hover:border-[#8B5CF6]/60'
+        : 'border-[#22D3EE]/35 hover:border-[#22D3EE]/60';
 
   const accentBtn =
     accent === 'emerald'
-      ? 'bg-emerald-500/15 hover:bg-emerald-500/25 border-emerald-500/40 text-emerald-300'
+      ? 'bg-[#34D399]/15 hover:bg-[#34D399]/25 border-[#34D399]/40 text-[#34D399]'
       : accent === 'indigo'
-        ? 'bg-indigo-500/15 hover:bg-indigo-500/25 border-indigo-500/40 text-indigo-300'
-        : 'bg-amber-500/15 hover:bg-amber-500/25 border-amber-500/40 text-amber-300';
+        ? 'bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 border-[#8B5CF6]/40 text-[#8B5CF6]'
+        : 'bg-[#22D3EE]/15 hover:bg-[#22D3EE]/25 border-[#22D3EE]/40 text-[#22D3EE]';
 
   return (
-    <div className={`p-3 rounded-xl bg-[#09090b] border ${accentBorder} space-y-2.5 transition-colors`}>
+    <div className={`p-3 rounded-xl bg-[#0B0F1E]/75 border ${accentBorder} space-y-2.5 transition-colors`}>
       <div className="flex items-start justify-between gap-2">
         <div>
-          <label className="text-xs font-bold text-zinc-200 flex items-center gap-1.5">
-            <QrCode className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+          <label className="text-xs font-semibold text-[#F1F5F9] flex items-center gap-1.5">
+            <QrCode className="w-3.5 h-3.5 text-[#22D3EE] shrink-0" />
             <span>
               {label ||
                 tr(
@@ -89,7 +89,7 @@ export const QrUploadField: React.FC<QrUploadFieldProps> = ({
                 )}
             </span>
           </label>
-          <p className="text-[11px] text-zinc-400 mt-0.5">
+          <p className="text-[11px] text-[#94A3B8] mt-0.5">
             {hint ||
               tr(
                 'Sube la captura del QR oficial para que tus clientes o suscriptores escaneen y paguen directo desde su app.',
@@ -151,7 +151,7 @@ export const QrUploadField: React.FC<QrUploadFieldProps> = ({
                 <button
                   type="button"
                   onClick={() => onZoom(value)}
-                  className="min-h-[38px] px-3 py-1.5 rounded-lg border border-white/[0.12] bg-zinc-900 hover:bg-zinc-800 text-zinc-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[38px] px-3 py-1.5 rounded-lg border border-cyan-400/20 bg-slate-900/80 hover:bg-slate-800 text-slate-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                 >
                   <Maximize2 className="w-3.5 h-3.5" />
                   {tr('Ampliar QR', 'Zoom QR', '放大预览')}
@@ -234,25 +234,25 @@ export const QrZoomModal: React.FC<QrZoomModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[90] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-[90] bg-[#0B0F1E]/84 backdrop-blur-md flex items-center justify-center p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-sm bg-[#111114] border border-white/[0.12] rounded-2xl shadow-2xl overflow-hidden"
+        className="w-full max-w-sm aurora-glass-deep rounded-2xl shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-4 py-3 border-b border-white/[0.08] flex items-center justify-between gap-2">
+        <div className="px-4 py-3 bg-[#0B0F1E]/80 border-b border-[#22D3EE]/15 flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <h3 className="text-sm font-bold text-white truncate flex items-center gap-1.5">
-              <QrCode className="w-4 h-4 text-amber-400 shrink-0" />
+            <h3 className="text-sm font-semibold text-[#F1F5F9] font-display truncate flex items-center gap-1.5">
+              <QrCode className="w-4 h-4 text-[#22D3EE] shrink-0" />
               <span className="truncate">{title}</span>
             </h3>
-            {subtitle && <p className="text-[11px] text-zinc-400 truncate">{subtitle}</p>}
+            {subtitle && <p className="text-[11px] text-[#94A3B8] truncate">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 flex items-center justify-center cursor-pointer shrink-0"
+            className="w-9 h-9 rounded-xl aurora-btn-secondary flex items-center justify-center cursor-pointer shrink-0"
             aria-label={tr('Cerrar', 'Close', '关闭')}
           >
             <X className="w-4 h-4" />
@@ -269,7 +269,7 @@ export const QrZoomModal: React.FC<QrZoomModalProps> = ({
             />
           </div>
 
-          <p className="text-xs text-zinc-300 text-center">
+          <p className="text-xs text-[#94A3B8] text-center">
             {tr(
               'Escanea este código QR directamente desde tu app de Binance, Bybit o billetera digital.',
               'Scan this QR code directly from your Binance, Bybit, or digital wallet app.',
@@ -278,12 +278,12 @@ export const QrZoomModal: React.FC<QrZoomModalProps> = ({
           </p>
 
           {accountDetails && (
-            <div className="w-full p-2.5 rounded-xl bg-[#09090b] border border-white/[0.08] flex items-center justify-between gap-2">
-              <span className="text-xs font-mono text-zinc-200 break-all">{accountDetails}</span>
+            <div className="w-full p-2.5 rounded-xl bg-[#0B0F1E]/75 border border-[#22D3EE]/20 flex items-center justify-between gap-2">
+              <span className="text-xs font-mono text-[#F1F5F9] break-all">{accountDetails}</span>
               <button
                 type="button"
                 onClick={handleCopyDetails}
-                className="min-h-[36px] px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer"
+                className="min-h-[36px] px-2.5 py-1 rounded-lg bg-[#22D3EE]/15 hover:bg-[#22D3EE]/25 border border-[#22D3EE]/35 text-[#22D3EE] text-[11px] font-semibold flex items-center gap-1 shrink-0 cursor-pointer"
               >
                 {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                 {copied ? tr('Copiado', 'Copied', '已复制') : tr('Copiar', 'Copy', '复制')}
@@ -295,7 +295,7 @@ export const QrZoomModal: React.FC<QrZoomModalProps> = ({
             <button
               type="button"
               onClick={handleDownloadQr}
-              className="min-h-[42px] px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/[0.1] text-zinc-200 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+              className="min-h-[42px] px-3 py-2 rounded-xl aurora-btn-secondary text-xs flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               {tr('Guardar QR', 'Save QR', '保存图片')}
@@ -303,7 +303,7 @@ export const QrZoomModal: React.FC<QrZoomModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[42px] px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold flex items-center justify-center cursor-pointer"
+              className="min-h-[42px] px-3 py-2 rounded-xl aurora-btn-primary text-xs flex items-center justify-center cursor-pointer"
             >
               {tr('Listo', 'Done', '完成')}
             </button>

@@ -73,23 +73,23 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
         aria-expanded={isOpen}
         aria-label={`${t.header.languageLabel}: ${currentOption.nativeName}`}
         title={`${t.header.languageLabel}: ${currentOption.nativeName}`}
-        className={`inline-flex items-center justify-between gap-1.5 rounded-lg border text-xs font-medium transition-colors duration-150 shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60 ${
+        className={`inline-flex items-center justify-between gap-1.5 rounded-xl border text-xs font-medium transition-all duration-200 shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60 ${
           compact
             ? 'px-2.5 h-9 sm:h-10'
             : 'px-3 h-10'
         } ${
           isOpen
-            ? 'bg-zinc-800 border-amber-400/40 text-amber-300'
-            : 'bg-zinc-900 hover:bg-zinc-800 border-white/[0.1] text-zinc-200 hover:text-white'
+            ? 'bg-cyan-500/15 border-cyan-400/40 text-cyan-300 shadow-[0_0_16px_rgba(34,211,238,0.18)]'
+            : 'bg-[#141A33]/75 hover:bg-[#141A33] border-cyan-400/20 hover:border-cyan-400/35 text-slate-200 hover:text-slate-100'
         }`}
       >
-        <Globe className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+        <Globe className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
         <span className="font-semibold tracking-wide">
           {compact ? currentOption.shortLabel : currentOption.nativeName}
         </span>
         <ChevronDown
-          className={`w-3.5 h-3.5 text-zinc-400 shrink-0 transition-transform duration-150 ${
-            isOpen ? 'rotate-180 text-amber-400' : ''
+          className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200 ${
+            isOpen ? 'rotate-180 text-cyan-400' : ''
           }`}
         />
       </button>
@@ -98,9 +98,9 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
         <div
           role="listbox"
           aria-label={t.header.languageLabel}
-          className={`absolute ${menuPositionClass} z-[70] min-w-[218px] rounded-xl bg-[#111114] border border-white/[0.12] shadow-2xl shadow-black/75 p-1.5 backdrop-blur-xl`}
+          className={`absolute ${menuPositionClass} z-[70] min-w-[224px] rounded-2xl aurora-glass-deep border border-cyan-400/25 shadow-2xl shadow-[#0B0F1E]/85 p-1.5`}
         >
-          <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+          <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
             {t.header.languageLabel}
           </div>
           <div className="space-y-0.5">
@@ -113,30 +113,30 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
                   role="option"
                   aria-selected={active}
                   onClick={() => handleSelect(opt.code)}
-                  className={`w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-lg text-left text-xs transition-colors min-h-[38px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60 ${
+                  className={`w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl text-left text-xs transition-all duration-200 min-h-[38px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60 ${
                     active
-                      ? 'bg-amber-400/15 text-amber-300 font-semibold'
-                      : 'text-zinc-200 hover:text-white hover:bg-white/[0.06] font-medium'
+                      ? 'bg-gradient-to-r from-cyan-500/18 to-violet-500/18 text-cyan-200 font-semibold border border-cyan-400/25'
+                      : 'text-slate-200 hover:text-slate-100 hover:bg-white/[0.06] font-medium border border-transparent'
                   }`}
                 >
                   <span className="flex items-center gap-2 min-w-0">
                     <span
-                      className={`inline-flex items-center justify-center w-7 py-0.5 rounded text-[10px] font-bold tracking-wide shrink-0 ${
+                      className={`inline-flex items-center justify-center w-7 py-0.5 rounded-md text-[10px] font-bold tracking-wide shrink-0 ${
                         active
-                          ? 'bg-amber-400 text-zinc-950'
-                          : 'bg-zinc-800 text-zinc-400'
+                          ? 'bg-gradient-to-r from-cyan-400 to-violet-400 text-slate-950'
+                          : 'bg-[#141A33] border border-white/[0.08] text-slate-400'
                       }`}
                     >
                       {opt.shortLabel}
                     </span>
                     <span className="truncate">{opt.nativeName}</span>
                   </span>
-                  {active && <Check className="w-3.5 h-3.5 text-amber-400 shrink-0" />}
+                  {active && <Check className="w-3.5 h-3.5 text-cyan-400 shrink-0" />}
                 </button>
               );
             })}
           </div>
-          <div className="mt-1.5 pt-1.5 px-2.5 pb-1 border-t border-white/[0.08] text-[10px] leading-snug text-zinc-400">
+          <div className="mt-1.5 pt-1.5 px-2.5 pb-1 border-t border-white/[0.08] text-[10px] leading-snug text-slate-400">
             {tr(
               'Predeterminado: Español · Tu idioma es privado y no cambia la vista de otros usuarios.',
               'Default: Spanish · Your language is personal and does not change other users’ view.',

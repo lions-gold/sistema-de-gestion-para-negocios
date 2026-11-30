@@ -391,7 +391,8 @@ service cloud.firestore {
         data.keys().hasOnly([
           'id', 'storeId', 'storeOwnerUid', 'customerUid', 'invoiceNumber',
           'customerName', 'customerRif', 'customerPhone', 'customerEmail',
-          'shippingType', 'shippingDetails', 'shippingFeeUSD',
+          'shippingType', 'shippingDetails', 'shippingCarrier', 'trackingNumber',
+          'shippingNotes', 'dispatchedAt', 'shippingFeeUSD',
           'paymentMethod', 'subtotalUSD', 'totalUSD', 'totalBs', 'exchangeRate',
           'itemsSummary', 'itemsCount', 'estimatedCostUSD', 'estimatedProfitUSD',
           'stockDeducted', 'saleChannel', 'status', 'createdAt', 'updatedAt'
@@ -409,6 +410,10 @@ service cloud.firestore {
         (!('customerEmail' in data) || (data.customerEmail is string && data.customerEmail.size() <= 160)) &&
         data.shippingType in ['Envío Nacional', 'Delivery Local', 'Retiro en Tienda'] &&
         (!('shippingDetails' in data) || (data.shippingDetails is string && data.shippingDetails.size() <= 300)) &&
+        (!('shippingCarrier' in data) || (data.shippingCarrier is string && data.shippingCarrier.size() <= 60)) &&
+        (!('trackingNumber' in data) || (data.trackingNumber is string && data.trackingNumber.size() <= 80)) &&
+        (!('shippingNotes' in data) || (data.shippingNotes is string && data.shippingNotes.size() <= 300)) &&
+        (!('dispatchedAt' in data) || (data.dispatchedAt is string && data.dispatchedAt.size() <= 40)) &&
         data.shippingFeeUSD is number && data.shippingFeeUSD >= 0 && data.shippingFeeUSD <= 1000 &&
         data.paymentMethod is string && data.paymentMethod.size() >= 2 && data.paymentMethod.size() <= 60 &&
         data.subtotalUSD is number && data.subtotalUSD >= 0 && data.subtotalUSD <= 1000000 &&
@@ -811,6 +816,117 @@ service cloud.firestore {
         (!('storefrontProductId' in data) || isValidId(data.storefrontProductId)) &&
         (!('availableSizes' in data) || (data.availableSizes is list && data.availableSizes.size() <= 40 && (data.availableSizes.size() == 0 || (data.availableSizes[0] is string && data.availableSizes[0].size() <= 24)))) &&
         (!('sizeGuide' in data) || (data.sizeGuide is string && data.sizeGuide.size() <= 300)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCustomerRequest(data, storeId, requestId) {
+      return data.keys().hasAll([
+          'id', 'storeId', 'storeName', 'storeOwnerUid', 'customerUid',
+          'customerName', 'requestType', 'subject', 'message', 'status',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'storeId', 'storeName', 'storeOwnerUid', 'customerUid',
+          'customerName', 'customerEmail', 'customerPhone', 'requestType',
+          'subject', 'message', 'productName', 'orderRef', 'status',
+          'adminResponse', 'respondedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == requestId &&
+        isValidId(data.id) &&
+        data.storeId == storeId &&
+        isValidId(data.storeId) &&
+        isValidId(data.storeOwnerUid) &&
+        isValidId(data.customerUid) &&
+        data.storeName is string && data.storeName.size() >= 2 && data.storeName.size() <= 100 &&
+        data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100 &&
+        (!('customerEmail' in data) || (data.customerEmail is string && data.customerEmail.size() <= 160)) &&
+        (!('customerPhone' in data) || (data.customerPhone is string && data.customerPhone.size() <= 30)) &&
+        data.requestType in ['consulta_producto', 'cotizacion', 'pedido_especial', 'soporte_envio', 'reclamo', 'otro'] &&
+        data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 140 &&
+        data.message is string && data.message.size() >= 3 && data.message.size() <= 1500 &&
+        (!('productName' in data) || (data.productName is string && data.productName.size() <= 140)) &&
+        (!('orderRef' in data) || (data.orderRef is string && data.orderRef.size() <= 60)) &&
+        data.status in ['pending', 'in_progress', 'resolved', 'cancelled'] &&
+        (!('adminResponse' in data) || (data.adminResponse is string && data.adminResponse.size() <= 1000)) &&
+        (!('respondedAt' in data) || (data.respondedAt is string && data.respondedAt.size() <= 40)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPendingCheckoutUser(data, storeId, pendingId) {
+      return data.keys().hasAll([
+          'id', 'storeId', 'storeName', 'storeOwnerUid', 'userUid',
+          'userName', 'userEmail', 'source', 'status', 'stageLabel',
+          'itemsCount', 'subtotalUSD', 'lastActivityAtMs', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'storeId', 'storeName', 'storeOwnerUid', 'userUid',
+          'userName', 'userEmail', 'userPhone', 'source', 'status', 'stageLabel',
+          'itemsCount', 'subtotalUSD', 'itemsSummary', 'lastActivityAtMs',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.id == pendingId &&
+        isValidId(data.id) &&
+        data.storeId == storeId &&
+        isValidId(data.storeId) &&
+        isValidId(data.storeOwnerUid) &&
+        isValidId(data.userUid) &&
+        data.storeName is string && data.storeName.size() >= 2 && data.storeName.size() <= 100 &&
+        data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 100 &&
+        data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 160 &&
+        (!('userPhone' in data) || (data.userPhone is string && data.userPhone.size() <= 30)) &&
+        data.source in ['checkout_cart', 'admin_panel'] &&
+        data.status in ['pending', 'completed', 'cancelled'] &&
+        data.stageLabel is string && data.stageLabel.size() >= 2 && data.stageLabel.size() <= 140 &&
+        data.itemsCount is number && data.itemsCount >= 0 && data.itemsCount <= 10000 &&
+        data.subtotalUSD is number && data.subtotalUSD >= 0 && data.subtotalUSD <= 1000000 &&
+        (!('itemsSummary' in data) || (data.itemsSummary is string && data.itemsSummary.size() <= 1000)) &&
+        data.lastActivityAtMs is number && data.lastActivityAtMs >= 0 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStorePendingNotification(data, storeId, notificationId) {
+      return data.keys().hasAll([
+          'id', 'storeId', 'storeName', 'storeOwnerUid', 'targetEmail',
+          'targetName', 'recipientRole', 'category', 'referenceId',
+          'referenceLabel', 'subject', 'bodySummary', 'status',
+          'intervalMinutes', 'attemptsCount', 'maxAttempts',
+          'nextAttemptAtMs', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'storeId', 'storeName', 'storeOwnerUid', 'targetUid',
+          'targetEmail', 'targetName', 'recipientRole', 'category',
+          'referenceId', 'referenceLabel', 'subject', 'bodySummary', 'status',
+          'intervalMinutes', 'attemptsCount', 'maxAttempts', 'nextAttemptAtMs',
+          'lastAttemptAt', 'lastDeliveryChannel', 'lastError', 'completedAt',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.id == notificationId &&
+        isValidId(data.id) &&
+        data.storeId == storeId &&
+        isValidId(data.storeId) &&
+        isValidId(data.storeOwnerUid) &&
+        (!('targetUid' in data) || isValidId(data.targetUid)) &&
+        data.storeName is string && data.storeName.size() >= 2 && data.storeName.size() <= 100 &&
+        data.targetEmail is string && data.targetEmail.size() >= 3 && data.targetEmail.size() <= 160 &&
+        data.targetName is string && data.targetName.size() >= 1 && data.targetName.size() <= 100 &&
+        data.recipientRole in ['buyer', 'admin'] &&
+        data.category in ['pending_order', 'pending_shipment', 'customer_request', 'pending_checkout', 'admin_panel_pending'] &&
+        data.referenceId is string && data.referenceId.size() >= 1 && data.referenceId.size() <= 128 &&
+        data.referenceLabel is string && data.referenceLabel.size() >= 1 && data.referenceLabel.size() <= 140 &&
+        data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 180 &&
+        data.bodySummary is string && data.bodySummary.size() >= 2 && data.bodySummary.size() <= 1500 &&
+        data.status in ['pending', 'paused', 'completed'] &&
+        data.intervalMinutes is number && data.intervalMinutes >= 1 && data.intervalMinutes <= 10080 &&
+        data.attemptsCount is number && data.attemptsCount >= 0 && data.attemptsCount <= 500 &&
+        data.maxAttempts is number && data.maxAttempts >= 1 && data.maxAttempts <= 500 &&
+        data.nextAttemptAtMs is number && data.nextAttemptAtMs >= 0 &&
+        (!('lastAttemptAt' in data) || (data.lastAttemptAt is string && data.lastAttemptAt.size() <= 40)) &&
+        (!('lastDeliveryChannel' in data) || data.lastDeliveryChannel in ['smtp', 'resend', 'server_smtp', 'server_resend', 'cloud_inbox_fallback']) &&
+        (!('lastError' in data) || (data.lastError is string && data.lastError.size() <= 400)) &&
+        (!('completedAt' in data) || (data.completedAt is string && data.completedAt.size() <= 40)) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -1330,7 +1446,10 @@ service cloud.firestore {
               existing().status != 'cancelled' &&
               existing().storeOwnerUid == request.auth.uid &&
               (!('stockDeducted' in existing()) || existing().stockDeducted == false || incoming().stockDeducted == true) &&
-              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'stockDeducted', 'updatedAt'])
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'status', 'stockDeducted', 'shippingCarrier', 'trackingNumber',
+                'shippingNotes', 'dispatchedAt', 'updatedAt'
+              ])
             )
           );
 
@@ -1463,6 +1582,177 @@ service cloud.firestore {
             )
           );
         allow delete: if isValidId(storeId) && isValidId(ledgerId) && isAdmin();
+      }
+
+      // Per-Store Customer Requests, Inquiries, Quotes & Support
+      match /customerRequests/{requestId} {
+        allow get: if isValidId(storeId) && isValidId(requestId) && isVerifiedUser() && (
+          isAdmin() ||
+          (resource != null && (
+            existing().storeOwnerUid == request.auth.uid ||
+            existing().customerUid == request.auth.uid
+          )) ||
+          (resource == null &&
+           exists(/databases/$(database)/documents/stores/$(storeId)) &&
+           get(/databases/$(database)/documents/stores/$(storeId)).data.ownerUid == request.auth.uid)
+        );
+        allow list: if isVerifiedUser() && (
+          isSuperAdminEmail() ||
+          resource.data.storeOwnerUid == request.auth.uid ||
+          resource.data.customerUid == request.auth.uid
+        );
+        allow create: if isValidId(storeId) && isValidId(requestId) && isVerifiedUser() &&
+          isValidCustomerRequest(incoming(), storeId, requestId) &&
+          incoming().customerUid == request.auth.uid &&
+          incoming().status == 'pending' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/stores/$(storeId)) &&
+          (
+            get(/databases/$(database)/documents/stores/$(storeId)).data.status == 'active' ||
+            get(/databases/$(database)/documents/stores/$(storeId)).data.ownerUid == request.auth.uid
+          ) &&
+          get(/databases/$(database)/documents/stores/$(storeId)).data.ownerUid == incoming().storeOwnerUid;
+        allow update: if isValidId(storeId) && isValidId(requestId) && isVerifiedUser() &&
+          isValidCustomerRequest(incoming(), storeId, requestId) &&
+          incoming().id == existing().id &&
+          incoming().storeId == existing().storeId &&
+          incoming().storeOwnerUid == existing().storeOwnerUid &&
+          incoming().customerUid == existing().customerUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            isAdmin() ||
+            (
+              existing().storeOwnerUid == request.auth.uid &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminResponse', 'respondedAt', 'updatedAt'])
+            ) ||
+            (
+              existing().customerUid == request.auth.uid &&
+              existing().status == 'pending' &&
+              incoming().status == 'cancelled' &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            )
+          );
+        allow delete: if isValidId(storeId) && isValidId(requestId) && isAdmin();
+      }
+
+      // Per-Store Pending Checkout Buyers & Admin Panel Tasks
+      match /pendingUsers/{pendingId} {
+        allow get: if isValidId(storeId) && isValidId(pendingId) && isVerifiedUser() && (
+          isAdmin() ||
+          (resource != null && (
+            existing().storeOwnerUid == request.auth.uid ||
+            existing().userUid == request.auth.uid
+          )) ||
+          (resource == null && (
+            pendingId == ('chk_' + request.auth.uid) ||
+            (
+              exists(/databases/$(database)/documents/stores/$(storeId)) &&
+              get(/databases/$(database)/documents/stores/$(storeId)).data.ownerUid == request.auth.uid
+            )
+          ))
+        );
+        allow list: if isVerifiedUser() && (
+          isSuperAdminEmail() ||
+          resource.data.storeOwnerUid == request.auth.uid ||
+          resource.data.userUid == request.auth.uid
+        );
+        allow create: if isValidId(storeId) && isValidId(pendingId) && isVerifiedUser() &&
+          isValidPendingCheckoutUser(incoming(), storeId, pendingId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/stores/$(storeId)) &&
+          get(/databases/$(database)/documents/stores/$(storeId)).data.ownerUid == incoming().storeOwnerUid &&
+          (
+            incoming().userUid == request.auth.uid ||
+            (incoming().source == 'admin_panel' && incoming().storeOwnerUid == request.auth.uid)
+          );
+        allow update: if isValidId(storeId) && isValidId(pendingId) && isVerifiedUser() &&
+          isValidPendingCheckoutUser(incoming(), storeId, pendingId) &&
+          incoming().id == existing().id &&
+          incoming().storeId == existing().storeId &&
+          incoming().storeOwnerUid == existing().storeOwnerUid &&
+          incoming().userUid == existing().userUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            isAdmin() ||
+            (
+              existing().storeOwnerUid == request.auth.uid &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'stageLabel', 'lastActivityAtMs', 'updatedAt'])
+            ) ||
+            (
+              existing().userUid == request.auth.uid &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'userName', 'userEmail', 'userPhone', 'status', 'stageLabel',
+                'itemsCount', 'subtotalUSD', 'itemsSummary', 'lastActivityAtMs', 'updatedAt'
+              ])
+            )
+          );
+        allow delete: if isValidId(storeId) && isValidId(pendingId) && isVerifiedUser() && (
+          isAdmin() ||
+          existing().storeOwnerUid == request.auth.uid
+        );
+      }
+
+      // Per-Store Persistent Email Reminders Until Completion
+      match /pendingNotifications/{notificationId} {
+        allow get: if isValidId(storeId) && isValidId(notificationId) && isVerifiedUser() && (
+          isAdmin() ||
+          (resource != null && (
+            existing().storeOwnerUid == request.auth.uid ||
+            existing().targetUid == request.auth.uid
+          )) ||
+          (resource == null &&
+           exists(/databases/$(database)/documents/stores/$(storeId)) &&
+           get(/databases/$(database)/documents/stores/$(storeId)).data.ownerUid == request.auth.uid)
+        );
+        allow list: if isVerifiedUser() && (
+          isSuperAdminEmail() ||
+          resource.data.storeOwnerUid == request.auth.uid ||
+          resource.data.targetUid == request.auth.uid
+        );
+        allow create: if isValidId(storeId) && isValidId(notificationId) && isVerifiedUser() &&
+          isValidStorePendingNotification(incoming(), storeId, notificationId) &&
+          incoming().status == 'pending' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/stores/$(storeId)) &&
+          get(/databases/$(database)/documents/stores/$(storeId)).data.ownerUid == incoming().storeOwnerUid &&
+          (
+            incoming().storeOwnerUid == request.auth.uid ||
+            incoming().targetUid == request.auth.uid
+          );
+        allow update: if isValidId(storeId) && isValidId(notificationId) && isVerifiedUser() &&
+          isValidStorePendingNotification(incoming(), storeId, notificationId) &&
+          incoming().id == existing().id &&
+          incoming().storeId == existing().storeId &&
+          incoming().storeOwnerUid == existing().storeOwnerUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            isAdmin() ||
+            (
+              existing().storeOwnerUid == request.auth.uid &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'targetEmail', 'targetName', 'subject', 'bodySummary', 'status',
+                'intervalMinutes', 'attemptsCount', 'maxAttempts', 'nextAttemptAtMs',
+                'lastAttemptAt', 'lastDeliveryChannel', 'lastError', 'completedAt',
+                'updatedAt'
+              ])
+            ) ||
+            (
+              'targetUid' in existing() &&
+              existing().targetUid == request.auth.uid &&
+              incoming().status == 'completed' &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'completedAt', 'updatedAt'])
+            )
+          );
+        allow delete: if isValidId(storeId) && isValidId(notificationId) && isVerifiedUser() && (
+          isAdmin() ||
+          existing().storeOwnerUid == request.auth.uid
+        );
       }
     }
 

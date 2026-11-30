@@ -42,6 +42,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { EmailAlertConfigModal } from './EmailAlertConfigModal';
+import { AnimatedNumber } from './AnimatedNumber';
 import {
   getStoredEmailConfig,
   saveStoredEmailConfig,
@@ -687,17 +688,17 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
         <div className="flex items-center gap-2 overflow-x-auto text-xs sm:text-sm">
           <button
             onClick={() => setActiveSubTab('catalog')}
-            className={`px-4 py-2.5 rounded-xl font-bold flex items-center gap-2 transition-all whitespace-nowrap ${
+            className={`px-4 py-2.5 rounded-xl font-bold flex items-center gap-2 transition-all whitespace-nowrap cursor-pointer ${
               activeSubTab === 'catalog'
-                ? 'bg-amber-500 text-zinc-950 shadow-md shadow-amber-500/20'
-                : 'text-zinc-400 hover:text-white hover:bg-[#111114] border border-transparent'
+                ? 'aurora-btn-primary'
+                : 'text-slate-400 hover:text-slate-100 hover:bg-[#141A33]/70 border border-transparent'
             }`}
           >
             <Package className="w-4 h-4" />
             <span>{tr('Catálogo & Alertas', 'Catalog & Alerts', '目录与预警')}</span>
             {lowStockCount > 0 && (
-              <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono font-extrabold ${
-                activeSubTab === 'catalog' ? 'bg-[#09090b] text-amber-400' : 'bg-red-500 text-white'
+              <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono font-extrabold tabular-nums ${
+                activeSubTab === 'catalog' ? 'bg-[#0B0F1E]/85 text-[#22D3EE]' : 'bg-[#FB7185]/20 text-[#FB7185] border border-[#FB7185]/40'
               }`}>
                 {lowStockCount}
               </span>
@@ -706,16 +707,16 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
 
           <button
             onClick={() => setActiveSubTab('audit')}
-            className={`px-4 py-2.5 rounded-xl font-bold flex items-center gap-2 transition-all whitespace-nowrap ${
+            className={`px-4 py-2.5 rounded-xl font-bold flex items-center gap-2 transition-all whitespace-nowrap cursor-pointer ${
               activeSubTab === 'audit'
-                ? 'bg-amber-500 text-zinc-950 shadow-md shadow-amber-500/20'
-                : 'text-zinc-400 hover:text-white hover:bg-[#111114] border border-transparent'
+                ? 'aurora-btn-primary'
+                : 'text-slate-400 hover:text-slate-100 hover:bg-[#141A33]/70 border border-transparent'
             }`}
           >
             <ShieldAlert className="w-4 h-4" />
             <span>{tr('Auditoría & Mermas', 'Audits & Shrinkage', '审计与损耗')}</span>
-            <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono font-extrabold ${
-              activeSubTab === 'audit' ? 'bg-[#09090b] text-amber-400' : 'bg-zinc-900 text-zinc-300'
+            <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono font-extrabold tabular-nums ${
+              activeSubTab === 'audit' ? 'bg-[#0B0F1E]/85 text-[#22D3EE]' : 'bg-[#141A33] text-slate-300'
             }`}>
               {audits.length}
             </span>
@@ -723,16 +724,16 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
 
           <button
             onClick={() => setActiveSubTab('traceability')}
-            className={`px-4 py-2.5 rounded-xl font-bold flex items-center gap-2 transition-all whitespace-nowrap ${
+            className={`px-4 py-2.5 rounded-xl font-bold flex items-center gap-2 transition-all whitespace-nowrap cursor-pointer ${
               activeSubTab === 'traceability'
-                ? 'bg-amber-500 text-zinc-950 shadow-md shadow-amber-500/20'
-                : 'text-zinc-400 hover:text-white hover:bg-[#111114] border border-transparent'
+                ? 'aurora-btn-primary'
+                : 'text-slate-400 hover:text-slate-100 hover:bg-[#141A33]/70 border border-transparent'
             }`}
           >
             <Truck className="w-4 h-4" />
             <span>{tr('Trazabilidad de Mercancía', 'Goods Traceability', '货物追溯')}</span>
-            <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono font-extrabold ${
-              activeSubTab === 'traceability' ? 'bg-[#09090b] text-amber-400' : 'bg-zinc-900 text-zinc-300'
+            <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono font-extrabold tabular-nums ${
+              activeSubTab === 'traceability' ? 'bg-[#0B0F1E]/85 text-[#22D3EE]' : 'bg-[#141A33] text-slate-300'
             }`}>
               {traces.length}
             </span>
@@ -743,10 +744,10 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
           {activeSubTab === 'catalog' && (
             <button
               onClick={() => setShowPurchaseOrderModal(true)}
-              className="px-3 py-1.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors"
+              className="px-3.5 py-2 aurora-btn-secondary rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
               title={tr('Generar sugerencia de pedido para reposición', 'Generate restock order suggestion', '生成补货采购建议')}
             >
-              <ShoppingCart className="w-3.5 h-3.5" />
+              <ShoppingCart className="w-3.5 h-3.5 text-[#22D3EE]" />
               <span>{tr('Sugerencia de Pedido', 'Order Suggestion', '补货建议')} ({reorderList.length})</span>
             </button>
           )}
@@ -754,7 +755,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
           {activeSubTab === 'audit' && (
             <button
               onClick={() => setShowAuditModal(true)}
-              className="px-3.5 py-1.5 bg-gradient-to-r from-rose-600 to-rose-500 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-sm shadow-rose-600/20 hover:from-rose-500 hover:to-rose-400 transition-all"
+              className="px-3.5 py-2 bg-[#FB7185]/20 hover:bg-[#FB7185]/30 text-[#FB7185] border border-[#FB7185]/45 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5 stroke-[3]" />
               <span>{tr('Registrar Merma / Desvío', 'Log Shrinkage / Loss', '登记损耗 / 异常')}</span>
@@ -770,79 +771,80 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
         <div className="space-y-6 animate-in fade-in duration-200">
           {/* Top Inventory KPIs */}
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 sm:gap-4">
-            <div className="bg-[#111114] border border-white/[0.08] p-4 rounded-xl">
-              <span className="text-xs text-zinc-400 block mb-1">{tr('Valoración en Almacén', 'Warehouse Valuation', '仓库估值')}</span>
-              <div className="text-xl font-bold font-mono text-amber-400 tabular-nums">
-                ${totalValueUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })} USD
+            <div className="aurora-card aurora-enter p-4 rounded-2xl">
+              <span className="text-xs text-slate-400 block mb-1">{tr('Valoración en Almacén', 'Warehouse Valuation', '仓库估值')}</span>
+              <div className="text-xl font-bold font-mono text-[#22D3EE] tabular-nums">
+                $<AnimatedNumber value={totalValueUSD} decimals={2} /> USD
               </div>
-              <span className="text-xs text-zinc-500 font-mono tabular-nums">
+              <span className="text-xs text-slate-500 font-mono tabular-nums">
                 ≈ {(totalValueUSD * exchangeRate).toLocaleString('es-VE', { minimumFractionDigits: 2 })} Bs.
               </span>
             </div>
 
-            <div className="bg-[#111114] border border-white/[0.08] p-4 rounded-xl">
-              <span className="text-xs text-zinc-400 block mb-1">{tr('Unidades en Cava & Barra', 'Units in Stock & Floor', '库存与陈列单位')}</span>
-              <div className="text-xl font-bold font-mono text-white tabular-nums">
-                {totalStockItems} <span className="text-xs font-normal text-zinc-400">{tr('unidades', 'units', '件')}</span>
+            <div className="aurora-card aurora-enter p-4 rounded-2xl">
+              <span className="text-xs text-slate-400 block mb-1">{tr('Unidades en Cava & Barra', 'Units in Stock & Floor', '库存与陈列单位')}</span>
+              <div className="text-xl font-bold font-mono text-[#F1F5F9] tabular-nums">
+                <AnimatedNumber value={totalStockItems} decimals={0} />{' '}
+                <span className="text-xs font-normal text-slate-400">{tr('unidades', 'units', '件')}</span>
               </div>
-              <span className="text-xs text-zinc-500 font-mono">
+              <span className="text-xs text-slate-500 font-mono tabular-nums">
                 {products.length} {tr('productos registrados', 'registered products', '件已登记商品')}
               </span>
             </div>
 
             <div 
               onClick={() => setFilterMode(filterMode === 'high_rotation_risk' ? 'all' : 'high_rotation_risk')}
-              className={`border p-4 rounded-xl cursor-pointer transition-all ${
+              className={`aurora-card aurora-enter p-4 rounded-2xl cursor-pointer transition-all ${
                 filterMode === 'high_rotation_risk'
-                  ? 'bg-amber-950/40 border-amber-500 shadow-md shadow-amber-950/40' 
-                  : 'bg-[#111114] border-white/[0.08] hover:border-amber-500/30'
+                  ? 'aurora-nav-active border-[#FBBF24]/55'
+                  : 'hover:border-[#FBBF24]/45'
               }`}
               title={tr('Filtrar productos de alta rotación en riesgo de agotarse', 'Filter high-turnover products at risk of stockout', '筛选即将断货的高周转商品')}
             >
               <div className="flex items-center justify-between mb-1">
-                <span className="text-xs text-amber-300 font-semibold flex items-center gap-1">
-                  <Flame className="w-3.5 h-3.5 text-amber-400" />
+                <span className="text-xs text-[#FBBF24] font-semibold flex items-center gap-1">
+                  <Flame className="w-3.5 h-3.5 text-[#FBBF24]" />
                   {tr('Alta Rotación en Riesgo', 'High Turnover at Risk', '高周转缺货风险')}
                 </span>
-                <span className="text-[10px] bg-amber-500/20 text-amber-300 font-bold px-1.5 py-0.5 rounded">
+                <span className="text-[10px] bg-[#FBBF24]/15 text-[#FBBF24] font-bold px-2 py-0.5 rounded-md border border-[#FBBF24]/30">
                   {tr('Prioridad', 'Priority', '优先')}
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                <span className={`text-xl font-bold font-mono tabular-nums ${highRotationRiskCount > 0 ? 'text-amber-400' : 'text-emerald-400'}`}>
-                  {highRotationRiskCount}
+                <span className={`text-xl font-bold font-mono tabular-nums ${highRotationRiskCount > 0 ? 'text-[#FBBF24]' : 'text-[#34D399]'}`}>
+                  <AnimatedNumber value={highRotationRiskCount} decimals={0} />
                 </span>
-                <span className="text-xs text-zinc-400">{tr('ítems calientes críticos', 'critical hot items', '项热门紧缺品')}</span>
+                <span className="text-xs text-slate-400">{tr('ítems calientes críticos', 'critical hot items', '项热门紧缺品')}</span>
               </div>
-              <span className="text-xs text-zinc-500">
+              <span className="text-xs text-slate-500">
                 {highRotationRiskCount > 0 ? tr('Productos líderes por agotarse', 'Top-selling items running low', '主打商品即将售罄') : tr('Rotación rápida abastecida', 'Fast turnover stocked', '高周转库存充足')}
               </span>
             </div>
 
             <div 
               onClick={() => setFilterMode(filterMode === 'alerts_only' ? 'all' : 'alerts_only')}
-              className={`border p-4 rounded-xl cursor-pointer transition-all ${
+              className={`aurora-card aurora-enter p-4 rounded-2xl cursor-pointer transition-all ${
                 filterMode === 'alerts_only' 
-                  ? 'bg-red-950/40 border-red-500 shadow-md shadow-red-950/40' 
-                  : 'bg-[#111114] border-white/[0.08] hover:border-white/[0.1]'
+                  ? 'border-[#FB7185]/60 bg-[#FB7185]/10'
+                  : 'hover:border-[#FB7185]/45'
               }`}
               title={tr('Haz clic para filtrar solo productos con stock bajo o crítico', 'Click to filter only low or critical stock products', '点击仅筛选低库存或紧缺商品')}
             >
               <div className="flex items-center justify-between mb-1">
-                <span className="text-xs text-zinc-400 block">{tr('Alertas de Reposición', 'Restock Alerts', '补货预警')}</span>
+                <span className="text-xs text-slate-400 block">{tr('Alertas de Reposición', 'Restock Alerts', '补货预警')}</span>
                 {filterMode === 'alerts_only' && (
-                  <span className="text-[10px] bg-red-600 text-white font-bold px-1.5 py-0.5 rounded">
+                  <span className="text-[10px] bg-[#FB7185]/20 text-[#FB7185] border border-[#FB7185]/35 font-bold px-2 py-0.5 rounded-md">
                     {tr('Filtrado', 'Filtered', '已筛选')}
                   </span>
                 )}
               </div>
               <div className="flex items-center gap-2">
-                <span className={`text-xl font-bold font-mono tabular-nums ${lowStockCount > 0 ? 'text-red-400' : 'text-emerald-400'}`}>
-                  {lowStockCount}
+                <span className={`text-xl font-bold font-mono tabular-nums ${lowStockCount > 0 ? 'text-[#FB7185]' : 'text-[#34D399]'}`}>
+                  <AnimatedNumber value={lowStockCount} decimals={0} />
                 </span>
-                <span className="text-xs text-zinc-400">{tr('ítems bajo mínimo', 'items below min', '项低于安全库存')}</span>
+                <span className="text-xs text-slate-400">{tr('ítems bajo mínimo', 'items below min', '项低于安全库存')}</span>
               </div>
-              <span className="text-xs text-zinc-500">
+              <span className="text-xs text-slate-500">
                 {lowStockCount > 0 ? tr('Requieren orden de compra inmediata', 'Require immediate purchase order', '需要立即采购补货') : tr('Stock en niveles óptimos', 'Stock at optimal levels', '库存处于最佳水平')}
               </span>
             </div>
@@ -850,9 +852,9 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
 
           {/* Storefront Sync Header Banner (Almacén -> Tienda Online) */}
           {activeStore && (
-            <div className="bg-gradient-to-r from-[#111114] via-[#111114] to-amber-950/20 border border-amber-500/30 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div className="aurora-card rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div className="flex items-start gap-3">
-                <div className="p-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 shrink-0">
+                <div className="p-2.5 rounded-xl bg-gradient-to-br from-[#22D3EE]/20 to-[#8B5CF6]/20 border border-[#22D3EE]/35 text-[#22D3EE] shrink-0">
                   <Store className="w-5 h-5" />
                 </div>
                 <div>
@@ -886,7 +888,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                     type="button"
                     disabled={isSyncingToStore}
                     onClick={handleSyncAllProducts}
-                    className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition-colors"
+                    className="px-3.5 py-2 rounded-xl bg-[#34D399]/15 hover:bg-[#34D399]/25 disabled:opacity-50 text-[#34D399] border border-[#34D399]/40 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${isSyncingToStore ? 'animate-spin' : ''}`} />
                     <span>{isSyncingToStore ? tr('Sincronizando...', 'Syncing...', '正在同步...') : tr('Sincronizar Todo a Tienda', 'Sync All to Store', '全部同步至商店')}</span>
@@ -895,7 +897,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowAddModal(true)}
-                  className="px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold flex items-center gap-1.5"
+                  className="px-3.5 py-2 rounded-xl aurora-btn-primary text-xs flex items-center gap-1.5 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5 stroke-[3]" />
                   <span>{tr('Agregar Producto', 'Add Product', '添加商品')}</span>
@@ -908,8 +910,8 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
             <div
               className={`p-3 rounded-xl border text-xs flex items-center justify-between gap-2 ${
                 syncMessage.type === 'success'
-                  ? 'bg-emerald-950/50 border-emerald-500/40 text-emerald-200'
-                  : 'bg-rose-950/50 border-rose-500/40 text-rose-200'
+                  ? 'bg-[#34D399]/10 border-[#34D399]/35 text-[#34D399]'
+                  : 'bg-[#FB7185]/10 border-[#FB7185]/35 text-[#FB7185]'
               }`}
             >
               <span>{syncMessage.text}</span>
@@ -924,22 +926,22 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
           )}
 
           {/* Email Alert Banner */}
-          <div className="bg-[#111114] border border-white/[0.08] hover:border-amber-500/30 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs transition-colors">
+          <div className="aurora-card rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs transition-colors">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <div className="p-1.5 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/20">
+              <div className="p-1.5 rounded-lg bg-[#22D3EE]/12 text-[#22D3EE] border border-[#22D3EE]/25">
                 <Mail className="w-4 h-4" />
               </div>
-              <span className="text-zinc-400">{tr('Notificaciones de Stock Crítico:', 'Critical Stock Notifications:', '临界库存通知：')}</span>
-              <span className="font-mono font-bold text-white truncate max-w-[200px] sm:max-w-none">
+              <span className="text-slate-400">{tr('Notificaciones de Stock Crítico:', 'Critical Stock Notifications:', '临界库存通知：')}</span>
+              <span className="font-mono font-bold text-[#F1F5F9] truncate max-w-[200px] sm:max-w-none">
                 {emailConfig.recipientEmail}
               </span>
               {emailConfig.isEnabled ? (
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-md bg-[#34D399]/15 text-[#34D399] border border-[#34D399]/30">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#34D399] animate-pulse" />
                   {tr('Activo', 'Active', '已启用')}
                 </span>
               ) : (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-zinc-900 text-zinc-400 border border-white/[0.1]">
+                <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-md bg-[#141A33] text-slate-400 border border-white/[0.1]">
                   {tr('Pausado', 'Paused', '已暂停')}
                 </span>
               )}
@@ -947,7 +949,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
 
             <button
               onClick={() => setShowEmailConfig(true)}
-              className="text-amber-400 hover:text-amber-300 font-bold text-xs flex items-center gap-1.5 bg-[#09090b]/80 hover:bg-zinc-800/80 border border-white/[0.08] hover:border-amber-500/30 px-3 py-1.5 rounded-lg transition-colors min-h-[38px]"
+              className="aurora-btn-secondary text-[#22D3EE] font-bold text-xs flex items-center gap-1.5 px-3 py-1.5 rounded-xl min-h-[38px] cursor-pointer"
             >
               <span>{tr('Configurar / Probar Envío', 'Configure / Test Email', '配置 / 测试发送')}</span>
               <span>→</span>
@@ -958,18 +960,18 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
             <div className="relative flex-1 flex items-center gap-2">
               <div className="relative flex-1">
-                <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-[#22D3EE] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   placeholder={tr('Buscar por producto, marca, lote, SKU o código de barras...', 'Search by product, brand, batch, SKU or barcode...', '按商品、品牌、批次、SKU 或条形码搜索...')}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full bg-[#111114] border border-white/[0.08] rounded-lg pl-9 pr-8 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 min-h-[44px]"
+                  className="w-full aurora-input rounded-xl pl-9 pr-8 py-2.5 text-sm placeholder-slate-500 min-h-[44px]"
                 />
                 {searchTerm && (
                   <button
                     onClick={() => setSearchTerm('')}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white p-1"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -979,7 +981,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
               {onOpenScanner && (
                 <button
                   onClick={onOpenScanner}
-                  className="px-3.5 py-2.5 bg-zinc-900 hover:bg-zinc-800 active:bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded-lg flex items-center justify-center gap-1.5 min-h-[44px] transition-colors shrink-0"
+                  className="px-3.5 py-2.5 aurora-btn-secondary text-[#22D3EE] rounded-xl flex items-center justify-center gap-1.5 min-h-[44px] shrink-0 cursor-pointer"
                   title={tr('Abrir lector de código de barras con la cámara', 'Open camera barcode scanner', '打开摄像头条码扫描器')}
                 >
                   <Camera className="w-4 h-4" />
@@ -991,15 +993,15 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
             <div className="flex items-center gap-2 shrink-0">
               <button
                 onClick={() => setShowEmailConfig(true)}
-                className="px-3.5 py-2.5 bg-zinc-900 hover:bg-zinc-800/80 text-zinc-200 border border-white/[0.1] rounded-lg flex items-center justify-center gap-2 text-xs sm:text-sm font-semibold transition-all min-h-[44px]"
+                className="px-3.5 py-2.5 aurora-btn-secondary rounded-xl flex items-center justify-center gap-2 text-xs sm:text-sm font-semibold min-h-[44px] cursor-pointer"
               >
-                <Mail className="w-4 h-4 text-amber-400" />
+                <Mail className="w-4 h-4 text-[#8B5CF6]" />
                 <span className="hidden sm:inline">{tr('Alertas Email', 'Email Alerts', '邮件预警')}</span>
               </button>
 
               <button
                 onClick={() => setShowAddModal(true)}
-                className="px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs sm:text-sm rounded-lg flex items-center justify-center gap-2 shadow-sm transition-colors whitespace-nowrap min-h-[44px]"
+                className="px-4 py-2.5 aurora-btn-primary text-xs sm:text-sm rounded-xl flex items-center justify-center gap-2 whitespace-nowrap min-h-[44px] cursor-pointer"
               >
                 <Plus className="w-4 h-4 stroke-[3]" />
                 <span>{tr('Nuevo Producto', 'New Product', '新建商品')}</span>
@@ -1008,21 +1010,21 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
           </div>
 
           {/* Bulk Export / Import Catalog Bar (CSV / JSON) */}
-          <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-3.5 sm:p-4 space-y-3">
+          <div className="aurora-card rounded-2xl p-3.5 sm:p-4 space-y-3">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <div className="flex items-start sm:items-center gap-2.5">
-                <div className="p-2 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/20 shrink-0">
+                <div className="p-2 rounded-lg bg-[#8B5CF6]/15 text-[#8B5CF6] border border-[#8B5CF6]/30 shrink-0">
                   <FileSpreadsheet className="w-4 h-4" />
                 </div>
                 <div>
-                  <h4 className="text-xs sm:text-sm font-bold text-white">
+                  <h4 className="text-xs sm:text-sm font-bold text-[#F1F5F9]">
                     {tr(
                       'Exportar e Importar Catálogo (Fotos, Tallas, Precios y Stock)',
                       'Export & Import Catalog (Photos, Sizes, Prices & Stock)',
                       '导出与导入目录（图片、尺码、价格与库存）'
                     )}
                   </h4>
-                  <p className="text-[11px] text-zinc-400">
+                  <p className="text-[11px] text-slate-400">
                     {tr(
                       'Respalda tu inventario en CSV/JSON o carga productos masivamente por SKU.',
                       'Back up your inventory in CSV/JSON or bulk upload products by SKU.',
@@ -1036,9 +1038,9 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                 <button
                   type="button"
                   onClick={downloadInventoryCSVTemplate}
-                  className="px-3 py-2 rounded-lg bg-[#09090b] hover:bg-zinc-800/80 text-zinc-300 border border-white/[0.1] font-medium flex items-center gap-1.5 transition-colors"
+                  className="px-3 py-2 rounded-xl aurora-btn-secondary font-medium flex items-center gap-1.5 cursor-pointer"
                 >
-                  <FileSpreadsheet className="w-3.5 h-3.5 text-zinc-400" />
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-slate-400" />
                   <span>{tr('Plantilla CSV', 'CSV Template', 'CSV 模板')}</span>
                 </button>
 
@@ -1046,7 +1048,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                   type="button"
                   onClick={() => exportInventoryCatalogCSV(products)}
                   disabled={products.length === 0}
-                  className="px-3 py-2 rounded-lg bg-[#09090b] hover:bg-zinc-800/80 text-amber-300 border border-amber-500/30 font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-40"
+                  className="px-3 py-2 rounded-xl aurora-btn-secondary text-[#22D3EE] font-semibold flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>{tr('Exportar CSV', 'Export CSV', '导出 CSV')}</span>
@@ -1056,13 +1058,13 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                   type="button"
                   onClick={() => exportInventoryCatalogJSON(products)}
                   disabled={products.length === 0}
-                  className="px-3 py-2 rounded-lg bg-[#09090b] hover:bg-zinc-800/80 text-emerald-300 border border-emerald-500/30 font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-40"
+                  className="px-3 py-2 rounded-xl bg-[#34D399]/12 hover:bg-[#34D399]/22 text-[#34D399] border border-[#34D399]/35 font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-40 cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>{tr('Exportar JSON', 'Export JSON', '导出 JSON')}</span>
                 </button>
 
-                <label className="px-3.5 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 font-bold flex items-center gap-1.5 cursor-pointer transition-colors">
+                <label className="px-3.5 py-2 rounded-xl aurora-btn-primary font-bold flex items-center gap-1.5 cursor-pointer">
                   <Upload className="w-3.5 h-3.5" />
                   <span>{tr('Importar Masivo CSV/JSON', 'Bulk Import CSV/JSON', '批量导入 CSV/JSON')}</span>
                   <input
@@ -1103,38 +1105,38 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
             )}
 
             {importPreview.length > 0 && (
-              <div className="bg-[#09090b] border border-amber-500/30 rounded-xl p-3.5 space-y-3">
+              <div className="aurora-card rounded-2xl p-3.5 space-y-3 border border-[#22D3EE]/35">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-2.5">
                   <div>
-                    <span className="text-xs font-bold text-amber-300 block">
+                    <span className="text-xs font-bold text-[#22D3EE] block">
                       {tr(
                         `Vista previa de importación: ${importPreview.length} producto(s) listos`,
                         `Import preview: ${importPreview.length} product(s) ready`,
                         `导入预览：${importPreview.length} 件商品已就绪`
                       )}
                     </span>
-                    <span className="text-[11px] font-mono text-zinc-400">
+                    <span className="text-[11px] font-mono text-slate-400">
                       {tr('Archivo:', 'File:', '文件：')} {importFileName}
                     </span>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-3">
-                    <label className="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
+                    <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={importMergeBySku}
                         onChange={(e) => setImportMergeBySku(e.target.checked)}
-                        className="accent-amber-500 w-4 h-4 rounded"
+                        className="accent-[#22D3EE] w-4 h-4 rounded"
                       />
                       <span>{tr('Actualizar si coincide SKU', 'Update on SKU match', 'SKU 匹配时更新')}</span>
                     </label>
                     {activeStore && (
-                      <label className="flex items-center gap-2 text-xs text-emerald-300 font-semibold cursor-pointer">
+                      <label className="flex items-center gap-2 text-xs text-[#34D399] font-semibold cursor-pointer">
                         <input
                           type="checkbox"
                           checked={publishToStoreOnImport}
                           onChange={(e) => setPublishToStoreOnImport(e.target.checked)}
-                          className="accent-emerald-500 w-4 h-4 rounded"
+                          className="accent-[#34D399] w-4 h-4 rounded"
                         />
                         <span>{tr('Publicar también en Tienda Online', 'Also publish to Online Store', '同时发布到在线商店')}</span>
                       </label>
@@ -1146,7 +1148,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                   {importPreview.slice(0, 6).map((item, idx) => (
                     <div
                       key={`${item.sku}-${idx}`}
-                      className="flex items-center gap-2.5 p-2 rounded-lg bg-[#111114] border border-white/[0.08] text-xs"
+                      className="flex items-center gap-2.5 p-2 rounded-xl bg-[#0B0F1E]/75 border border-[#22D3EE]/18 text-xs"
                     >
                       {item.image ? (
                         <img
@@ -1155,19 +1157,19 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                           className="w-10 h-10 rounded-md object-cover border border-white/[0.1] shrink-0"
                         />
                       ) : (
-                        <div className="w-10 h-10 rounded-md bg-zinc-900 border border-white/[0.1] flex items-center justify-center text-zinc-500 shrink-0">
+                        <div className="w-10 h-10 rounded-md bg-[#141A33] border border-white/[0.1] flex items-center justify-center text-slate-500 shrink-0">
                           <ImageIcon className="w-4 h-4" />
                         </div>
                       )}
                       <div className="min-w-0 flex-1">
-                        <div className="font-bold text-white truncate">{item.name}</div>
-                        <div className="text-[10px] font-mono text-zinc-400 flex items-center gap-2 flex-wrap">
-                          <span className="text-amber-400 font-bold">${item.priceUSD.toFixed(2)}</span>
+                        <div className="font-bold text-[#F1F5F9] truncate">{item.name}</div>
+                        <div className="text-[10px] font-mono text-slate-400 flex items-center gap-2 flex-wrap tabular-nums">
+                          <span className="text-[#22D3EE] font-bold">${item.priceUSD.toFixed(2)}</span>
                           <span>{tr('Stock:', 'Stock:', '库存:')} {item.stock}</span>
                           {item.availableSizes && item.availableSizes.length > 0 && (
-                            <span className="text-amber-300">[{item.availableSizes.join('/')}]</span>
+                            <span className="text-[#8B5CF6]">[{item.availableSizes.join('/')}]</span>
                           )}
-                          <span className="inline-flex items-center gap-0.5 text-amber-300">
+                          <span className="inline-flex items-center gap-0.5 text-[#FBBF24]">
                             <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
                             {(item.rating ?? 5).toFixed(1)}
                           </span>
@@ -1177,7 +1179,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                   ))}
                 </div>
                 {importPreview.length > 6 && (
-                  <p className="text-[11px] text-zinc-400">
+                  <p className="text-[11px] text-slate-400">
                     {tr(
                       `... y ${importPreview.length - 6} producto(s) adicionales listos para importar.`,
                       `... and ${importPreview.length - 6} additional product(s) ready to import.`,
@@ -1193,14 +1195,14 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                       setImportPreview([]);
                       setImportFileName('');
                     }}
-                    className="px-3.5 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-xs font-medium"
+                    className="px-3.5 py-2 rounded-xl aurora-btn-secondary text-xs font-medium cursor-pointer"
                   >
                     {tr('Cancelar', 'Cancel', '取消')}
                   </button>
                   <button
                     type="button"
                     onClick={handleConfirmImport}
-                    className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold flex items-center gap-1.5"
+                    className="px-4 py-2 rounded-xl aurora-btn-primary text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                   >
                     <Check className="w-3.5 h-3.5 stroke-[3]" />
                     <span>
@@ -1219,10 +1221,10 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                 <button
                   key={cat}
                   onClick={() => setSelectedCategory(cat)}
-                  className={`px-3 py-1.5 rounded-lg font-medium whitespace-nowrap transition-colors min-h-[36px] ${
+                  className={`px-3 py-1.5 rounded-xl font-medium whitespace-nowrap transition-colors min-h-[36px] cursor-pointer ${
                     selectedCategory === cat
-                      ? 'bg-amber-500 text-zinc-950 shadow-sm font-bold'
-                      : 'bg-[#111114] text-zinc-400 hover:text-white hover:bg-zinc-800/80 border border-white/[0.08]'
+                      ? 'aurora-btn-primary font-bold'
+                      : 'aurora-card text-slate-300 hover:text-white'
                   }`}
                 >
                   {cat === 'Todos' ? tr('Todos', 'All', '全部') : translateCategoryLabel(cat, lang)}
@@ -1234,10 +1236,10 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
             <div className="flex items-center gap-1.5 text-xs flex-wrap">
               <button
                 onClick={() => setFilterMode('all')}
-                className={`px-2.5 py-1.5 rounded-lg font-medium transition-colors ${
+                className={`px-2.5 py-1.5 rounded-xl font-medium transition-colors cursor-pointer ${
                   filterMode === 'all'
-                    ? 'bg-zinc-900 text-white font-bold border border-white/[0.1]'
-                    : 'text-zinc-400 hover:text-white'
+                    ? 'aurora-nav-active border font-bold'
+                    : 'text-slate-400 hover:text-white'
                 }`}
               >
                 {tr('Todos', 'All', '全部')} ({products.length})
@@ -1245,10 +1247,10 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
 
               <button
                 onClick={() => setFilterMode('high_rotation_risk')}
-                className={`px-2.5 py-1.5 rounded-lg font-bold flex items-center gap-1 border transition-colors ${
+                className={`px-2.5 py-1.5 rounded-xl font-bold flex items-center gap-1 border transition-colors cursor-pointer ${
                   filterMode === 'high_rotation_risk'
-                    ? 'bg-amber-500 text-zinc-950 border-amber-400'
-                    : 'bg-amber-500/10 text-amber-400 border-amber-500/30 hover:bg-amber-500/20'
+                    ? 'bg-[#FBBF24] text-[#0B0F1E] border-[#FBBF24]'
+                    : 'bg-[#FBBF24]/12 text-[#FBBF24] border-[#FBBF24]/30 hover:bg-[#FBBF24]/20'
                 }`}
               >
                 <Flame className="w-3.5 h-3.5" />
@@ -1259,10 +1261,10 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
 
               <button
                 onClick={() => setFilterMode('alerts_only')}
-                className={`px-2.5 py-1.5 rounded-lg font-bold flex items-center gap-1 border transition-colors ${
+                className={`px-2.5 py-1.5 rounded-xl font-bold flex items-center gap-1 border transition-colors cursor-pointer ${
                   filterMode === 'alerts_only'
-                    ? 'bg-red-600 text-white border-red-500'
-                    : 'bg-red-500/10 text-red-400 border-red-500/30 hover:bg-red-500/20'
+                    ? 'bg-[#FB7185] text-[#0B0F1E] border-[#FB7185]'
+                    : 'bg-[#FB7185]/12 text-[#FB7185] border-[#FB7185]/30 hover:bg-[#FB7185]/20'
                 }`}
               >
                 <AlertTriangle className="w-3.5 h-3.5" />
@@ -1276,7 +1278,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
           {/* Mobile Card List */}
           <div className="md:hidden space-y-3">
             {filteredProducts.length === 0 ? (
-              <div className="py-8 text-center text-zinc-400 text-xs bg-[#111114] rounded-xl border border-white/[0.08]">
+              <div className="py-8 text-center text-slate-400 text-xs aurora-card rounded-2xl">
                 {tr('No se encontraron productos con el filtro seleccionado.', 'No products found matching the selected filter.', '未找到符合筛选条件的商品。')}
               </div>
             ) : (
@@ -1287,10 +1289,10 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                 return (
                   <div
                     key={p.id}
-                    className={`border rounded-xl p-3.5 space-y-2.5 transition-colors ${
+                    className={`aurora-card rounded-2xl p-3.5 space-y-2.5 transition-colors ${
                       isLowStock
-                        ? 'bg-red-950/20 border-red-500/40 shadow-sm shadow-red-950/20'
-                        : 'bg-[#111114] border-white/[0.08]'
+                        ? 'border-[#FB7185]/45 bg-[#FB7185]/[0.06]'
+                        : ''
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2.5">
@@ -1298,45 +1300,45 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                         <img
                           src={p.image}
                           alt={p.name}
-                          className="w-12 h-12 rounded-lg object-cover border border-white/[0.1] shrink-0 mt-0.5"
+                          className="w-12 h-12 rounded-xl object-cover border border-white/[0.1] shrink-0 mt-0.5"
                         />
                       ) : (
-                        <div className="w-12 h-12 rounded-lg bg-zinc-900 border border-white/[0.1]/70 flex items-center justify-center text-zinc-500 shrink-0 mt-0.5">
+                        <div className="w-12 h-12 rounded-xl bg-[#0B0F1E]/80 border border-white/[0.1] flex items-center justify-center text-slate-500 shrink-0 mt-0.5">
                           <Package className="w-5 h-5" />
                         </div>
                       )}
 
                       <div className="flex-1 min-w-0 pr-1">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-[10px] text-amber-400 font-semibold">
+                          <span className="text-[10px] text-[#22D3EE] font-semibold">
                             {translateCategoryLabel(p.category, lang)}
                           </span>
-                          <span className="text-zinc-500 text-[10px]">·</span>
-                          <span className="inline-flex items-center gap-0.5 text-[10px] font-mono font-bold text-amber-300 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/20">
+                          <span className="text-slate-500 text-[10px]">·</span>
+                          <span className="inline-flex items-center gap-0.5 text-[10px] font-mono font-bold text-[#FBBF24] bg-[#FBBF24]/10 px-1.5 py-0.5 rounded-md border border-[#FBBF24]/25">
                             <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
                             {(p.rating ?? 5).toFixed(1)}
                           </span>
-                          <span className={`text-[10px] px-1.5 py-0.5 rounded font-bold flex items-center gap-1 ${
+                          <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-bold flex items-center gap-1 ${
                             isHighRot
-                              ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                              : 'bg-zinc-900 text-zinc-400'
+                              ? 'bg-[#FBBF24]/15 text-[#FBBF24] border border-[#FBBF24]/30'
+                              : 'bg-[#141A33] text-slate-400'
                           }`}>
-                            {isHighRot && <Flame className="w-2.5 h-2.5 text-amber-400" />}
+                            {isHighRot && <Flame className="w-2.5 h-2.5 text-[#FBBF24]" />}
                             {tr('Rotación', 'Turnover', '周转')}{' '}
                             {translateTurnoverRateLabel(p.turnoverRate || 'Media', lang)}
                           </span>
                           {isLowStock && (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-red-500/20 text-red-400 border border-red-500/30">
-                              <AlertTriangle className="w-3 h-3 text-red-400 shrink-0" />
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-[#FB7185]/18 text-[#FB7185] border border-[#FB7185]/35">
+                              <AlertTriangle className="w-3 h-3 text-[#FB7185] shrink-0" />
                               {p.stock === 0 ? tr('Agotado', 'Out of stock', '售罄') : tr('¡Reponer Ya!', 'Restock Now!', '立即补货！')}
                             </span>
                           )}
                         </div>
-                        <h4 className="font-bold text-white text-sm mt-1 leading-snug">
+                        <h4 className="font-bold text-[#F1F5F9] text-sm mt-1 leading-snug">
                           {p.name}
                         </h4>
                         {p.description && (
-                          <p className="text-[11px] text-zinc-400 line-clamp-1 mt-0.5">
+                          <p className="text-[11px] text-slate-400 line-clamp-1 mt-0.5">
                             {p.description}
                           </p>
                         )}
@@ -1345,14 +1347,14 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                             {p.availableSizes.slice(0, 6).map((sz) => (
                               <span
                                 key={`${p.id}-mob-sz-${sz}`}
-                                className="px-1.5 py-0.5 rounded bg-amber-400/10 border border-amber-400/25 text-[10px] font-mono text-amber-300"
+                                className="px-1.5 py-0.5 rounded bg-[#22D3EE]/10 border border-[#22D3EE]/25 text-[10px] font-mono text-[#22D3EE]"
                               >
                                 {translateSizeTokenLabel(sz, lang)}
                               </span>
                             ))}
                           </div>
                         )}
-                        <div className="flex items-center gap-2 text-[10px] font-mono text-zinc-500 mt-0.5 flex-wrap">
+                        <div className="flex items-center gap-2 text-[10px] font-mono text-slate-500 mt-0.5 flex-wrap">
                           <span>SKU: {p.sku}</span>
                           {p.batchNumber && <span>{tr('Lote:', 'Batch:', '批次:')} {p.batchNumber}</span>}
                           {p.location && (
@@ -1365,10 +1367,10 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                       </div>
 
                       <div className="text-right shrink-0">
-                        <span className="font-mono font-bold text-amber-400 text-base tabular-nums">
+                        <span className="font-mono font-bold text-[#22D3EE] text-base tabular-nums">
                           ${p.priceUSD.toFixed(2)}
                         </span>
-                        <span className="block text-[10px] font-mono text-zinc-400 tabular-nums">
+                        <span className="block text-[10px] font-mono text-slate-400 tabular-nums">
                           {(p.priceUSD * exchangeRate).toFixed(0)} Bs.
                         </span>
                       </div>
@@ -1376,17 +1378,17 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
 
                     <div className="pt-2 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5">
-                        <span className={`text-xs font-bold ${isLowStock ? 'text-red-400' : 'text-zinc-400'}`}>
+                        <span className={`text-xs font-bold ${isLowStock ? 'text-[#FB7185]' : 'text-slate-400'}`}>
                           {tr('Stock:', 'Stock:', '库存:')}
                         </span>
                         <span
                           className={`font-mono font-bold text-sm tabular-nums ${
-                            isLowStock ? 'text-red-400 font-extrabold' : 'text-white'
+                            isLowStock ? 'text-[#FB7185] font-extrabold' : 'text-[#F1F5F9]'
                           }`}
                         >
                           {p.stock}
                         </span>
-                        <span className="text-[11px] text-zinc-500">
+                        <span className="text-[11px] text-slate-500">
                           / {tr('mín', 'min', '最低')} {p.minStock}{' '}
                           {translateUnitLabel(p.unit, lang, p.minStock > 1)}
                         </span>
@@ -1398,10 +1400,10 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                             type="button"
                             disabled={publishingId === p.id}
                             onClick={() => handlePublishSingleProduct(p)}
-                            className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1 border transition-colors ${
+                            className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 border transition-colors cursor-pointer ${
                               isProductSyncedToStore(p)
-                                ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300 hover:bg-emerald-500/25'
-                                : 'bg-amber-500/15 border-amber-500/40 text-amber-300 hover:bg-amber-500/25'
+                                ? 'bg-[#34D399]/15 border-[#34D399]/35 text-[#34D399] hover:bg-[#34D399]/25'
+                                : 'aurora-btn-secondary text-[#22D3EE]'
                             }`}
                           >
                             <Store className="w-3 h-3" />
@@ -1415,18 +1417,18 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                           </button>
                         )}
 
-                        <div className="flex items-center gap-1 bg-[#09090b] p-1 rounded-lg border border-white/[0.08]">
+                        <div className="flex items-center gap-1 bg-[#0B0F1E]/80 p-1 rounded-xl border border-[#22D3EE]/20">
                           <button
                             onClick={() => handleStockChange(p.id, -1)}
                             disabled={p.stock <= 0}
-                            className="w-9 h-9 flex items-center justify-center hover:bg-zinc-800/80 active:bg-zinc-800 text-zinc-300 hover:text-white rounded-md disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                            className="w-9 h-9 flex items-center justify-center hover:bg-[#141A33] text-slate-300 hover:text-white rounded-lg disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
                           >
                             <Minus className="w-4 h-4" />
                           </button>
-                          <span className="px-2 font-mono text-xs text-zinc-400 font-bold">{p.stock}</span>
+                          <span className="px-2 font-mono text-xs text-slate-300 font-bold tabular-nums">{p.stock}</span>
                           <button
                             onClick={() => handleStockChange(p.id, 1)}
-                            className="w-9 h-9 flex items-center justify-center hover:bg-zinc-800/80 active:bg-zinc-800 text-zinc-300 hover:text-white rounded-md transition-colors"
+                            className="w-9 h-9 flex items-center justify-center hover:bg-[#141A33] text-slate-300 hover:text-white rounded-lg transition-colors cursor-pointer"
                           >
                             <Plus className="w-4 h-4" />
                           </button>
@@ -1440,10 +1442,10 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
           </div>
 
           {/* Desktop Table View */}
-          <div className="hidden md:block bg-[#111114] border border-white/[0.08] rounded-xl overflow-hidden shadow-sm">
+          <div className="hidden md:block aurora-card rounded-2xl overflow-hidden shadow-sm">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs sm:text-sm">
-                <thead className="bg-[#09090b]/80 text-zinc-400 font-semibold border-b border-white/[0.08]">
+                <thead className="bg-[#0B0F1E]/80 text-slate-400 font-semibold border-b border-[#22D3EE]/15">
                   <tr>
                     <th className="py-3 px-4">{tr('Producto & Lote', 'Product & Batch', '商品与批次')}</th>
                     <th className="py-3 px-4">{tr('Categoría & Ubicación', 'Category & Location', '分类与库位')}</th>
@@ -1472,8 +1474,8 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                           key={p.id}
                           className={`transition-colors ${
                             isLowStock
-                              ? 'bg-red-950/20 hover:bg-red-950/35 text-red-100'
-                              : 'hover:bg-zinc-800/40'
+                              ? 'bg-[#FB7185]/[0.07] hover:bg-[#FB7185]/[0.12] text-[#F1F5F9]'
+                              : 'hover:bg-[#141A33]/60'
                           }`}
                         >
                           <td className="py-3 px-4">
@@ -1485,26 +1487,26 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                                   className="w-10 h-10 rounded-lg object-cover border border-white/[0.1] shrink-0"
                                 />
                               ) : (
-                                <div className="w-10 h-10 rounded-lg bg-zinc-900 border border-white/[0.1]/70 flex items-center justify-center text-zinc-500 shrink-0">
+                                <div className="w-10 h-10 rounded-lg bg-[#0B0F1E]/80 border border-white/[0.1] flex items-center justify-center text-slate-500 shrink-0">
                                   <Package className="w-4 h-4" />
                                 </div>
                               )}
                               <div className="min-w-0">
-                                <div className="font-medium text-white flex items-center gap-2 flex-wrap">
+                                <div className="font-medium text-[#F1F5F9] flex items-center gap-2 flex-wrap">
                                   <span>{p.name}</span>
-                                  <span className="inline-flex items-center gap-0.5 text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20">
+                                  <span className="inline-flex items-center gap-0.5 text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#FBBF24]/10 text-[#FBBF24] border border-[#FBBF24]/25">
                                     <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
                                     {(p.rating ?? 5).toFixed(1)}
                                   </span>
                                   {isHighRot && (
-                                    <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                                      <Flame className="w-3 h-3 text-amber-400" />
+                                    <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.2 rounded bg-[#FBBF24]/15 text-[#FBBF24] border border-[#FBBF24]/30">
+                                      <Flame className="w-3 h-3 text-[#FBBF24]" />
                                       {tr('Alta Rotación', 'High Turnover', '高周转')}
                                     </span>
                                   )}
                                 </div>
                                 {p.description && (
-                                  <div className="text-[11px] text-zinc-400 truncate max-w-xs mt-0.5">
+                                  <div className="text-[11px] text-slate-400 truncate max-w-xs mt-0.5">
                                     {p.description}
                                   </div>
                                 )}
@@ -1513,14 +1515,14 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                                     {p.availableSizes.map((sz) => (
                                       <span
                                         key={`${p.id}-desk-sz-${sz}`}
-                                        className="px-1.5 py-0.5 rounded bg-amber-400/10 border border-amber-400/25 text-[10px] font-mono text-amber-300"
+                                        className="px-1.5 py-0.5 rounded bg-[#22D3EE]/10 border border-[#22D3EE]/25 text-[10px] font-mono text-[#22D3EE]"
                                       >
                                         {translateSizeTokenLabel(sz, lang)}
                                       </span>
                                     ))}
                                   </div>
                                 )}
-                                <div className="text-xs text-zinc-400 font-mono mt-0.5">
+                                <div className="text-xs text-slate-400 font-mono mt-0.5">
                                   {p.sku} · {tr('Lote:', 'Batch:', '批次:')} {p.batchNumber || 'LT-GEN-01'} · {p.barcode}
                                 </div>
                               </div>
@@ -1528,22 +1530,22 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                           </td>
 
                           <td className="py-3 px-4">
-                            <span className="text-zinc-300">
+                            <span className="text-slate-200">
                               {translateCategoryLabel(p.category, lang)}
                             </span>
-                            <span className="text-zinc-500 block text-xs">
+                            <span className="text-slate-500 block text-xs">
                               {translateWarehouseLocationLabel(p.location || 'Depósito Principal', lang)} ·{' '}
                               {translateUnitLabel(p.unit, lang, p.stock > 1)}
                             </span>
                           </td>
 
                           <td className="py-3 px-4 text-center">
-                            <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
+                            <span className={`px-2.5 py-0.5 rounded-md text-xs font-bold ${
                               p.turnoverRate === 'Alta'
-                                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                                ? 'bg-[#FBBF24]/15 text-[#FBBF24] border border-[#FBBF24]/30'
                                 : p.turnoverRate === 'Media'
-                                ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20'
-                                : 'bg-zinc-900 text-zinc-400'
+                                ? 'bg-[#22D3EE]/12 text-[#22D3EE] border border-[#22D3EE]/25'
+                                : 'bg-[#141A33] text-slate-400'
                             }`}>
                               {p.turnoverRate === 'Alta'
                                 ? tr('Alta', 'High', '高')
@@ -1553,15 +1555,15 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                             </span>
                           </td>
 
-                          <td className="py-3 px-4 text-right font-mono text-zinc-400 tabular-nums">
+                          <td className="py-3 px-4 text-right font-mono text-slate-400 tabular-nums">
                             ${p.costUSD.toFixed(2)}
                           </td>
 
                           <td className="py-3 px-4 text-right">
-                            <span className="font-mono font-bold text-amber-400 tabular-nums">
+                            <span className="font-mono font-bold text-[#22D3EE] tabular-nums">
                               ${p.priceUSD.toFixed(2)} USD
                             </span>
-                            <span className="block text-xs font-mono text-zinc-400 tabular-nums">
+                            <span className="block text-xs font-mono text-slate-400 tabular-nums">
                               {(p.priceUSD * exchangeRate).toLocaleString('es-VE', { minimumFractionDigits: 2 })} Bs.
                             </span>
                           </td>
@@ -1570,19 +1572,19 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                             <div className="inline-flex items-center gap-1.5">
                               <span
                                 className={`font-mono font-bold tabular-nums ${
-                                  isLowStock ? 'text-red-400 font-extrabold text-sm' : 'text-white'
+                                  isLowStock ? 'text-[#FB7185] font-extrabold text-sm' : 'text-[#F1F5F9]'
                                 }`}
                               >
                                 {p.stock}
                               </span>
-                              <span className="text-xs text-zinc-500">/ {tr('mín', 'min', '最低')} {p.minStock}</span>
+                              <span className="text-xs text-slate-500">/ {tr('mín', 'min', '最低')} {p.minStock}</span>
                             </div>
                           </td>
 
                           <td className="py-3 px-4 text-center">
                             {isLowStock ? (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-red-500/20 text-red-400 border border-red-500/30 whitespace-nowrap">
-                                <AlertTriangle className="w-3.5 h-3.5 text-red-400 shrink-0" />
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold bg-[#FB7185]/18 text-[#FB7185] border border-[#FB7185]/35 whitespace-nowrap">
+                                <AlertTriangle className="w-3.5 h-3.5 text-[#FB7185] shrink-0" />
                                 {p.stock === 0
                                   ? tr('Agotado', 'Out of stock', '售罄')
                                   : isHighRot
@@ -1590,8 +1592,8 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                                     : tr('Bajo Stock', 'Low Stock', '低库存')}
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 whitespace-nowrap">
-                                <Check className="w-3.5 h-3.5 text-emerald-400" />
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-[#34D399]/12 text-[#34D399] border border-[#34D399]/25 whitespace-nowrap">
+                                <Check className="w-3.5 h-3.5 text-[#34D399]" />
                                 {tr('Óptimo', 'Optimal', '正常')}
                               </span>
                             )}
@@ -1604,10 +1606,10 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                                   type="button"
                                   disabled={publishingId === p.id}
                                   onClick={() => handlePublishSingleProduct(p)}
-                                  className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 border transition-colors whitespace-nowrap ${
+                                  className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold inline-flex items-center gap-1 border transition-colors whitespace-nowrap cursor-pointer ${
                                     isProductSyncedToStore(p)
-                                      ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300 hover:bg-emerald-500/25'
-                                      : 'bg-amber-500/15 border-amber-500/40 text-amber-300 hover:bg-amber-500/25'
+                                      ? 'bg-[#34D399]/15 border-[#34D399]/35 text-[#34D399] hover:bg-[#34D399]/25'
+                                      : 'aurora-btn-secondary text-[#22D3EE]'
                                   }`}
                                   title={
                                     isProductSyncedToStore(p)
@@ -1626,19 +1628,19 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                                 </button>
                               )}
 
-                              <div className="inline-flex items-center gap-1 bg-[#09090b] p-1 rounded-md border border-white/[0.08]">
+                              <div className="inline-flex items-center gap-1 bg-[#0B0F1E]/80 p-1 rounded-xl border border-[#22D3EE]/20">
                                 <button
                                   onClick={() => handleStockChange(p.id, -1)}
                                   disabled={p.stock <= 0}
-                                  className="p-1 hover:bg-zinc-800/80 text-zinc-300 hover:text-white rounded disabled:opacity-30 disabled:cursor-not-allowed"
+                                  className="p-1.5 hover:bg-[#141A33] text-slate-300 hover:text-white rounded-lg disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
                                   title={tr('Restar 1 unidad', 'Subtract 1 unit', '减少 1 件')}
                                 >
                                   <Minus className="w-3.5 h-3.5" />
                                 </button>
-                                <span className="px-2 font-mono text-xs text-zinc-400">Stock</span>
+                                <span className="px-2 font-mono text-xs text-slate-400">Stock</span>
                                 <button
                                   onClick={() => handleStockChange(p.id, 1)}
-                                  className="p-1 hover:bg-zinc-800/80 text-zinc-300 hover:text-white rounded"
+                                  className="p-1.5 hover:bg-[#141A33] text-slate-300 hover:text-white rounded-lg cursor-pointer"
                                   title={tr('Sumar 1 unidad', 'Add 1 unit', '增加 1 件')}
                                 >
                                   <Plus className="w-3.5 h-3.5" />
@@ -1663,18 +1665,18 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
       {activeSubTab === 'audit' && (
         <div className="space-y-6 animate-in fade-in duration-200">
           {/* Header Explanation Banner */}
-          <div className="bg-gradient-to-r from-slate-900 to-slate-950 border border-rose-500/30 rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="aurora-card border border-[#FB7185]/30 rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <ShieldAlert className="w-5 h-5 text-rose-400" />
-                <h3 className="font-bold text-white text-base font-display">
+                <ShieldAlert className="w-5 h-5 text-[#FB7185]" />
+                <h3 className="font-bold text-[#F1F5F9] text-base font-display">
                   {tr('Auditoría de Inventario & Control de Mermas', 'Inventory Audit & Shrinkage Control', '库存盘点与损耗管控')}
                 </h3>
-                <span className="bg-rose-500/10 text-rose-400 border border-rose-500/20 text-[10px] font-bold px-2 py-0.5 rounded">
+                <span className="bg-[#FB7185]/12 text-[#FB7185] border border-[#FB7185]/25 text-[10px] font-bold px-2 py-0.5 rounded-md">
                   {tr('Rentabilidad Protegida', 'Margin Protected', '利润率保护')}
                 </span>
               </div>
-              <p className="text-xs text-zinc-400 mt-1 max-w-2xl">
+              <p className="text-xs text-slate-400 mt-1 max-w-2xl">
                 {tr(
                   'Monitoreo estricto de roturas, deterioros, vencimientos y desvíos no justificados para salvaguardar el margen neto de tu negocio.',
                   'Strict monitoring of breakage, damage, expiration, and unexplained shrinkage to safeguard your store net margin.',
@@ -1686,25 +1688,25 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
             <div className="flex items-center gap-2 flex-wrap">
               <button
                 onClick={() => exportInventoryAuditPDF(audits, exchangeRate, lang)}
-                className="px-3.5 py-2 bg-zinc-900 hover:bg-zinc-800 text-white font-bold text-xs rounded-lg flex items-center gap-1.5 border border-white/[0.1] transition-colors shadow-sm"
+                className="px-3.5 py-2 aurora-btn-secondary font-bold text-xs rounded-xl flex items-center gap-1.5 cursor-pointer"
                 title={tr('Descargar informe formal de auditoría en PDF', 'Download formal audit report in PDF', '下载正式 PDF 盘点报告')}
               >
-                <Download className="w-3.5 h-3.5 text-rose-400" />
+                <Download className="w-3.5 h-3.5 text-[#FB7185]" />
                 <span>{tr('Informe PDF', 'PDF Report', 'PDF 报告')}</span>
               </button>
 
               <button
                 onClick={() => exportInventoryAuditCSV(audits, exchangeRate, lang)}
-                className="px-3.5 py-2 bg-zinc-900 hover:bg-zinc-800 text-white font-bold text-xs rounded-lg flex items-center gap-1.5 border border-white/[0.1] transition-colors shadow-sm"
+                className="px-3.5 py-2 aurora-btn-secondary font-bold text-xs rounded-xl flex items-center gap-1.5 cursor-pointer"
                 title={tr('Exportar registros a hoja de cálculo Excel / CSV', 'Export logs to Excel / CSV spreadsheet', '导出至 Excel / CSV 表格')}
               >
-                <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
+                <FileSpreadsheet className="w-3.5 h-3.5 text-[#34D399]" />
                 <span>{tr('Exportar CSV', 'Export CSV', '导出 CSV')}</span>
               </button>
 
               <button
                 onClick={() => setShowAuditModal(true)}
-                className="px-4 py-2 bg-gradient-to-r from-rose-600 to-rose-500 hover:from-rose-500 hover:to-rose-400 text-white font-bold text-xs rounded-lg flex items-center gap-1.5 shadow-md shadow-rose-600/20 transition-all"
+                className="px-4 py-2 bg-[#FB7185]/20 hover:bg-[#FB7185]/30 text-[#FB7185] border border-[#FB7185]/45 font-bold text-xs rounded-xl flex items-center gap-1.5 transition-all cursor-pointer"
               >
                 <Plus className="w-4 h-4 stroke-[3]" />
                 <span>{tr('Registrar Merma / Desvío', 'Log Shrinkage / Loss', '登记损耗/异常')}</span>
@@ -1714,55 +1716,55 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
 
           {/* Audit Metrics Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 sm:gap-4">
-            <div className="bg-[#111114] border border-rose-500/20 p-4 rounded-xl">
-              <span className="text-xs text-zinc-400 block mb-1">
+            <div className="aurora-card aurora-enter border border-[#FB7185]/30 p-4 rounded-2xl">
+              <span className="text-xs text-slate-400 block mb-1">
                 {tr('Impacto Financiero Total (USD)', 'Total Financial Impact (USD)', '总财务损失 (USD)')}
               </span>
-              <div className="text-xl font-bold font-mono text-rose-400 tabular-nums">
-                ${totalLossUSD.toFixed(2)} USD
+              <div className="text-xl font-bold font-mono text-[#FB7185] tabular-nums">
+                $<AnimatedNumber value={totalLossUSD} decimals={2} /> USD
               </div>
-              <span className="text-xs text-zinc-500 font-mono tabular-nums">
+              <span className="text-xs text-slate-500 font-mono tabular-nums">
                 ≈ {totalLossBs.toLocaleString('es-VE', { minimumFractionDigits: 2 })} Bs.
               </span>
             </div>
 
-            <div className="bg-[#111114] border border-white/[0.08] p-4 rounded-xl">
-              <span className="text-xs text-zinc-400 block mb-1">
+            <div className="aurora-card aurora-enter p-4 rounded-2xl">
+              <span className="text-xs text-slate-400 block mb-1">
                 {tr('Unidades Afectadas', 'Affected Units', '受损数量')}
               </span>
-              <div className="text-xl font-bold font-mono text-white tabular-nums">
-                {totalLossQty}{' '}
-                <span className="text-xs font-normal text-zinc-400">
+              <div className="text-xl font-bold font-mono text-[#F1F5F9] tabular-nums">
+                <AnimatedNumber value={totalLossQty} decimals={0} />{' '}
+                <span className="text-xs font-normal text-slate-400">
                   {tr('unid. dadas de baja', 'units written off', '件已核销')}
                 </span>
               </div>
-              <span className="text-xs text-zinc-500">
+              <span className="text-xs text-slate-500">
                 {tr(`En ${audits.length} incidentes auditados`, `Across ${audits.length} audited incidents`, `共 ${audits.length} 次盘点记录`)}
               </span>
             </div>
 
-            <div className="bg-[#111114] border border-white/[0.08] p-4 rounded-xl">
-              <span className="text-xs text-zinc-400 block mb-1">
+            <div className="aurora-card aurora-enter p-4 rounded-2xl">
+              <span className="text-xs text-slate-400 block mb-1">
                 {tr('Índice de Merma / Almacén', 'Warehouse Shrinkage Rate', '仓库损耗率')}
               </span>
-              <div className="text-xl font-bold font-mono text-amber-400 tabular-nums">
+              <div className="text-xl font-bold font-mono text-[#FBBF24] tabular-nums">
                 {totalValueUSD > 0 ? ((totalLossUSD / totalValueUSD) * 100).toFixed(2) : '0.00'}%
               </div>
-              <span className="text-xs text-zinc-500">
+              <span className="text-xs text-slate-500">
                 {tr('Límite recomendado: < 2.50%', 'Recommended threshold: < 2.50%', '建议控制阈值：< 2.50%')}
               </span>
             </div>
 
-            <div className="bg-[#111114] border border-white/[0.08] p-4 rounded-xl">
-              <span className="text-xs text-zinc-400 block mb-1">
+            <div className="aurora-card aurora-enter p-4 rounded-2xl">
+              <span className="text-xs text-slate-400 block mb-1">
                 {tr('Causa Principal de Merma', 'Top Shrinkage Cause', '主要损耗原因')}
               </span>
-              <div className="text-base font-bold text-white truncate">
+              <div className="text-base font-bold text-[#F1F5F9] truncate">
                 {audits.length > 0
                   ? translateAuditTypeLabel(audits[0].type, lang)
                   : tr('Sin registros', 'No records', '暂无记录')}
               </div>
-              <span className="text-xs text-zinc-500">
+              <span className="text-xs text-slate-500">
                 {tr('Supervisado por administración', 'Supervised by management', '由管理层监督')}
               </span>
             </div>
@@ -1771,7 +1773,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
           {/* Audit Filters & Search */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#22D3EE] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder={tr(
@@ -1781,7 +1783,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                 )}
                 value={auditSearch}
                 onChange={(e) => setAuditSearch(e.target.value)}
-                className="w-full bg-[#111114] border border-white/[0.08] rounded-lg pl-9 pr-4 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-rose-500"
+                className="w-full aurora-input rounded-xl pl-9 pr-4 py-2 text-xs sm:text-sm min-h-[42px]"
               />
             </div>
 
@@ -1790,10 +1792,10 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                 <button
                   key={type}
                   onClick={() => setAuditFilterType(type)}
-                  className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-colors ${
+                  className={`px-3 py-1.5 rounded-xl whitespace-nowrap transition-colors cursor-pointer ${
                     auditFilterType === type
-                      ? 'bg-rose-600 text-white font-bold'
-                      : 'bg-[#111114] text-zinc-400 hover:text-white border border-white/[0.08]'
+                      ? 'bg-[#FB7185] text-[#0B0F1E] font-bold'
+                      : 'aurora-card text-slate-300 hover:text-white'
                   }`}
                 >
                   {type === 'Todos'
@@ -1811,10 +1813,10 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
           </div>
 
           {/* Audit Log Table */}
-          <div className="bg-[#111114] border border-white/[0.08] rounded-xl overflow-hidden shadow-sm">
+          <div className="aurora-card rounded-2xl overflow-hidden shadow-sm">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs sm:text-sm">
-                <thead className="bg-[#09090b]/80 text-zinc-400 font-semibold border-b border-white/[0.08]">
+                <thead className="bg-[#0B0F1E]/80 text-slate-400 font-semibold border-b border-[#22D3EE]/15">
                   <tr>
                     <th className="py-3 px-4">{tr('Fecha & Boleta', 'Date & Ticket', '日期与单号')}</th>
                     <th className="py-3 px-4">{tr('Producto & SKU', 'Product & SKU', '商品与 SKU')}</th>
@@ -1826,58 +1828,58 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                     <th className="py-3 px-4">{tr('Observaciones', 'Notes', '备注')}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/[0.07]/80">
+                <tbody className="divide-y divide-white/[0.07]">
                   {filteredAudits.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="py-8 text-center text-zinc-400">
+                      <td colSpan={8} className="py-8 text-center text-slate-400">
                         {tr('No hay registros de mermas o pérdidas con ese criterio.', 'No shrinkage or loss records match that filter.', '没有符合条件的损耗或遗失记录。')}
                       </td>
                     </tr>
                   ) : (
                     filteredAudits.map((a) => (
-                      <tr key={a.id} className="hover:bg-white/[0.03] transition-colors">
+                      <tr key={a.id} className="hover:bg-[#141A33]/60 transition-colors">
                         <td className="py-3 px-4 whitespace-nowrap">
-                          <span className="font-mono text-white text-xs block">{a.date}</span>
-                          <span className="text-[10px] font-mono text-zinc-500">#{a.id}</span>
+                          <span className="font-mono text-[#F1F5F9] text-xs block">{a.date}</span>
+                          <span className="text-[10px] font-mono text-slate-500">#{a.id}</span>
                         </td>
 
                         <td className="py-3 px-4">
-                          <span className="font-medium text-white block">{a.productName}</span>
-                          <span className="text-[11px] font-mono text-zinc-400">{a.sku}</span>
+                          <span className="font-medium text-[#F1F5F9] block">{a.productName}</span>
+                          <span className="text-[11px] font-mono text-slate-400">{a.sku}</span>
                         </td>
 
                         <td className="py-3 px-4">
-                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                          <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-bold ${
                             a.type === 'Merma por Rotura'
-                              ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
+                              ? 'bg-[#FB7185]/12 text-[#FB7185] border border-[#FB7185]/25'
                               : a.type === 'Desvío / Pérdida'
-                              ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+                              ? 'bg-[#FBBF24]/12 text-[#FBBF24] border border-[#FBBF24]/25'
                               : a.type === 'Vencimiento'
-                              ? 'bg-purple-500/10 text-purple-400 border border-purple-500/20'
-                              : 'bg-blue-500/10 text-blue-400 border border-blue-500/20'
+                              ? 'bg-[#8B5CF6]/12 text-[#8B5CF6] border border-[#8B5CF6]/25'
+                              : 'bg-[#22D3EE]/12 text-[#22D3EE] border border-[#22D3EE]/25'
                           }`}>
                             {translateAuditTypeLabel(a.type, lang)}
                           </span>
                         </td>
 
-                        <td className="py-3 px-4 text-center font-mono font-bold text-white tabular-nums">
+                        <td className="py-3 px-4 text-center font-mono font-bold text-[#F1F5F9] tabular-nums">
                           {a.quantity}
                         </td>
 
-                        <td className="py-3 px-4 text-right font-mono font-bold text-rose-400 tabular-nums">
+                        <td className="py-3 px-4 text-right font-mono font-bold text-[#FB7185] tabular-nums">
                           -${a.totalLossUSD.toFixed(2)}
                         </td>
 
-                        <td className="py-3 px-4 text-right font-mono text-zinc-400 tabular-nums text-xs">
+                        <td className="py-3 px-4 text-right font-mono text-slate-400 tabular-nums text-xs">
                           -{a.totalLossBs.toLocaleString('es-VE', { minimumFractionDigits: 2 })} Bs.
                         </td>
 
                         <td className="py-3 px-4">
-                          <span className="text-zinc-300 block text-xs">{translateWarehouseLocationLabel(a.location, lang)}</span>
-                          <span className="text-zinc-500 text-[11px]">{a.auditorName}</span>
+                          <span className="text-slate-200 block text-xs">{translateWarehouseLocationLabel(a.location, lang)}</span>
+                          <span className="text-slate-500 text-[11px]">{a.auditorName}</span>
                         </td>
 
-                        <td className="py-3 px-4 text-xs text-zinc-400 max-w-xs truncate" title={a.notes}>
+                        <td className="py-3 px-4 text-xs text-slate-400 max-w-xs truncate" title={a.notes}>
                           {a.notes || tr('Sin observaciones', 'No notes', '无备注')}
                         </td>
                       </tr>
@@ -1896,18 +1898,18 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
       {activeSubTab === 'traceability' && (
         <div className="space-y-6 animate-in fade-in duration-200">
           {/* Header Explanation Banner */}
-          <div className="bg-gradient-to-r from-slate-900 to-slate-950 border border-blue-500/30 rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="aurora-card rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <Truck className="w-5 h-5 text-blue-400" />
-                <h3 className="font-bold text-white text-base font-display">
+                <Truck className="w-5 h-5 text-[#22D3EE]" />
+                <h3 className="font-bold text-[#F1F5F9] text-base font-display">
                   {tr('Trazabilidad de Mercancía: Ciclo End-to-End', 'Merchandise Traceability: End-to-End Lifecycle', '商品溯源：全链路生命周期')}
                 </h3>
-                <span className="bg-blue-500/10 text-blue-400 border border-blue-500/20 text-[10px] font-bold px-2 py-0.5 rounded">
+                <span className="bg-[#22D3EE]/12 text-[#22D3EE] border border-[#22D3EE]/25 text-[10px] font-bold px-2 py-0.5 rounded-md">
                   {tr('Cadena Completa', 'Full Chain', '全链路')}
                 </span>
               </div>
-              <p className="text-xs text-zinc-400 mt-1 max-w-2xl">
+              <p className="text-xs text-slate-400 mt-1 max-w-2xl">
                 {tr(
                   'Monitoreo exhaustivo desde la recepción del proveedor con factura de compra y lote, su paso por depósito y exhibición, hasta la emisión de la factura al cliente.',
                   'End-to-end tracking from supplier intake with purchase invoice and batch, through storage and display, to final customer checkout.',
@@ -1918,7 +1920,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
 
             <button
               onClick={() => setShowAddTraceStepModal(true)}
-              className="px-4 py-2 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white font-bold text-xs rounded-lg flex items-center gap-1.5 shadow-md shadow-blue-600/20 transition-all shrink-0"
+              className="px-4 py-2 aurora-btn-primary font-bold text-xs rounded-xl flex items-center gap-1.5 shrink-0 cursor-pointer"
             >
               <Plus className="w-4 h-4 stroke-[3]" />
               <span>{tr('Registrar Evento de Trazabilidad', 'Log Traceability Event', '登记溯源节点')}</span>
@@ -1930,13 +1932,13 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
             {/* Left: Batch Selector */}
             <div className="lg:col-span-5 min-w-0 space-y-3">
               <div className="relative">
-                <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-[#22D3EE] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   placeholder={tr('Buscar lote, SKU o proveedor...', 'Search batch, SKU, or supplier...', '搜索批次、SKU 或供应商...')}
                   value={traceSearch}
                   onChange={(e) => setTraceSearch(e.target.value)}
-                  className="w-full bg-[#111114] border border-white/[0.08] rounded-lg pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
+                  className="w-full aurora-input rounded-xl pl-9 pr-3 py-2 text-xs min-h-[40px]"
                 />
               </div>
 
@@ -1947,47 +1949,46 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                     <div
                       key={trace.id}
                       onClick={() => setSelectedTraceId(trace.id)}
-                      className={`p-3.5 rounded-xl border cursor-pointer transition-all ${
+                      className={`p-3.5 rounded-2xl border cursor-pointer transition-all ${
                         isSelected
-                          ? 'bg-blue-950/30 border-blue-500 shadow-md shadow-blue-950/40'
-                          : 'bg-[#111114] border-white/[0.08] hover:border-white/[0.1]'
+                          ? 'aurora-nav-active border-[#22D3EE]/55'
+                          : 'aurora-card hover:border-[#22D3EE]/40'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-mono text-xs font-bold text-blue-400">
+                            <span className="font-mono text-xs font-bold text-[#22D3EE]">
                               {trace.batchNumber}
                             </span>
-                            <span className="text-[10px] bg-zinc-900 text-zinc-300 px-1.5 py-0.5 rounded font-mono">
+                            <span className="text-[10px] bg-[#0B0F1E]/80 text-slate-300 px-1.5 py-0.5 rounded font-mono border border-white/[0.08]">
                               {trace.sku}
                             </span>
                           </div>
-                          <h4 className="font-bold text-white text-xs sm:text-sm mt-1">
+                          <h4 className="font-bold text-[#F1F5F9] text-xs sm:text-sm mt-1">
                             {trace.productName}
                           </h4>
-                          <span className="text-[11px] text-zinc-400 block mt-0.5">
+                          <span className="text-[11px] text-slate-400 block mt-0.5">
                             {trace.supplierName}
                           </span>
                         </div>
 
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md shrink-0 ${
                           trace.status === 'En Almacén'
-                            ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                            ? 'bg-[#34D399]/12 text-[#34D399] border border-[#34D399]/25'
                             : trace.status === 'En Barra'
-                            ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                            : 'bg-zinc-900 text-zinc-400'
+                            ? 'bg-[#FBBF24]/12 text-[#FBBF24] border border-[#FBBF24]/25'
+                            : 'bg-[#141A33] text-slate-400'
                         }`}>
-                          {trace.status === 'En Almacén' || trace.status === 'En Barra' ? null : null}
                           {translateTraceStatusLabel(trace.status, lang)}
                         </span>
                       </div>
 
-                      <div className="mt-2.5 pt-2 border-t border-white/[0.08] flex items-center justify-between text-[11px] text-zinc-400">
+                      <div className="mt-2.5 pt-2 border-t border-white/[0.08] flex items-center justify-between text-[11px] text-slate-400">
                         <span>{tr('Entrada:', 'Entry:', '入库：')} {trace.entryDate.split(' ')[0]}</span>
-                        <span className="font-mono text-white">
+                        <span className="font-mono text-[#F1F5F9] tabular-nums">
                           {tr('Stock Lote:', 'Batch Stock:', '批次库存：')}{' '}
-                          <strong className="text-amber-400">{trace.currentQuantity}</strong> / {trace.initialQuantity}
+                          <strong className="text-[#22D3EE]">{trace.currentQuantity}</strong> / {trace.initialQuantity}
                         </span>
                       </div>
                     </div>
@@ -1997,50 +1998,50 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
             </div>
 
             {/* Right: Detailed End-to-End Timeline */}
-            <div className="lg:col-span-7 min-w-0 bg-[#111114] border border-white/[0.08] rounded-2xl p-4 sm:p-6 space-y-6">
+            <div className="lg:col-span-7 min-w-0 aurora-card rounded-2xl p-4 sm:p-6 space-y-6">
               {currentTrace ? (
                 <>
                   <div className="border-b border-white/[0.08] pb-4 space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <span className="text-xs font-mono text-blue-400 font-bold">
+                        <span className="text-xs font-mono text-[#22D3EE] font-bold">
                           {tr('LOTE OFICIAL:', 'OFFICIAL BATCH:', '官方批次：')} {currentTrace.batchNumber}
                         </span>
-                        <h3 className="font-bold text-white text-base sm:text-lg font-display">
+                        <h3 className="font-bold text-[#F1F5F9] text-base sm:text-lg font-display">
                           {currentTrace.productName}
                         </h3>
                       </div>
-                      <span className="text-xs px-2.5 py-1 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30 font-bold">
+                      <span className="text-xs px-2.5 py-1 rounded-md bg-[#8B5CF6]/15 text-[#8B5CF6] border border-[#8B5CF6]/30 font-bold">
                         {currentTrace.steps.length} {tr('Hitos Registrados', 'Recorded Milestones', '个已记录节点')}
                       </span>
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 text-xs">
-                      <div className="bg-[#09090b] p-2 rounded-lg border border-white/[0.08]">
-                        <span className="text-zinc-500 block text-[10px]">{tr('Distribuidor / Proveedor', 'Supplier / Vendor', '供应商 / 厂商')}</span>
-                        <span className="font-semibold text-white truncate block">{currentTrace.supplierName}</span>
+                      <div className="bg-[#0B0F1E]/75 p-2.5 rounded-xl border border-[#22D3EE]/15">
+                        <span className="text-slate-500 block text-[10px]">{tr('Distribuidor / Proveedor', 'Supplier / Vendor', '供应商 / 厂商')}</span>
+                        <span className="font-semibold text-[#F1F5F9] truncate block">{currentTrace.supplierName}</span>
                       </div>
-                      <div className="bg-[#09090b] p-2 rounded-lg border border-white/[0.08]">
-                        <span className="text-zinc-500 block text-[10px]">{tr('Factura de Compra', 'Purchase Invoice', '采购发票')}</span>
-                        <span className="font-mono text-amber-400 font-bold">{currentTrace.purchaseInvoiceNumber}</span>
+                      <div className="bg-[#0B0F1E]/75 p-2.5 rounded-xl border border-[#22D3EE]/15">
+                        <span className="text-slate-500 block text-[10px]">{tr('Factura de Compra', 'Purchase Invoice', '采购发票')}</span>
+                        <span className="font-mono text-[#22D3EE] font-bold">{currentTrace.purchaseInvoiceNumber}</span>
                       </div>
-                      <div className="bg-[#09090b] p-2 rounded-lg border border-white/[0.08]">
-                        <span className="text-zinc-500 block text-[10px]">{tr('Ubicación Actual', 'Current Location', '当前库位')}</span>
-                        <span className="text-zinc-200 font-medium">
+                      <div className="bg-[#0B0F1E]/75 p-2.5 rounded-xl border border-[#22D3EE]/15">
+                        <span className="text-slate-500 block text-[10px]">{tr('Ubicación Actual', 'Current Location', '当前库位')}</span>
+                        <span className="text-slate-200 font-medium">
                           {translateWarehouseLocationLabel(currentTrace.storageLocation, lang)}
                         </span>
                       </div>
-                      <div className="bg-[#09090b] p-2 rounded-lg border border-white/[0.08]">
-                        <span className="text-zinc-500 block text-[10px]">{tr('Vencimiento', 'Expiration', '有效期')}</span>
-                        <span className="font-mono text-zinc-300">{currentTrace.expirationDate || '2030-12-31'}</span>
+                      <div className="bg-[#0B0F1E]/75 p-2.5 rounded-xl border border-[#22D3EE]/15">
+                        <span className="text-slate-500 block text-[10px]">{tr('Vencimiento', 'Expiration', '有效期')}</span>
+                        <span className="font-mono text-slate-300">{currentTrace.expirationDate || '2030-12-31'}</span>
                       </div>
                     </div>
                   </div>
 
                   {/* Interactive Timeline Stream */}
                   <div>
-                    <h4 className="text-xs font-bold text-zinc-300 uppercase tracking-wider mb-4 flex items-center gap-2">
-                      <Clock className="w-4 h-4 text-blue-400" />
+                    <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-4 flex items-center gap-2">
+                      <Clock className="w-4 h-4 text-[#22D3EE]" />
                       {tr(
                         'Línea de Tiempo del Lote (Proveedor → Almacén → Exhibición → Venta)',
                         'Batch Timeline (Supplier → Warehouse → Floor → Checkout)',
@@ -2048,26 +2049,26 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                       )}
                     </h4>
 
-                    <div className="relative border-l-2 border-white/[0.08] ml-4 space-y-6 pl-6 py-2">
+                    <div className="relative border-l-2 border-[#22D3EE]/25 ml-4 space-y-6 pl-6 py-2">
                       {currentTrace.steps.map((step, idx) => {
-                        let iconBg = 'bg-blue-600 text-white';
-                        let badgeColor = 'bg-blue-500/10 text-blue-400 border-blue-500/20';
+                        let iconBg = 'bg-[#22D3EE] text-[#0B0F1E]';
+                        let badgeColor = 'bg-[#22D3EE]/12 text-[#22D3EE] border-[#22D3EE]/25';
 
                         if (step.stage === 'Recepción Proveedor') {
-                          iconBg = 'bg-purple-600 text-white';
-                          badgeColor = 'bg-purple-500/10 text-purple-400 border-purple-500/20';
+                          iconBg = 'bg-[#8B5CF6] text-white';
+                          badgeColor = 'bg-[#8B5CF6]/12 text-[#8B5CF6] border-[#8B5CF6]/25';
                         } else if (step.stage === 'Ingreso a Cava') {
-                          iconBg = 'bg-cyan-600 text-white';
-                          badgeColor = 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20';
+                          iconBg = 'bg-[#22D3EE] text-[#0B0F1E]';
+                          badgeColor = 'bg-[#22D3EE]/12 text-[#22D3EE] border-[#22D3EE]/25';
                         } else if (step.stage === 'Traslado a Barra') {
-                          iconBg = 'bg-amber-600 text-white';
-                          badgeColor = 'bg-amber-500/10 text-amber-400 border-amber-500/20';
+                          iconBg = 'bg-[#FBBF24] text-[#0B0F1E]';
+                          badgeColor = 'bg-[#FBBF24]/12 text-[#FBBF24] border-[#FBBF24]/25';
                         } else if (step.stage === 'Venta al Consumidor') {
-                          iconBg = 'bg-emerald-600 text-white';
-                          badgeColor = 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
+                          iconBg = 'bg-[#34D399] text-[#0B0F1E]';
+                          badgeColor = 'bg-[#34D399]/12 text-[#34D399] border-[#34D399]/25';
                         } else if (step.stage === 'Auditoría / Merma') {
-                          iconBg = 'bg-rose-600 text-white';
-                          badgeColor = 'bg-rose-500/10 text-rose-400 border-rose-500/20';
+                          iconBg = 'bg-[#FB7185] text-[#0B0F1E]';
+                          badgeColor = 'bg-[#FB7185]/12 text-[#FB7185] border-[#FB7185]/25';
                         }
 
                         return (
@@ -2076,28 +2077,28 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                               {idx + 1}
                             </div>
 
-                            <div className="bg-[#09090b] p-3.5 rounded-xl border border-white/[0.08] hover:border-white/[0.1] transition-colors space-y-2">
+                            <div className="bg-[#0B0F1E]/75 p-3.5 rounded-xl border border-[#22D3EE]/20 hover:border-[#22D3EE]/45 transition-colors space-y-2">
                               <div className="flex flex-wrap items-center justify-between gap-2">
-                                <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${badgeColor}`}>
+                                <span className={`text-[11px] font-bold px-2 py-0.5 rounded-md border ${badgeColor}`}>
                                   {translateTraceStageLabel(step.stage, lang)}
                                 </span>
-                                <span className="font-mono text-[11px] text-zinc-500">
+                                <span className="font-mono text-[11px] text-slate-500">
                                   {step.timestamp}
                                 </span>
                               </div>
 
-                              <p className="text-xs text-zinc-200 leading-snug">
+                              <p className="text-xs text-slate-200 leading-snug">
                                 {step.description}
                               </p>
 
-                              <div className="pt-2 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400">
+                              <div className="pt-2 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
                                 {step.referenceDoc && (
-                                  <span className="font-mono text-amber-400/90 font-semibold bg-amber-500/5 px-2 py-0.5 rounded border border-amber-500/10">
+                                  <span className="font-mono text-[#22D3EE] font-semibold bg-[#22D3EE]/8 px-2 py-0.5 rounded border border-[#22D3EE]/15">
                                     Doc: {step.referenceDoc}
                                   </span>
                                 )}
                                 <span>
-                                  {tr('Por:', 'By:', '经办人：')} <strong className="text-zinc-300">{step.performedBy}</strong>
+                                  {tr('Por:', 'By:', '经办人：')} <strong className="text-slate-200">{step.performedBy}</strong>
                                 </span>
                               </div>
                             </div>
@@ -2108,7 +2109,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                   </div>
                 </>
               ) : (
-                <div className="py-12 text-center text-zinc-500 text-xs">
+                <div className="py-12 text-center text-slate-500 text-xs">
                   {tr('Selecciona un lote de la izquierda para ver su trazabilidad.', 'Select a batch from the left to view its traceability.', '请在左侧选择一个批次以查看溯源记录。')}
                 </div>
               )}
@@ -2121,30 +2122,30 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
       {/* MODAL 1: REGISTRAR MERMA / AUDITORÍA DE INVENTARIO                        */}
       {/* ========================================================================= */}
       {showAuditModal && (
-        <div className="fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 safe-area-bottom">
-          <div className="bg-[#111114] border-t sm:border border-rose-500/30 rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[92dvh] overflow-y-auto">
+        <div className="fixed inset-0 z-[70] bg-[#0B0F1E]/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 safe-area-bottom">
+          <div className="aurora-glass-deep aurora-enter border-t sm:border border-[#FB7185]/35 rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[92dvh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
               <div className="flex items-center gap-2">
-                <div className="p-2 bg-rose-500/10 text-rose-400 rounded-lg border border-rose-500/20">
+                <div className="p-2 bg-[#FB7185]/12 text-[#FB7185] rounded-xl border border-[#FB7185]/25">
                   <ShieldAlert className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-white text-base font-display">
+                  <h3 className="font-bold text-[#F1F5F9] text-base font-display">
                     {tr('Registrar Incidencia de Inventario', 'Log Inventory Incident', '登记库存异常')}
                   </h3>
-                  <span className="text-xs text-zinc-400">
+                  <span className="text-xs text-slate-400">
                     {tr('Merma, rotura, vencimiento o desvío no justificado', 'Shrinkage, breakage, expiration, or unexplained loss', '损耗、破损、过期或未明短少')}
                   </span>
                 </div>
               </div>
-              <button onClick={() => setShowAuditModal(false)} className="text-zinc-400 hover:text-white">
+              <button onClick={() => setShowAuditModal(false)} className="text-slate-400 hover:text-white cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleCreateAudit} className="space-y-3.5 text-xs">
               {products.length === 0 ? (
-                <div className="p-4 rounded-xl bg-amber-950/30 border border-amber-500/30 text-amber-200 text-xs">
+                <div className="p-4 rounded-xl bg-[#FBBF24]/10 border border-[#FBBF24]/30 text-[#FBBF24] text-xs">
                   {tr(
                     'Tu almacén aún no tiene productos registrados. Agrega productos primero en el catálogo para poder registrar mermas.',
                     'Your warehouse has no products yet. Add products to your catalog first to log shrinkage.',
@@ -2153,13 +2154,13 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                 </div>
               ) : (
                 <div>
-                  <label className="block text-zinc-300 font-medium mb-1">
+                  <label className="block text-slate-300 font-medium mb-1">
                     {tr('Producto Afectado', 'Affected Product', '受影响商品')}
                   </label>
                   <select
                     value={auditProductId || products[0]?.id || ''}
                     onChange={(e) => setAuditProductId(e.target.value)}
-                    className="w-full bg-[#09090b] border border-white/[0.08] rounded-lg p-2.5 text-white focus:outline-none focus:border-rose-500"
+                    className="w-full aurora-input rounded-xl p-2.5"
                   >
                     {products.map((p) => (
                       <option key={p.id} value={p.id}>
@@ -2174,13 +2175,13 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-zinc-300 font-medium mb-1">
+                  <label className="block text-slate-300 font-medium mb-1">
                     {tr('Tipo de Incidencia / Causa', 'Incident Type / Cause', '异常类型 / 原因')}
                   </label>
                   <select
                     value={auditType}
                     onChange={(e) => setAuditType(e.target.value as InventoryAuditType)}
-                    className="w-full bg-[#09090b] border border-white/[0.08] rounded-lg p-2.5 text-white focus:outline-none focus:border-rose-500 font-semibold text-rose-300"
+                    className="w-full aurora-input rounded-xl p-2.5 font-semibold text-[#FB7185]"
                   >
                     <option value="Merma por Rotura">{tr('Merma por Rotura en Almacén', 'Breakage / Damage', '破损损耗')}</option>
                     <option value="Vencimiento">{tr('Vencimiento / Deterioro', 'Expiration / Spoilage', '过期 / 变质')}</option>
@@ -2191,7 +2192,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-zinc-300 font-medium mb-1">
+                  <label className="block text-slate-300 font-medium mb-1">
                     {tr('Cantidad de Unidades', 'Quantity (Units)', '数量')}
                   </label>
                   <input
@@ -2200,7 +2201,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                     required
                     value={auditQty}
                     onChange={(e) => setAuditQty(e.target.value)}
-                    className="w-full bg-[#09090b] border border-white/[0.08] rounded-lg p-2.5 text-white font-mono"
+                    className="w-full aurora-input rounded-xl p-2.5 font-mono"
                   />
                 </div>
               </div>
@@ -2212,15 +2213,15 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                 const costBs = costUSD * exchangeRate;
 
                 return (
-                  <div className="p-3 bg-rose-950/20 border border-rose-500/30 rounded-xl space-y-1 text-xs">
-                    <span className="text-zinc-400 block font-medium">
+                  <div className="p-3 bg-[#FB7185]/10 border border-[#FB7185]/30 rounded-xl space-y-1 text-xs">
+                    <span className="text-slate-400 block font-medium">
                       {tr('Impacto Económico Calculado:', 'Calculated Financial Impact:', '预估财务影响：')}
                     </span>
-                    <div className="flex items-baseline justify-between">
-                      <span className="text-rose-400 font-mono font-bold text-base">
+                    <div className="flex items-baseline justify-between tabular-nums">
+                      <span className="text-[#FB7185] font-mono font-bold text-base">
                         -${costUSD.toFixed(2)} USD
                       </span>
-                      <span className="text-zinc-400 font-mono">
+                      <span className="text-slate-400 font-mono">
                         ≈ -{costBs.toLocaleString('es-VE', { minimumFractionDigits: 2 })} Bs.
                       </span>
                     </div>
@@ -2230,13 +2231,13 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-zinc-300 font-medium mb-1">
+                  <label className="block text-slate-300 font-medium mb-1">
                     {tr('Ubicación de la Incidencia', 'Incident Location', '发生库位')}
                   </label>
                   <select
                     value={auditLocation}
                     onChange={(e) => setAuditLocation(e.target.value)}
-                    className="w-full bg-[#09090b] border border-white/[0.08] rounded-lg p-2.5 text-white"
+                    className="w-full aurora-input rounded-xl p-2.5"
                   >
                     <option value="Depósito Principal">{tr('Depósito Principal', 'Main Warehouse', '主仓库')}</option>
                     <option value="Exhibición Tienda">{tr('Exhibición Tienda', 'Storefront Display', '门店展示区')}</option>
@@ -2246,7 +2247,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-zinc-300 font-medium mb-1">
+                  <label className="block text-slate-300 font-medium mb-1">
                     {tr('Auditor / Responsable', 'Auditor / Manager', '盘点人 / 负责人')}
                   </label>
                   <input
@@ -2255,13 +2256,13 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                     value={auditAuditor}
                     onChange={(e) => setAuditAuditor(e.target.value)}
                     placeholder={tr('Responsable de Almacén', 'Warehouse Manager', '仓库负责人')}
-                    className="w-full bg-[#09090b] border border-white/[0.08] rounded-lg p-2.5 text-white"
+                    className="w-full aurora-input rounded-xl p-2.5"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-zinc-300 font-medium mb-1">
+                <label className="block text-slate-300 font-medium mb-1">
                   {tr('Observaciones / Justificación', 'Notes / Justification', '备注与说明')}
                 </label>
                 <textarea
@@ -2274,16 +2275,16 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                   )}
                   value={auditNotes}
                   onChange={(e) => setAuditNotes(e.target.value)}
-                  className="w-full bg-[#09090b] border border-white/[0.08] rounded-lg p-2.5 text-white"
+                  className="w-full aurora-input rounded-xl p-2.5"
                 />
               </div>
 
-              <div className="p-3 bg-[#09090b] rounded-xl border border-white/[0.08] flex items-center justify-between">
+              <div className="p-3 bg-[#0B0F1E]/75 rounded-xl border border-[#22D3EE]/20 flex items-center justify-between">
                 <div>
-                  <span className="font-bold text-white block">
+                  <span className="font-bold text-[#F1F5F9] block">
                     {tr('Descontar automáticamente del stock', 'Automatically deduct from stock', '自动扣减库存')}
                   </span>
-                  <span className="text-[11px] text-zinc-400">
+                  <span className="text-[11px] text-slate-400">
                     {tr('Actualiza el conteo de almacén en tiempo real', 'Updates warehouse stock count in real time', '实时更新仓库库存数量')}
                   </span>
                 </div>
@@ -2291,7 +2292,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                   type="checkbox"
                   checked={auditDiscountStock}
                   onChange={(e) => setAuditDiscountStock(e.target.checked)}
-                  className="accent-rose-500 w-4 h-4 rounded"
+                  className="accent-[#FB7185] w-4 h-4 rounded"
                 />
               </div>
 
@@ -2299,13 +2300,13 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowAuditModal(false)}
-                  className="px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 font-medium"
+                  className="px-4 py-2 rounded-xl aurora-btn-secondary font-medium cursor-pointer"
                 >
                   {tr('Cancelar', 'Cancel', '取消')}
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold shadow-md shadow-rose-600/20"
+                  className="px-4 py-2 rounded-xl bg-[#FB7185] hover:bg-[#FB7185]/90 text-[#0B0F1E] font-bold cursor-pointer"
                 >
                   {tr('Guardar Incidencia', 'Save Incident', '保存异常记录')}
                 </button>
@@ -2319,29 +2320,29 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
       {/* MODAL 2: REGISTRAR PASO DE TRAZABILIDAD                                    */}
       {/* ========================================================================= */}
       {showAddTraceStepModal && currentTrace && (
-        <div className="fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 safe-area-bottom">
-          <div className="bg-[#111114] border-t sm:border border-blue-500/30 rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[92dvh] overflow-y-auto">
+        <div className="fixed inset-0 z-[70] bg-[#0B0F1E]/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 safe-area-bottom">
+          <div className="aurora-glass-deep aurora-enter border-t sm:border border-[#22D3EE]/30 rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[92dvh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
               <div>
-                <h3 className="font-bold text-white text-base font-display">
+                <h3 className="font-bold text-[#F1F5F9] text-base font-display">
                   {tr('Nuevo Hito de Trazabilidad', 'New Traceability Milestone', '新增溯源节点')}
                 </h3>
-                <span className="text-xs font-mono text-blue-400">{currentTrace.batchNumber} · {currentTrace.productName}</span>
+                <span className="text-xs font-mono text-[#22D3EE]">{currentTrace.batchNumber} · {currentTrace.productName}</span>
               </div>
-              <button onClick={() => setShowAddTraceStepModal(false)} className="text-zinc-400 hover:text-white">
+              <button onClick={() => setShowAddTraceStepModal(false)} className="text-slate-400 hover:text-white cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleAddTraceStep} className="space-y-3.5 text-xs">
               <div>
-                <label className="block text-zinc-300 font-medium mb-1">
+                <label className="block text-slate-300 font-medium mb-1">
                   {tr('Etapa de la Cadena', 'Chain Stage', '流转阶段')}
                 </label>
                 <select
                   value={newStepStage}
                   onChange={(e) => setNewStepStage(e.target.value as TraceabilityStep['stage'])}
-                  className="w-full bg-[#09090b] border border-white/[0.08] rounded-lg p-2.5 text-white focus:outline-none focus:border-blue-500 font-semibold text-blue-300"
+                  className="w-full aurora-input rounded-xl p-2.5 font-semibold text-[#22D3EE]"
                 >
                   <option value="Traslado a Barra">{tr('Traslado Interno a Exhibición / Despacho', 'Internal Transfer to Display / Dispatch', '内部调拨至展示/发货区')}</option>
                   <option value="Ingreso a Cava">{tr('Almacenamiento / Reorganización en Almacén', 'Warehouse Storage / Reorganization', '入库储存 / 库位整理')}</option>
@@ -2352,7 +2353,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
               </div>
 
               <div>
-                <label className="block text-zinc-300 font-medium mb-1">
+                <label className="block text-slate-300 font-medium mb-1">
                   {tr('Descripción del Movimiento', 'Movement Description', '流转说明')}
                 </label>
                 <textarea
@@ -2365,12 +2366,12 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                   )}
                   value={newStepDescription}
                   onChange={(e) => setNewStepDescription(e.target.value)}
-                  className="w-full bg-[#09090b] border border-white/[0.08] rounded-lg p-2.5 text-white"
+                  className="w-full aurora-input rounded-xl p-2.5"
                 />
               </div>
 
               <div>
-                <label className="block text-zinc-300 font-medium mb-1">
+                <label className="block text-slate-300 font-medium mb-1">
                   {tr('Documento / Nro. de Referencia (Opcional)', 'Document / Reference # (Optional)', '关联单据编号（可选）')}
                 </label>
                 <input
@@ -2378,12 +2379,12 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                   placeholder={tr('Ej: Vale Interno #VE-094, Factura #FAC-0084...', 'Ex: Internal Voucher #VE-094, Invoice #FAC-0084...', '例如：内部调拨单 #VE-094...')}
                   value={newStepRef}
                   onChange={(e) => setNewStepRef(e.target.value)}
-                  className="w-full bg-[#09090b] border border-white/[0.08] rounded-lg p-2.5 text-white font-mono"
+                  className="w-full aurora-input rounded-xl p-2.5 font-mono"
                 />
               </div>
 
               <div>
-                <label className="block text-zinc-300 font-medium mb-1">
+                <label className="block text-slate-300 font-medium mb-1">
                   {tr('Responsable / Operador', 'Manager / Operator', '负责人 / 操作员')}
                 </label>
                 <input
@@ -2392,7 +2393,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                   value={newStepAuditor}
                   onChange={(e) => setNewStepAuditor(e.target.value)}
                   placeholder={tr('Responsable de Almacén', 'Warehouse Manager', '仓库负责人')}
-                  className="w-full bg-[#09090b] border border-white/[0.08] rounded-lg p-2.5 text-white"
+                  className="w-full aurora-input rounded-xl p-2.5"
                 />
               </div>
 
@@ -2400,13 +2401,13 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowAddTraceStepModal(false)}
-                  className="px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 font-medium"
+                  className="px-4 py-2 rounded-xl aurora-btn-secondary font-medium cursor-pointer"
                 >
                   {tr('Cancelar', 'Cancel', '取消')}
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold shadow-md shadow-blue-600/20"
+                  className="px-4 py-2 rounded-xl aurora-btn-primary font-bold cursor-pointer"
                 >
                   {tr('Añadir al Timeline', 'Add to Timeline', '添加到时间轴')}
                 </button>
@@ -2420,27 +2421,27 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
       {/* MODAL 3: SUGERENCIA DE PEDIDO A DISTRIBUIDORES                           */}
       {/* ========================================================================= */}
       {showPurchaseOrderModal && (
-        <div className="fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 safe-area-bottom">
-          <div className="bg-[#111114] border-t sm:border border-amber-500/30 rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[92dvh] overflow-y-auto">
+        <div className="fixed inset-0 z-[70] bg-[#0B0F1E]/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 safe-area-bottom">
+          <div className="aurora-glass-deep aurora-enter border-t sm:border border-[#22D3EE]/30 rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[92dvh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
               <div className="flex items-center gap-2">
-                <ShoppingCart className="w-5 h-5 text-amber-400" />
+                <ShoppingCart className="w-5 h-5 text-[#22D3EE]" />
                 <div>
-                  <h3 className="font-bold text-white text-base font-display">
+                  <h3 className="font-bold text-[#F1F5F9] text-base font-display">
                     {tr('Sugerencia Automática de Pedido', 'Automated Restock Suggestion', '智能补货采购建议')}
                   </h3>
-                  <span className="text-xs text-zinc-400">
+                  <span className="text-xs text-slate-400">
                     {tr('Productos en o bajo stock mínimo que requieren reposición', 'Items at or below minimum stock needing restock', '处于或低于最低警戒库存的商品')}
                   </span>
                 </div>
               </div>
-              <button onClick={() => setShowPurchaseOrderModal(false)} className="text-zinc-400 hover:text-white">
+              <button onClick={() => setShowPurchaseOrderModal(false)} className="text-slate-400 hover:text-white cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {reorderList.length === 0 ? (
-              <div className="py-8 text-center text-zinc-400 text-xs">
+              <div className="py-8 text-center text-slate-400 text-xs">
                 {tr(
                   'Todos los productos se encuentran por encima de su stock mínimo de seguridad.',
                   'All products are currently above their safety minimum stock level.',
@@ -2449,20 +2450,20 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
               </div>
             ) : (
               <div className="space-y-3">
-                <div className="bg-[#09090b] p-3 rounded-xl border border-white/[0.08] space-y-2 text-xs">
-                  <div className="flex justify-between text-zinc-300">
+                <div className="bg-[#0B0F1E]/75 p-3 rounded-xl border border-[#22D3EE]/20 space-y-2 text-xs">
+                  <div className="flex justify-between text-slate-300">
                     <span>{tr('Total Ítems a Reponer:', 'Total Items to Restock:', '需补货商品总数：')}</span>
-                    <span className="font-bold text-white">
+                    <span className="font-bold text-[#F1F5F9] tabular-nums">
                       {reorderList.length} {tr('producto(s)', 'product(s)', '件商品')}
                     </span>
                   </div>
-                  <div className="flex justify-between text-zinc-300">
+                  <div className="flex justify-between text-slate-300">
                     <span>{tr('Inversión Estimada en Compra:', 'Estimated Purchase Cost:', '预估采购金额：')}</span>
-                    <span className="font-mono font-bold text-amber-400">${totalReorderEstimateUSD.toFixed(2)} USD</span>
+                    <span className="font-mono font-bold text-[#22D3EE] tabular-nums">${totalReorderEstimateUSD.toFixed(2)} USD</span>
                   </div>
-                  <div className="flex justify-between text-[11px] text-zinc-400">
+                  <div className="flex justify-between text-[11px] text-slate-400">
                     <span>{tr('Equivalente en Bolívares:', 'Bolívares Equivalent:', '折合玻利瓦尔：')}</span>
-                    <span className="font-mono">{(totalReorderEstimateUSD * exchangeRate).toLocaleString('es-VE', { minimumFractionDigits: 2 })} Bs.</span>
+                    <span className="font-mono tabular-nums">{(totalReorderEstimateUSD * exchangeRate).toLocaleString('es-VE', { minimumFractionDigits: 2 })} Bs.</span>
                   </div>
                 </div>
 
@@ -2470,23 +2471,23 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                   {reorderList.map((p) => {
                     const toOrder = Math.max(1, p.minStock * 2 - p.stock);
                     return (
-                      <div key={p.id} className="p-2.5 rounded-lg bg-[#09090b] border border-white/[0.08] flex items-center justify-between text-xs">
+                      <div key={p.id} className="p-2.5 rounded-xl bg-[#0B0F1E]/75 border border-[#22D3EE]/15 flex items-center justify-between text-xs">
                         <div>
-                          <div className="font-bold text-white">{p.name}</div>
-                          <div className="text-[11px] text-zinc-400 font-mono">
-                            {tr('Stock Actual:', 'Current Stock:', '当前库存：')} <strong className="text-red-400">{p.stock}</strong> ({tr('Mínimo:', 'Min:', '最低：')} {p.minStock})
+                          <div className="font-bold text-[#F1F5F9]">{p.name}</div>
+                          <div className="text-[11px] text-slate-400 font-mono tabular-nums">
+                            {tr('Stock Actual:', 'Current Stock:', '当前库存：')} <strong className="text-[#FB7185]">{p.stock}</strong> ({tr('Mínimo:', 'Min:', '最低：')} {p.minStock})
                           </div>
-                          <div className="text-[10px] text-zinc-500">
+                          <div className="text-[10px] text-slate-500">
                             {tr('Proveedor:', 'Supplier:', '供应商：')} {p.supplier || tr('Distribuidor Mayorista', 'Wholesale Distributor', '批发供应商')}
                           </div>
                         </div>
 
-                        <div className="text-right">
-                          <span className="text-[11px] text-amber-400 font-bold block">
+                        <div className="text-right tabular-nums">
+                          <span className="text-[11px] text-[#22D3EE] font-bold block">
                             {tr('Pedir:', 'Order:', '订购：')} {toOrder}{' '}
                             {translateUnitLabel(p.unit, lang, toOrder > 1)}
                           </span>
-                          <span className="text-[10px] font-mono text-zinc-400">
+                          <span className="text-[10px] font-mono text-slate-400">
                             ≈ ${(toOrder * p.costUSD).toFixed(2)}
                           </span>
                         </div>
@@ -2509,7 +2510,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg flex items-center justify-center gap-2 text-xs transition-colors"
+                    className="w-full py-2.5 bg-[#34D399]/18 hover:bg-[#34D399]/28 text-[#34D399] border border-[#34D399]/40 font-bold rounded-xl flex items-center justify-center gap-2 text-xs transition-colors"
                   >
                     <Share2 className="w-4 h-4" />
                     <span>{tr('Compartir Pedido por WhatsApp', 'Share Order via WhatsApp', '通过 WhatsApp 发送采购单')}</span>
@@ -2525,15 +2526,15 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
       {/* MODAL 4: REGISTRAR NUEVO PRODUCTO                                         */}
       {/* ========================================================================= */}
       {showAddModal && (
-        <div className="fixed inset-0 z-[70] bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 safe-area-bottom">
-          <div className="bg-[#111114] border-t sm:border border-amber-500/30 rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[92dvh] overflow-y-auto">
+        <div className="fixed inset-0 z-[70] bg-[#0B0F1E]/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 safe-area-bottom">
+          <div className="aurora-glass-deep aurora-enter border-t sm:border border-[#22D3EE]/30 rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[92dvh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
-              <h3 className="font-bold text-white text-lg font-display">
+              <h3 className="font-bold text-[#F1F5F9] text-lg font-display">
                 {tr('Registrar Nuevo Producto', 'Register New Product', '登记新商品')}
               </h3>
               <button
                 onClick={() => setShowAddModal(false)}
-                className="text-zinc-400 hover:text-white"
+                className="text-slate-400 hover:text-white cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -2541,7 +2542,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
 
             <form onSubmit={handleCreateProduct} className="space-y-3.5 text-xs">
               <div>
-                <label className="block text-zinc-300 font-medium mb-1">
+                <label className="block text-slate-300 font-medium mb-1">
                   {tr('Nombre del Producto', 'Product Name', '商品名称')}
                 </label>
                 <input
@@ -2550,13 +2551,13 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                   placeholder={tr('Ej: Franela Oversize Algodón o Producto General', 'Ex: Cotton Oversized Tee or Item', '例如：纯棉宽松T恤或常规商品')}
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
-                  className="w-full bg-[#09090b] border border-white/[0.08] rounded-lg p-2.5 text-white focus:outline-none focus:border-amber-500"
+                  className="w-full aurora-input rounded-xl p-2.5"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-zinc-300 font-medium mb-1">
+                  <label className="block text-slate-300 font-medium mb-1">
                     {tr('Categoría', 'Category', '商品分类')}
                   </label>
                   <input
@@ -2565,7 +2566,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                     value={newCategory}
                     onChange={(e) => setNewCategory(e.target.value)}
                     placeholder={tr('Ej: Moda y Ropa, Calzado, General...', 'Ex: Fashion & Apparel, Footwear, General...', '例如：时尚服饰、鞋靴、综合百货...')}
-                    className="w-full bg-[#09090b] border border-white/[0.08] rounded-lg p-2.5 text-white focus:outline-none focus:border-amber-500"
+                    className="w-full aurora-input rounded-xl p-2.5"
                   />
                   <datalist id="inventory-categories-list">
                     <option value="Moda y Ropa">{translateCategoryLabel('Moda y Ropa', lang)}</option>
@@ -2579,13 +2580,13 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                   </datalist>
                 </div>
                 <div>
-                  <label className="block text-zinc-300 font-medium mb-1">
+                  <label className="block text-slate-300 font-medium mb-1">
                     {tr('Unidad', 'Unit', '计量单位')}
                   </label>
                   <select
                     value={newUnit}
                     onChange={(e) => setNewUnit(e.target.value)}
-                    className="w-full bg-[#09090b] border border-white/[0.08] rounded-lg p-2.5 text-white focus:outline-none focus:border-amber-500"
+                    className="w-full aurora-input rounded-xl p-2.5"
                   >
                     <option value="Unidad">{tr('Unidad', 'Unit', '件/个')}</option>
                     <option value="Prenda">{tr('Prenda', 'Garment', '件（服饰）')}</option>
@@ -2602,13 +2603,13 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-zinc-300 font-medium mb-1">
+                  <label className="block text-slate-300 font-medium mb-1">
                     {tr('Rotación Comercial', 'Sales Turnover', '销售周转率')}
                   </label>
                   <select
                     value={newTurnover}
                     onChange={(e) => setNewTurnover(e.target.value as 'Alta' | 'Media' | 'Baja')}
-                    className="w-full bg-[#09090b] border border-white/[0.08] rounded-lg p-2.5 text-white focus:outline-none focus:border-amber-500 font-semibold"
+                    className="w-full aurora-input rounded-xl p-2.5 font-semibold"
                   >
                     <option value="Alta">{tr('Alta Rotación (Prioridad)', 'High Turnover (Priority)', '高周转（优先）')}</option>
                     <option value="Media">{tr('Media Rotación', 'Medium Turnover', '中周转')}</option>
@@ -2616,13 +2617,13 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-zinc-300 font-medium mb-1">
+                  <label className="block text-slate-300 font-medium mb-1">
                     {tr('Ubicación', 'Location', '库位')}
                   </label>
                   <select
                     value={newLocation}
                     onChange={(e) => setNewLocation(e.target.value as Product['location'])}
-                    className="w-full bg-[#09090b] border border-white/[0.08] rounded-lg p-2.5 text-white"
+                    className="w-full aurora-input rounded-xl p-2.5"
                   >
                     <option value="Depósito Principal">{tr('Depósito Principal', 'Main Warehouse', '主仓库')}</option>
                     <option value="Exhibición Tienda">{tr('Exhibición Tienda', 'Storefront Display', '门店展示区')}</option>
@@ -2633,7 +2634,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
               </div>
 
               <div>
-                <label className="block text-zinc-300 font-medium mb-1">
+                <label className="block text-slate-300 font-medium mb-1">
                   {tr('Distribuidor / Proveedor (Opcional)', 'Supplier / Brand (Optional)', '供应商 / 品牌（可选）')}
                 </label>
                 <input
@@ -2641,13 +2642,13 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                   placeholder={tr('Ej: Proveedor mayorista, marca textil...', 'Ex: Wholesale supplier, apparel brand...', '例如：批发商、服饰品牌...')}
                   value={newSupplier}
                   onChange={(e) => setNewSupplier(e.target.value)}
-                  className="w-full bg-[#09090b] border border-white/[0.08] rounded-lg p-2.5 text-white"
+                  className="w-full aurora-input rounded-xl p-2.5"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-zinc-300 font-medium mb-1">
+                  <label className="block text-slate-300 font-medium mb-1">
                     {tr('Costo Compra (USD)', 'Purchase Cost (USD)', '采购成本 (USD)')}
                   </label>
                   <input
@@ -2655,11 +2656,11 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                     step="0.01"
                     value={newCostUSD}
                     onChange={(e) => setNewCostUSD(e.target.value)}
-                    className="w-full bg-[#09090b] border border-white/[0.08] rounded-lg p-2.5 text-white font-mono"
+                    className="w-full aurora-input rounded-xl p-2.5 font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-zinc-300 font-medium mb-1">
+                  <label className="block text-slate-300 font-medium mb-1">
                     {tr('Precio Venta (USD)', 'Sale Price (USD)', '销售单价 (USD)')}
                   </label>
                   <input
@@ -2667,9 +2668,9 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                     step="0.01"
                     value={newPriceUSD}
                     onChange={(e) => setNewPriceUSD(e.target.value)}
-                    className="w-full bg-[#09090b] border border-white/[0.08] rounded-lg p-2.5 text-white font-mono"
+                    className="w-full aurora-input rounded-xl p-2.5 font-mono"
                   />
-                  <span className="text-[10px] text-amber-400 font-mono mt-0.5 block">
+                  <span className="text-[10px] text-[#22D3EE] font-mono mt-0.5 block tabular-nums">
                     ≈ {(parseFloat(newPriceUSD || '0') * exchangeRate).toFixed(2)} Bs.
                   </span>
                 </div>
@@ -2677,32 +2678,32 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-zinc-300 font-medium mb-1">
+                  <label className="block text-slate-300 font-medium mb-1">
                     {tr('Stock Inicial', 'Initial Stock', '初始库存')}
                   </label>
                   <input
                     type="number"
                     value={newStock}
                     onChange={(e) => setNewStock(e.target.value)}
-                    className="w-full bg-[#09090b] border border-white/[0.08] rounded-lg p-2.5 text-white font-mono"
+                    className="w-full aurora-input rounded-xl p-2.5 font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-zinc-300 font-medium mb-1">
+                  <label className="block text-slate-300 font-medium mb-1">
                     {tr('Mínimo Alerta', 'Min Stock Alert', '警戒下限')}
                   </label>
                   <input
                     type="number"
                     value={newMinStock}
                     onChange={(e) => setNewMinStock(e.target.value)}
-                    className="w-full bg-[#09090b] border border-white/[0.08] rounded-lg p-2.5 text-white font-mono"
+                    className="w-full aurora-input rounded-xl p-2.5 font-mono"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-zinc-300 font-medium mb-1">
+                  <label className="block text-slate-300 font-medium mb-1">
                     {tr('SKU (Opcional)', 'SKU (Optional)', 'SKU 货号（可选）')}
                   </label>
                   <input
@@ -2710,17 +2711,17 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                     placeholder="Ej: MOD-OV24"
                     value={newSKU}
                     onChange={(e) => setNewSKU(e.target.value)}
-                    className="w-full bg-[#09090b] border border-white/[0.08] rounded-lg p-2.5 text-white font-mono"
+                    className="w-full aurora-input rounded-xl p-2.5 font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-zinc-300 font-medium mb-1">
+                  <label className="block text-slate-300 font-medium mb-1">
                     {tr('Calificación (1 a 5 ★)', 'Rating (1 to 5 ★)', '评分 (1 到 5 ★)')}
                   </label>
                   <select
                     value={newRating}
                     onChange={(e) => setNewRating(e.target.value)}
-                    className="w-full bg-[#09090b] border border-white/[0.08] rounded-lg p-2.5 text-amber-300 font-mono font-bold"
+                    className="w-full aurora-input rounded-xl p-2.5 text-[#FBBF24] font-mono font-bold"
                   >
                     <option value="5.0">5.0 ★ {tr('Excelente', 'Excellent', '极佳')}</option>
                     <option value="4.5">4.5 ★ {tr('Muy bueno', 'Very good', '很好')}</option>
@@ -2744,7 +2745,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
               />
 
               <div>
-                <label className="block text-zinc-300 font-medium mb-1">
+                <label className="block text-slate-300 font-medium mb-1">
                   {tr('Foto del Producto (Subir o pegar URL)', 'Product Photo (Upload or paste URL)', '商品图片（上传或粘贴链接）')}
                 </label>
                 <div className="flex items-center gap-2">
@@ -2753,9 +2754,9 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                     placeholder={tr('https://... o sube una foto', 'https://... or upload a photo', 'https://... 或上传图片')}
                     value={newImage}
                     onChange={(e) => setNewImage(e.target.value)}
-                    className="flex-1 bg-[#09090b] border border-white/[0.08] rounded-lg p-2.5 text-white focus:outline-none focus:border-amber-500"
+                    className="flex-1 aurora-input rounded-xl p-2.5"
                   />
-                  <label className="px-3 py-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-amber-300 border border-white/[0.1] font-semibold cursor-pointer shrink-0 flex items-center gap-1.5">
+                  <label className="px-3 py-2.5 rounded-xl aurora-btn-secondary text-[#22D3EE] font-semibold cursor-pointer shrink-0 flex items-center gap-1.5">
                     <Upload className="w-3.5 h-3.5" />
                     <span>{isUploadingImage ? '...' : tr('Subir', 'Upload', '上传')}</span>
                     <input
@@ -2776,7 +2777,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                     <button
                       type="button"
                       onClick={() => setNewImage('')}
-                      className="text-[11px] text-rose-400 hover:underline"
+                      className="text-[11px] text-[#FB7185] hover:underline"
                     >
                       {tr('Quitar foto', 'Remove photo', '移除图片')}
                     </button>
@@ -2785,7 +2786,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
               </div>
 
               <div>
-                <label className="block text-zinc-300 font-medium mb-1">
+                <label className="block text-slate-300 font-medium mb-1">
                   {tr('Descripción Breve (Opcional)', 'Short Description (Optional)', '简短描述（可选）')}
                 </label>
                 <textarea
@@ -2793,17 +2794,17 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                   placeholder={tr('Detalles del producto, material, presentación o notas...', 'Product details, material, packaging, or notes...', '商品详情、材质、包装或备注...')}
                   value={newDescription}
                   onChange={(e) => setNewDescription(e.target.value)}
-                  className="w-full bg-[#09090b] border border-white/[0.08] rounded-lg p-2.5 text-white focus:outline-none focus:border-amber-500"
+                  className="w-full aurora-input rounded-xl p-2.5"
                 />
               </div>
 
               {activeStore && (
-                <label className="p-3 rounded-xl bg-emerald-950/25 border border-emerald-500/30 flex items-center justify-between gap-3 cursor-pointer">
+                <label className="p-3 rounded-xl bg-[#34D399]/10 border border-[#34D399]/30 flex items-center justify-between gap-3 cursor-pointer">
                   <div>
-                    <span className="font-bold text-emerald-300 block">
+                    <span className="font-bold text-[#34D399] block">
                       {tr('Publicar también en mi Tienda Online', 'Also publish to my Online Store', '同时发布到我的在线商店')}
                     </span>
-                    <span className="text-[11px] text-zinc-400">
+                    <span className="text-[11px] text-slate-400">
                       {tr(
                         `Añade este producto directo al catálogo de "${activeStore.storeName}" y vincula el stock.`,
                         `Adds this item directly to "${activeStore.storeName}" catalog and links stock.`,
@@ -2815,7 +2816,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                     type="checkbox"
                     checked={publishToStoreOnAdd}
                     onChange={(e) => setPublishToStoreOnAdd(e.target.checked)}
-                    className="accent-emerald-500 w-4 h-4 rounded shrink-0"
+                    className="accent-[#34D399] w-4 h-4 rounded shrink-0"
                   />
                 </label>
               )}
@@ -2824,13 +2825,13 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 font-medium"
+                  className="px-4 py-2 rounded-xl aurora-btn-secondary font-medium cursor-pointer"
                 >
                   {tr('Cancelar', 'Cancel', '取消')}
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold"
+                  className="px-4 py-2 rounded-xl aurora-btn-primary font-bold cursor-pointer"
                 >
                   {tr('Guardar en Almacén', 'Save to Warehouse', '保存至仓库')}
                 </button>
@@ -2859,20 +2860,20 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
       {/* Floating Email Notification Toast */}
       {emailToast && (
         <div
-          className="fixed bottom-20 sm:bottom-6 right-4 sm:right-6 z-50 max-w-sm sm:max-w-md bg-[#111114] border border-amber-500/50 p-4 rounded-2xl shadow-2xl shadow-black/80 flex items-start gap-3 animate-in slide-in-from-bottom duration-300 backdrop-blur-md"
+          className="fixed bottom-20 sm:bottom-6 right-4 sm:right-6 z-50 max-w-sm sm:max-w-md aurora-glass-deep border border-[#22D3EE]/40 p-4 rounded-2xl shadow-2xl flex items-start gap-3 animate-in slide-in-from-bottom duration-300 neon-glow-cyan"
           role="status"
           aria-live="polite"
         >
-          <div className="p-2 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20 shrink-0 mt-0.5">
+          <div className="p-2 rounded-xl bg-[#22D3EE]/12 text-[#22D3EE] border border-[#22D3EE]/25 shrink-0 mt-0.5">
             <Mail className="w-5 h-5" />
           </div>
           <div className="flex-1 text-xs">
             <div className="flex items-center gap-2">
-              <span className="font-bold text-white text-sm font-display">
+              <span className="font-bold text-[#F1F5F9] text-sm font-display">
                 {tr('Notificación de Alerta', 'Alert Notification', '预警通知')}
               </span>
             </div>
-            <p className="mt-1 text-zinc-300 leading-snug">{emailToast.message}</p>
+            <p className="mt-1 text-slate-300 leading-snug">{emailToast.message}</p>
             <div className="mt-2.5 flex items-center gap-3">
               <button
                 type="button"
@@ -2880,7 +2881,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                   setShowEmailConfig(true);
                   setEmailToast(null);
                 }}
-                className="text-amber-400 hover:text-amber-300 font-bold text-xs flex items-center gap-1 hover:underline min-h-[36px]"
+                className="text-[#22D3EE] hover:text-[#8B5CF6] font-bold text-xs flex items-center gap-1 hover:underline min-h-[36px] cursor-pointer"
               >
                 <span>{tr('Ver Historial & Config. SMTP', 'View History & SMTP Config', '查看记录与 SMTP 配置')}</span>
                 <span>→</span>
@@ -2890,7 +2891,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
           <button
             type="button"
             onClick={() => setEmailToast(null)}
-            className="text-zinc-400 hover:text-white p-1.5 rounded-lg hover:bg-zinc-800/80 transition-colors"
+            className="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-[#141A33] transition-colors cursor-pointer"
             title={tr('Cerrar notificación', 'Close notification', '关闭通知')}
           >
             <X className="w-4 h-4" />

@@ -70,6 +70,7 @@ import {
   sendTestBrowserNotification,
   subscribeBrowserNotificationState,
 } from '../services/browserNotificationService';
+import { AnimatedNumber } from './AnimatedNumber';
 
 interface WarehouseAppProps {
   products: Product[];
@@ -295,28 +296,28 @@ export const WarehouseApp: React.FC<WarehouseAppProps> = ({
   const lowStockCount = products.filter((p) => p.stock <= p.minStock).length;
 
   const tabClass = (active: boolean) =>
-    `px-3.5 sm:px-4 py-2 min-h-[42px] rounded-lg font-medium text-xs sm:text-sm flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors active:scale-[0.98] ${
+    `px-3.5 sm:px-4 py-2 min-h-[42px] rounded-xl font-medium text-xs sm:text-sm flex items-center gap-2 whitespace-nowrap shrink-0 transition-all duration-200 active:scale-[0.98] ${
       active
-        ? 'bg-amber-400 text-zinc-950 font-semibold shadow-sm'
-        : 'text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]'
+        ? 'aurora-btn-primary font-semibold'
+        : 'text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#141A33]/70 border border-transparent hover:border-[#22D3EE]/25'
     }`;
 
   return (
-    <div className="min-h-screen w-full min-w-0 bg-[#09090b] text-zinc-100 pb-10 md:pb-16">
+    <div className="min-h-screen w-full min-w-0 bg-transparent text-[#F1F5F9] pb-10 md:pb-16">
       {/* Top App Subheader */}
-      <div className="bg-[#111114] border-b border-white/[0.08] px-4 sm:px-6 lg:px-8 py-3 safe-area-x">
+      <div className="bg-[#0B0F1E]/82 backdrop-blur-xl border-b border-[#22D3EE]/15 px-4 sm:px-6 lg:px-8 py-3 safe-area-x">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0">
           <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 min-w-0">
             <button
               onClick={onBackToLanding}
-              className="px-3 py-1.5 min-h-[40px] rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-zinc-300 hover:text-white transition-colors flex items-center gap-1.5 text-xs font-medium shrink-0"
+              className="px-3 py-1.5 min-h-[40px] rounded-xl aurora-btn-secondary flex items-center gap-1.5 text-xs font-medium shrink-0"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
+              <ArrowLeft className="w-3.5 h-3.5 text-[#22D3EE]" />
               <span>{warehouseSection.backToWeb}</span>
             </button>
-            <div className="h-4 w-px bg-white/[0.1] hidden sm:block" />
-            <span className="font-semibold text-zinc-100 text-sm font-display flex items-center gap-1.5 min-w-0">
-              <Store className="w-4 h-4 text-amber-400 shrink-0" />
+            <div className="h-4 w-px bg-[#22D3EE]/20 hidden sm:block" />
+            <span className="font-semibold text-[#F1F5F9] text-sm font-display flex items-center gap-1.5 min-w-0">
+              <Store className="w-4 h-4 text-[#22D3EE] shrink-0" />
               <span className="truncate max-w-[200px] sm:max-w-none">
                 {activeStore ? activeStore.storeName : `${warehouseSection.panelTitle} (${tr('Individual', 'Standalone', '独立模式')})`}
               </span>
@@ -326,11 +327,11 @@ export const WarehouseApp: React.FC<WarehouseAppProps> = ({
               <select
                 value={activeStore?.id || ''}
                 onChange={(e) => onSelectStore(e.target.value)}
-                className="px-3 py-1.5 min-h-[40px] max-w-full rounded-lg bg-[#09090b] border border-amber-500/35 text-xs text-amber-300 font-semibold"
+                className="px-3 py-1.5 min-h-[40px] max-w-full rounded-xl aurora-input text-xs text-[#22D3EE] font-semibold"
                 aria-label={tr('Cambiar almacén por tienda', 'Switch warehouse by store', '按店铺切换仓库')}
               >
                 {availableStores.map((st) => (
-                  <option key={st.id} value={st.id}>
+                  <option key={st.id} value={st.id} className="bg-[#0B0F1E] text-[#F1F5F9]">
                     {st.storeName}
                   </option>
                 ))}
@@ -343,12 +344,12 @@ export const WarehouseApp: React.FC<WarehouseAppProps> = ({
               <button
                 type="button"
                 onClick={handleHeaderBrowserNotifClick}
-                className={`px-3 py-1.5 min-h-[40px] rounded-lg border text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+                className={`px-3 py-1.5 min-h-[40px] rounded-xl border text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors duration-200 ${
                   notifPerm === 'granted' && notifPrefs.enabled
-                    ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-300 hover:bg-emerald-500/20'
+                    ? 'bg-[#34D399]/12 border-[#34D399]/35 text-[#34D399] hover:bg-[#34D399]/20'
                     : notifPerm === 'denied'
-                      ? 'bg-rose-500/10 border-rose-500/30 text-rose-300 hover:bg-rose-500/15'
-                      : 'bg-amber-400/15 border-amber-400/40 text-amber-300 hover:bg-amber-400/25'
+                      ? 'bg-[#FB7185]/12 border-[#FB7185]/35 text-[#FB7185] hover:bg-[#FB7185]/20'
+                      : 'bg-[#FBBF24]/12 border-[#FBBF24]/35 text-[#FBBF24] hover:bg-[#FBBF24]/20'
                 }`}
                 title={tr(
                   'Notificaciones del navegador para stock crítico y cierres de caja',
@@ -372,14 +373,14 @@ export const WarehouseApp: React.FC<WarehouseAppProps> = ({
                 </span>
               </button>
             )}
-            <span className="text-zinc-400">{warehouseSection.rateLabel}</span>
-            <span className="font-mono font-semibold text-amber-400 tabular-nums">
+            <span className="text-[#94A3B8]">{warehouseSection.rateLabel}</span>
+            <span className="font-mono font-semibold text-[#22D3EE] tabular-nums">
               {exchangeRate.toFixed(2)} Bs / USD
             </span>
-            <span className="text-zinc-700" aria-hidden="true">|</span>
-            <span className="text-zinc-400">{warehouseSection.salesToday}</span>
-            <span className="font-mono font-semibold text-emerald-400 tabular-nums">
-              ${totalSalesUSD.toFixed(2)} USD
+            <span className="text-[#94A3B8]/40" aria-hidden="true">|</span>
+            <span className="text-[#94A3B8]">{warehouseSection.salesToday}</span>
+            <span className="font-mono font-semibold text-[#34D399] tabular-nums">
+              $<AnimatedNumber value={totalSalesUSD} decimals={2} /> USD
             </span>
           </div>
         </div>
@@ -387,7 +388,7 @@ export const WarehouseApp: React.FC<WarehouseAppProps> = ({
 
       {/* Tabs navigation */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 min-w-0">
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-3 border-b border-white/[0.08]">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-3 border-b border-[#22D3EE]/15">
           <button onClick={() => handleTabSelect('inventory')} className={tabClass(!showEmailPanel && activeTab === 'inventory')}>
             <Package className="w-4 h-4" />
             <span>{warehouseSection.tabInventory}</span>
@@ -395,8 +396,8 @@ export const WarehouseApp: React.FC<WarehouseAppProps> = ({
               <span
                 className={`inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 text-[11px] font-bold rounded-full tabular-nums ${
                   !showEmailPanel && activeTab === 'inventory'
-                    ? 'bg-red-600 text-white'
-                    : 'bg-red-500/15 text-red-400 border border-red-500/30'
+                    ? 'bg-[#070B16]/25 text-[#070B16]'
+                    : 'bg-[#FB7185]/15 text-[#FB7185] border border-[#FB7185]/35'
                 }`}
               >
                 {lowStockCount}
@@ -437,7 +438,7 @@ export const WarehouseApp: React.FC<WarehouseAppProps> = ({
 
           <button
             onClick={onOpenScanner}
-            className="px-3.5 py-2 min-h-[42px] rounded-lg font-semibold text-xs sm:text-sm flex items-center gap-2 whitespace-nowrap bg-zinc-900 hover:bg-zinc-800 text-amber-400 border border-amber-400/25 transition-colors shrink-0 ml-auto"
+            className="px-3.5 py-2 min-h-[42px] rounded-xl font-semibold text-xs sm:text-sm flex items-center gap-2 whitespace-nowrap aurora-btn-secondary text-[#22D3EE] shrink-0 ml-auto"
             title={tr('Lector de código de barras con cámara', 'Camera barcode scanner', '相机条码扫描')}
           >
             <Camera className="w-4 h-4" />
@@ -447,11 +448,11 @@ export const WarehouseApp: React.FC<WarehouseAppProps> = ({
 
         {/* Tab Body wrapped in reactive GranularTranslationScopeProvider */}
         <GranularTranslationScopeProvider section="warehouse">
-          <div className="pt-6 min-w-0">
+          <div className="pt-6 min-w-0 aurora-enter">
           <Suspense
             fallback={
-              <div className="py-12 flex items-center justify-center text-zinc-400 text-xs gap-2">
-                <div className="w-5 h-5 rounded-full border-2 border-amber-400/30 border-t-amber-400 animate-spin" />
+              <div className="py-12 flex items-center justify-center text-[#94A3B8] text-xs gap-2">
+                <div className="w-5 h-5 rounded-full border-2 border-[#22D3EE]/30 border-t-[#22D3EE] animate-spin" />
                 <span>{tr('Cargando sección...', 'Loading section...', '正在加载栏目...')}</span>
               </div>
             }

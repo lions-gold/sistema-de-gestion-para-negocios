@@ -439,15 +439,15 @@ export const POSModule: React.FC<POSModuleProps> = ({
   return (
     <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-6 relative min-w-0">
       {/* Mobile-Only Sticky Segmented Switcher: Catálogo vs Caja POS */}
-      <div className="lg:hidden sticky top-[62px] z-20 py-1.5 bg-[#09090b]/90 backdrop-blur-md">
-        <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#111114] border border-white/[0.1]">
+      <div className="lg:hidden sticky top-[62px] z-20 py-1.5 bg-[#0B0F1E]/85 backdrop-blur-xl">
+        <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl aurora-card">
           <button
             type="button"
             onClick={() => setMobilePane('catalog')}
-            className={`min-h-[44px] px-3 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+            className={`min-h-[44px] px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
               mobilePane === 'catalog'
-                ? 'bg-amber-400 text-zinc-950 shadow-sm'
-                : 'text-zinc-300 hover:text-white'
+                ? 'aurora-btn-primary'
+                : 'text-[#94A3B8] hover:text-white'
             }`}
           >
             <Barcode className="w-4 h-4 shrink-0" />
@@ -458,10 +458,10 @@ export const POSModule: React.FC<POSModuleProps> = ({
           <button
             type="button"
             onClick={() => setMobilePane('cart')}
-            className={`min-h-[44px] px-3 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all tabular-nums ${
+            className={`min-h-[44px] px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all tabular-nums ${
               mobilePane === 'cart'
-                ? 'bg-amber-400 text-zinc-950 shadow-sm'
-                : 'text-zinc-300 hover:text-white'
+                ? 'aurora-btn-primary'
+                : 'text-[#94A3B8] hover:text-white'
             }`}
           >
             <ShoppingCart className="w-4 h-4 shrink-0" />
@@ -478,19 +478,19 @@ export const POSModule: React.FC<POSModuleProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="font-bold text-white text-base font-display">
+              <h3 className="font-semibold text-[#F1F5F9] text-base font-display">
                 {tr(
                   'Catálogo Rápido de Barra y Cava',
                   'Quick Point-of-Sale Catalog',
                   '快速收银商品目录'
                 )}
               </h3>
-              <span className="hidden lg:inline-flex items-center gap-1 text-[11px] text-emerald-400 font-mono bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
+              <span className="hidden lg:inline-flex items-center gap-1 text-[11px] text-[#34D399] font-mono bg-[#34D399]/10 px-2 py-0.5 rounded border border-[#34D399]/25">
                 <Barcode className="w-3 h-3" />
                 {tr('Lector USB / Pistola Activo', 'USB Scanner Ready', 'USB 扫码枪就绪')}
               </span>
             </div>
-            <span className="text-xs text-zinc-400">
+            <span className="text-xs text-[#94A3B8]">
               {tr(
                 'Usa la cámara del móvil, haz clic o escanea con pistola de código de barras en PC',
                 'Use mobile camera, click items, or scan with a USB barcode scanner on PC',
@@ -502,7 +502,7 @@ export const POSModule: React.FC<POSModuleProps> = ({
           {onOpenScanner && (
             <button
               onClick={onOpenScanner}
-              className="px-3.5 py-2 bg-gradient-to-r from-amber-500 to-amber-400 text-zinc-950 font-bold text-xs rounded-lg flex items-center gap-1.5 shadow-sm shadow-amber-500/20 active:scale-95 transition-all shrink-0 min-h-[40px]"
+              className="px-3.5 py-2 aurora-btn-primary text-xs rounded-xl flex items-center gap-1.5 active:scale-95 shrink-0 min-h-[40px]"
             >
               <Camera className="w-4 h-4" />
               <span>{tr('Lector de Cámara', 'Camera Scanner', '摄像头扫码')}</span>
@@ -512,14 +512,14 @@ export const POSModule: React.FC<POSModuleProps> = ({
 
         {/* Live Feedback Toast for Scanned Items */}
         {lastScannedFeedback && (
-          <div className="p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs flex items-center justify-between animate-in fade-in duration-150">
+          <div className="p-2.5 rounded-xl bg-[#22D3EE]/12 border border-[#22D3EE]/40 text-[#22D3EE] text-xs flex items-center justify-between animate-in fade-in duration-150">
             <span className="font-semibold flex items-center gap-1.5">
               <Barcode className="w-4 h-4" />
               {lastScannedFeedback}
             </span>
             <button
               onClick={() => setLastScannedFeedback(null)}
-              className="text-amber-400 hover:text-white"
+              className="text-[#22D3EE] hover:text-white"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -538,26 +538,26 @@ export const POSModule: React.FC<POSModuleProps> = ({
                 key={p.id}
                 onClick={() => addToCart(p)}
                 disabled={isOutOfStock}
-                className={`text-left p-3 rounded-xl border transition-all relative flex flex-col justify-between min-h-[112px] active:scale-[0.98] ${
+                className={`text-left p-3 rounded-2xl border transition-all relative flex flex-col justify-between min-h-[112px] active:scale-[0.98] ${
                   isOutOfStock
-                    ? 'bg-[#111114]/40 border-white/[0.08] opacity-50 cursor-not-allowed'
+                    ? 'bg-[#0B0F1E]/40 border-white/[0.08] opacity-50 cursor-not-allowed'
                     : qtyInCart > 0
-                    ? 'bg-[#111114] border-amber-500/80 shadow-md shadow-amber-500/10'
-                    : 'bg-[#111114] border-white/[0.08] hover:border-amber-500/40 hover:bg-zinc-900'
+                    ? 'aurora-card border-[#22D3EE]/70 neon-glow-cyan'
+                    : 'aurora-card hover:border-[#22D3EE]/45'
                 }`}
               >
                 <div>
-                  <div className="flex items-center justify-between text-[11px] text-zinc-400 mb-1 gap-1">
+                  <div className="flex items-center justify-between text-[11px] text-[#94A3B8] mb-1 gap-1">
                     <span className="truncate">{translateCategoryLabel(p.category, lang)}</span>
-                    <span className={`font-mono shrink-0 ${p.stock <= p.minStock ? 'text-amber-400' : 'text-zinc-400'}`}>
+                    <span className={`font-mono shrink-0 ${p.stock <= p.minStock ? 'text-[#FBBF24]' : 'text-[#94A3B8]'}`}>
                       {p.stock}
                     </span>
                   </div>
-                  <h4 className="font-medium text-white text-xs sm:text-sm line-clamp-2 mb-1.5 leading-tight">
+                  <h4 className="font-medium text-[#F1F5F9] text-xs sm:text-sm line-clamp-2 mb-1.5 leading-tight">
                     {p.name}
                   </h4>
                   {p.availableSizes && p.availableSizes.length > 0 && (
-                    <div className="text-[10px] font-mono text-amber-300/90 mb-2 truncate">
+                    <div className="text-[10px] font-mono text-[#22D3EE]/90 mb-2 truncate">
                       {tr('Tallas:', 'Sizes:', '尺码：')}{' '}
                       {p.availableSizes
                         .slice(0, 5)
@@ -569,16 +569,16 @@ export const POSModule: React.FC<POSModuleProps> = ({
                 </div>
 
                 <div className="pt-2 border-t border-white/[0.08] flex items-baseline justify-between gap-1">
-                  <span className="font-mono font-bold text-amber-400 text-sm tabular-nums">
+                  <span className="font-mono font-bold text-[#22D3EE] text-sm tabular-nums">
                     ${p.priceUSD.toFixed(2)}
                   </span>
-                  <span className="text-[10px] font-mono text-zinc-400 tabular-nums truncate">
+                  <span className="text-[10px] font-mono text-[#94A3B8] tabular-nums truncate">
                     {(p.priceUSD * exchangeRate).toFixed(0)} Bs.
                   </span>
                 </div>
 
                 {qtyInCart > 0 && (
-                  <span className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-amber-500 text-zinc-950 font-bold text-xs flex items-center justify-center shadow-md">
+                  <span className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-gradient-to-br from-[#22D3EE] to-[#8B5CF6] text-[#070B16] font-bold text-xs flex items-center justify-center shadow-md">
                     {qtyInCart}
                   </span>
                 )}
@@ -593,7 +593,7 @@ export const POSModule: React.FC<POSModuleProps> = ({
             <button
               type="button"
               onClick={() => setMobilePane('cart')}
-              className="w-full min-h-[48px] p-3.5 bg-gradient-to-r from-amber-400 to-amber-500 text-zinc-950 font-bold rounded-xl shadow-lg flex items-center justify-between active:scale-[0.98] transition-transform"
+              className="w-full min-h-[48px] p-3.5 aurora-btn-primary rounded-xl flex items-center justify-between active:scale-[0.98]"
             >
               <div className="flex items-center gap-2">
                 <ShoppingCart className="w-5 h-5" />
@@ -601,7 +601,7 @@ export const POSModule: React.FC<POSModuleProps> = ({
                   {totalCartItems} {tr('ítems · Ir a Cobrar', 'items · Go to Checkout', '件商品 · 前往结账')}
                 </span>
               </div>
-              <div className="flex items-center gap-1.5 font-mono text-sm font-extrabold">
+              <div className="flex items-center gap-1.5 font-mono text-sm font-extrabold tabular-nums">
                 <span>${subtotalUSD.toFixed(2)}</span>
                 <ArrowRight className="w-4 h-4 stroke-[3]" />
               </div>
@@ -613,13 +613,13 @@ export const POSModule: React.FC<POSModuleProps> = ({
       {/* Right: Checkout & Cart (5 cols) */}
       <div
         id="checkout-cart"
-        className={`${mobilePane === 'cart' ? 'flex' : 'hidden'} lg:flex lg:col-span-5 min-w-0 bg-[#111114] border border-white/[0.08] rounded-2xl p-4 sm:p-5 flex-col justify-between`}
+        className={`${mobilePane === 'cart' ? 'flex' : 'hidden'} lg:flex lg:col-span-5 min-w-0 aurora-card aurora-enter rounded-2xl p-4 sm:p-5 flex-col justify-between`}
       >
         <div>
-          <div className="flex items-center justify-between border-b border-white/[0.08] pb-3 mb-4">
+          <div className="flex items-center justify-between border-b border-cyan-400/15 pb-3 mb-4">
             <div className="flex items-center gap-2">
-              <ShoppingCart className="w-5 h-5 text-amber-400" />
-              <h3 className="font-bold text-white text-base font-display">
+              <ShoppingCart className="w-5 h-5 text-[#22D3EE]" />
+              <h3 className="font-semibold text-[#F1F5F9] text-base font-display">
                 {tr('Orden de Venta en Caja', 'POS Sales Ticket', '收银台销售单')}
               </h3>
             </div>
@@ -637,7 +637,7 @@ export const POSModule: React.FC<POSModuleProps> = ({
           {/* Customer info: Nombre, RIF SENIAT, WhatsApp */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-4 text-xs">
             <div>
-              <label className="text-zinc-400 block mb-1">
+              <label className="text-[#94A3B8] block mb-1">
                 {tr('Cliente / Razón Social', 'Customer / Company', '客户名称 / 抬头')}
               </label>
               <input
@@ -645,13 +645,13 @@ export const POSModule: React.FC<POSModuleProps> = ({
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
                 placeholder={tr('Cliente Mostrador', 'Walk-in Customer', '柜台散客')}
-                className="w-full bg-[#09090b] border border-white/[0.08] rounded px-2.5 py-1.5 text-white"
+                className="w-full aurora-input rounded-lg px-2.5 py-1.5"
               />
             </div>
             <div>
-              <label className="text-zinc-400 block mb-1 flex items-center justify-between">
+              <label className="text-[#94A3B8] block mb-1 flex items-center justify-between">
                 <span>C.I. / RIF SENIAT</span>
-                <span className="text-[10px] text-amber-400 font-mono">
+                <span className="text-[10px] text-[#22D3EE] font-mono">
                   {tr('Fiscal', 'Tax ID', '税号')}
                 </span>
               </label>
@@ -660,11 +660,11 @@ export const POSModule: React.FC<POSModuleProps> = ({
                 value={customerRIF}
                 onChange={(e) => setCustomerRIF(e.target.value)}
                 placeholder="V-12345678-0"
-                className="w-full bg-[#09090b] border border-white/[0.08] rounded px-2.5 py-1.5 text-white font-mono"
+                className="w-full aurora-input rounded-lg px-2.5 py-1.5 font-mono"
               />
             </div>
             <div>
-              <label className="text-zinc-400 block mb-1">
+              <label className="text-[#94A3B8] block mb-1">
                 {tr('WhatsApp / Móvil', 'WhatsApp / Mobile', 'WhatsApp / 手机号')}
               </label>
               <input
@@ -673,7 +673,7 @@ export const POSModule: React.FC<POSModuleProps> = ({
                 value={customerPhone}
                 onChange={(e) => setCustomerPhone(e.target.value)}
                 placeholder="0414-1234567"
-                className="w-full bg-[#09090b] border border-white/[0.08] rounded px-2.5 py-1.5 text-white"
+                className="w-full aurora-input rounded-lg px-2.5 py-1.5"
               />
             </div>
           </div>
@@ -681,7 +681,7 @@ export const POSModule: React.FC<POSModuleProps> = ({
           {/* Cart item list */}
           <div className="space-y-2 max-h-56 overflow-y-auto pr-1 mb-4">
             {cart.length === 0 ? (
-              <div className="text-center py-10 text-zinc-500 text-xs">
+              <div className="text-center py-10 text-[#94A3B8] text-xs">
                 {tr(
                   'El carrito está vacío. Agrega productos desde el catálogo.',
                   'Cart is empty. Tap items from the catalog to add.',
@@ -695,21 +695,21 @@ export const POSModule: React.FC<POSModuleProps> = ({
                 return (
                   <div
                     key={lineKey}
-                    className="bg-[#09090b] p-2.5 rounded-lg border border-white/[0.08] flex items-center justify-between gap-2 text-xs min-w-0"
+                    className="bg-[#0B0F1E]/75 p-2.5 rounded-xl border border-cyan-400/15 flex items-center justify-between gap-2 text-xs min-w-0"
                   >
                     <div className="flex-1 min-w-0 pr-1">
-                      <span className="text-white font-medium block truncate">
+                      <span className="text-[#F1F5F9] font-medium block truncate">
                         {item.product.name}
                       </span>
                       <div className="flex items-center gap-2 flex-wrap mt-0.5">
-                        <span className="text-zinc-400 font-mono text-[11px]">
+                        <span className="text-[#94A3B8] font-mono text-[11px] tabular-nums">
                           ${item.product.priceUSD.toFixed(2)} {tr('c/u', 'ea.', '/件')}
                         </span>
                         {sizes.length > 0 && (
                           <select
                             value={item.selectedSize || sizes[0]}
                             onChange={(e) => updateCartItemSize(lineKey, e.target.value)}
-                            className="bg-[#111114] border border-amber-400/35 rounded px-1.5 py-0.5 text-[10px] font-mono text-amber-300"
+                            className="bg-[#141A33] border border-[#22D3EE]/35 rounded px-1.5 py-0.5 text-[10px] font-mono text-[#22D3EE]"
                             aria-label={tr('Talla', 'Size', '尺码')}
                           >
                             {sizes.map((sz) => (
@@ -723,34 +723,34 @@ export const POSModule: React.FC<POSModuleProps> = ({
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <div className="flex items-center gap-1 bg-[#111114] rounded-lg p-0.5 border border-white/[0.08]">
+                      <div className="flex items-center gap-1 bg-[#141A33]/85 rounded-lg p-0.5 border border-cyan-400/15">
                         <button
                           type="button"
                           onClick={() => updateQuantity(lineKey, -1)}
-                          className="min-w-[34px] min-h-[34px] flex items-center justify-center text-zinc-400 hover:text-white rounded"
+                          className="min-w-[34px] min-h-[34px] flex items-center justify-center text-[#94A3B8] hover:text-white rounded"
                         >
                           <Minus className="w-3.5 h-3.5" />
                         </button>
-                        <span className="font-mono px-1.5 text-white font-bold tabular-nums">
+                        <span className="font-mono px-1.5 text-[#F1F5F9] font-bold tabular-nums">
                           {item.quantity}
                         </span>
                         <button
                           type="button"
                           onClick={() => updateQuantity(lineKey, 1)}
-                          className="min-w-[34px] min-h-[34px] flex items-center justify-center text-zinc-400 hover:text-white rounded"
+                          className="min-w-[34px] min-h-[34px] flex items-center justify-center text-[#94A3B8] hover:text-white rounded"
                         >
                           <Plus className="w-3.5 h-3.5" />
                         </button>
                       </div>
 
-                      <span className="font-mono font-bold text-amber-400 w-16 text-right tabular-nums">
+                      <span className="font-mono font-bold text-[#22D3EE] w-16 text-right tabular-nums">
                         ${(item.quantity * item.product.priceUSD).toFixed(2)}
                       </span>
 
                       <button
                         type="button"
                         onClick={() => removeFromCart(lineKey)}
-                        className="min-w-[34px] min-h-[34px] flex items-center justify-center text-zinc-500 hover:text-rose-400 rounded"
+                        className="min-w-[34px] min-h-[34px] flex items-center justify-center text-slate-500 hover:text-[#FB7185] rounded"
                       >
                         <X className="w-4 h-4" />
                       </button>
@@ -765,21 +765,21 @@ export const POSModule: React.FC<POSModuleProps> = ({
           <div className="space-y-2 mb-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <label className="text-xs text-zinc-400 font-medium">
+                <label className="text-xs text-[#94A3B8] font-medium">
                   {tr('Método de Pago', 'Payment Method', '支付方式')}
                 </label>
                 {onOpenPaymentSettings && (
                   <button
                     type="button"
                     onClick={onOpenPaymentSettings}
-                    className="text-[11px] font-semibold text-amber-400 hover:text-amber-300 underline underline-offset-2"
+                    className="text-[11px] font-semibold text-[#22D3EE] hover:text-cyan-200 underline underline-offset-2"
                   >
                     {tr('Configurar cobros', 'Configure methods', '配置收款方式')}
                   </button>
                 )}
               </div>
               {isForeignCurrency && (
-                <span className="text-[11px] font-mono text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
+                <span className="text-[11px] font-mono text-[#FBBF24] bg-[#FBBF24]/10 px-2 py-0.5 rounded border border-[#FBBF24]/25">
                   {tr('Aplica IGTF 3% Divisas', '3% FX IGTF Applies', '适用 3% 外汇交易税')}
                 </span>
               )}
@@ -791,17 +791,17 @@ export const POSModule: React.FC<POSModuleProps> = ({
                   key={option.name}
                   type="button"
                   onClick={() => setPaymentMethod(option.name)}
-                  className={`min-h-[44px] p-2 rounded-lg text-center font-medium transition-colors active:scale-[0.98] flex flex-col items-center justify-center ${
+                  className={`min-h-[44px] p-2 rounded-xl text-center font-medium transition-colors active:scale-[0.98] flex flex-col items-center justify-center ${
                     paymentMethod === option.name
-                      ? 'bg-amber-500 text-zinc-950 font-bold shadow-sm'
-                      : 'bg-[#09090b] text-zinc-300 hover:bg-zinc-800/80 border border-white/[0.08]'
+                      ? 'aurora-btn-primary'
+                      : 'bg-[#0B0F1E]/75 text-slate-300 hover:bg-[#141A33]/90 border border-cyan-400/15'
                   }`}
                 >
                   <span className="truncate max-w-full">{getMethodDisplayLabel(option.name)}</span>
                   {option.currency && (
                     <span
                       className={`text-[10px] font-mono ${
-                        paymentMethod === option.name ? 'text-zinc-900' : 'text-zinc-400'
+                        paymentMethod === option.name ? 'text-[#070B16]/80 font-bold' : 'text-[#94A3B8]'
                       }`}
                     >
                       {option.currency}
@@ -815,7 +815,7 @@ export const POSModule: React.FC<POSModuleProps> = ({
               (selectedCustomMethod.accountDetails ||
                 selectedCustomMethod.instructions ||
                 selectedCustomMethod.qrImageUrl) && (
-              <div className="p-2.5 rounded-lg bg-[#09090b] border border-emerald-500/25 text-[11px] space-y-2">
+              <div className="p-2.5 rounded-lg bg-slate-950/75 border border-emerald-400/25 text-[11px] space-y-2">
                 <div className="font-semibold text-emerald-300 flex items-center justify-between gap-2">
                   <span>
                     {tr('Datos configurados para cobrar', 'Configured receiving details', '已配置的收款信息')} (
@@ -891,10 +891,10 @@ export const POSModule: React.FC<POSModuleProps> = ({
 
           {/* IGTF 3% Divisas Toggle & Banner */}
           {isForeignCurrency && (
-            <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl text-xs space-y-1.5 mb-3">
+            <div className="p-3 bg-[#FBBF24]/10 border border-[#FBBF24]/30 rounded-xl text-xs space-y-1.5 mb-3">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5 text-amber-300 font-semibold">
-                  <ShieldCheck className="w-4 h-4 text-amber-400" />
+                <div className="flex items-center gap-1.5 text-[#FBBF24] font-semibold">
+                  <ShieldCheck className="w-4 h-4 text-[#FBBF24]" />
                   <span>
                     {tr('Manejo de IGTF (3% Divisas SENIAT)', 'IGTF 3% Foreign Currency Tax (SENIAT)', 'IGTF 3% 外汇交易税 (SENIAT)')}
                   </span>
@@ -904,12 +904,12 @@ export const POSModule: React.FC<POSModuleProps> = ({
                     type="checkbox"
                     checked={applyIGTF}
                     onChange={(e) => setApplyIGTF(e.target.checked)}
-                    className="accent-amber-500 w-4 h-4 rounded"
+                    className="accent-[#22D3EE] w-4 h-4 rounded"
                   />
                   <span>{tr('Aplicar 3%', 'Apply 3%', '加收 3%')}</span>
                 </label>
               </div>
-              <p className="text-[11px] text-zinc-300">
+              <p className="text-[11px] text-slate-300">
                 {tr(
                   'Conforme a la providencia SNAT/2022/000013, pagos en efectivo moneda extranjera o Zelle perciben 3.00% sobre el monto en divisas.',
                   'Per SENIAT ruling SNAT/2022/000013, foreign cash and Zelle payments include a 3.00% IGTF levy.',
@@ -921,9 +921,9 @@ export const POSModule: React.FC<POSModuleProps> = ({
 
           {/* Cash Change Calculator when Efectivo USD is selected */}
           {paymentMethod === 'Efectivo USD' && (
-            <div className="p-3 bg-[#09090b] rounded-lg border border-amber-500/20 text-xs space-y-2 mb-4">
+            <div className="p-3 bg-[#0B0F1E]/75 rounded-xl border border-[#22D3EE]/25 text-xs space-y-2 mb-4">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-zinc-300">
+                <span className="text-slate-300">
                   {tr('Paga con billete (USD):', 'Cash tendered (USD):', '实收美元现金：')}
                 </span>
                 <input
@@ -932,15 +932,15 @@ export const POSModule: React.FC<POSModuleProps> = ({
                   placeholder={tr('$ Monto', '$ Amount', '$ 金额')}
                   value={cashTenderedUSD}
                   onChange={(e) => setCashTenderedUSD(e.target.value)}
-                  className="w-28 bg-[#111114] border border-white/[0.1] rounded px-2.5 py-1.5 text-right text-white font-mono"
+                  className="w-28 aurora-input rounded-lg px-2.5 py-1.5 text-right font-mono"
                 />
               </div>
               {tenderedUSD >= totalWithIgtfUSD && totalWithIgtfUSD > 0 && (
-                <div className="pt-2 border-t border-white/[0.08] flex items-center justify-between text-emerald-400 font-medium">
+                <div className="pt-2 border-t border-white/[0.08] flex items-center justify-between text-[#34D399] font-medium">
                   <span>{tr('Vuelto / Cambio a entregar:', 'Change due:', '应找零金额：')}</span>
                   <div className="text-right font-mono tabular-nums">
                     <div>${changeUSD.toFixed(2)} USD</div>
-                    <div className="text-[10px] text-zinc-400">
+                    <div className="text-[10px] text-[#94A3B8]">
                       {tr('o', 'or', '或')} {changeBs.toLocaleString('es-VE', { minimumFractionDigits: 2 })} Bs.
                     </div>
                   </div>
@@ -953,36 +953,36 @@ export const POSModule: React.FC<POSModuleProps> = ({
         {/* Totals & Submit */}
         <div className="pt-4 border-t border-white/[0.08] space-y-2.5">
           <div className="space-y-1 text-xs border-b border-white/[0.08] pb-2">
-            <div className="flex justify-between text-zinc-400">
+            <div className="flex justify-between text-[#94A3B8]">
               <span>{tr('Base Imponible (16% IVA):', 'Taxable Base (16% VAT):', '应税基数 (16% IVA)：')}</span>
-              <span className="font-mono text-zinc-200 tabular-nums">${baseAmountUSD.toFixed(2)} USD</span>
+              <span className="font-mono text-[#F1F5F9] tabular-nums">${baseAmountUSD.toFixed(2)} USD</span>
             </div>
-            <div className="flex justify-between text-zinc-400">
+            <div className="flex justify-between text-[#94A3B8]">
               <span>{tr('IVA Fiscal (16%):', 'Fiscal VAT (16%):', '增值税 (16% IVA)：')}</span>
-              <span className="font-mono text-zinc-200 tabular-nums">${ivaUSD.toFixed(2)} USD</span>
+              <span className="font-mono text-[#F1F5F9] tabular-nums">${ivaUSD.toFixed(2)} USD</span>
             </div>
             {igtfRate > 0 && (
-              <div className="flex justify-between text-amber-400 font-semibold">
+              <div className="flex justify-between text-[#FBBF24] font-semibold">
                 <span>{tr('+ IGTF Divisas (3%):', '+ IGTF Foreign Currency (3%):', '+ 外汇交易税 IGTF (3%)：')}</span>
                 <span className="font-mono tabular-nums">+${igtfAmountUSD.toFixed(2)} USD</span>
               </div>
             )}
           </div>
 
-          <div className="flex items-center justify-between text-zinc-200 text-sm">
-            <span className="font-bold">{tr('Total a Cobrar (USD):', 'Total Due (USD):', '应收总额 (USD)：')}</span>
-            <span className="font-mono text-2xl font-black text-amber-400 tabular-nums">
+          <div className="flex items-center justify-between text-[#F1F5F9] text-sm">
+            <span className="font-semibold">{tr('Total a Cobrar (USD):', 'Total Due (USD):', '应收总额 (USD)：')}</span>
+            <span className="font-mono text-2xl font-extrabold text-[#22D3EE] tabular-nums">
               ${totalWithIgtfUSD.toFixed(2)}
             </span>
           </div>
 
-          <div className="flex items-center justify-between text-zinc-400 text-xs">
+          <div className="flex items-center justify-between text-[#94A3B8] text-xs">
             <span>
               {tr('Equivalente en Bolívares (Tasa:', 'Bolívares Equivalent (Rate:', '折合玻利瓦尔 (汇率：')}
               {' '}
               {exchangeRate.toFixed(2)} Bs/USD):
             </span>
-            <span className="font-mono font-bold text-white text-sm tabular-nums">
+            <span className="font-mono font-semibold text-[#F1F5F9] text-sm tabular-nums">
               {totalWithIgtfBs.toLocaleString('es-VE', { minimumFractionDigits: 2 })} Bs.
             </span>
           </div>
@@ -990,7 +990,7 @@ export const POSModule: React.FC<POSModuleProps> = ({
           <button
             onClick={handleProcessSale}
             disabled={cart.length === 0}
-            className="w-full py-3.5 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-zinc-950 font-extrabold text-sm rounded-xl shadow-lg shadow-amber-500/20 transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            className="w-full py-3.5 aurora-btn-primary text-sm rounded-xl disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
             <Check className="w-4 h-4 stroke-[3]" />
             <span>
@@ -1002,16 +1002,16 @@ export const POSModule: React.FC<POSModuleProps> = ({
 
       {/* Modal Digital Receipt after sale */}
       {completedSale && (
-        <div className="fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 safe-area-bottom">
-          <div className="bg-[#111114] border-t sm:border border-amber-500/40 rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl text-xs space-y-4 max-h-[92dvh] overflow-y-auto">
+        <div className="fixed inset-0 z-[70] bg-[#0B0F1E]/84 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 safe-area-bottom">
+          <div className="aurora-glass-deep aurora-enter border-t sm:border border-cyan-400/25 rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl text-xs space-y-4 max-h-[92dvh] overflow-y-auto">
             <div className="text-center space-y-1">
-              <div className="w-12 h-12 rounded-full bg-emerald-500/10 text-emerald-400 mx-auto flex items-center justify-center border border-emerald-500/30">
+              <div className="w-12 h-12 rounded-full bg-[#34D399]/12 text-[#34D399] mx-auto flex items-center justify-center border border-[#34D399]/35">
                 <CheckCircle2 className="w-7 h-7" />
               </div>
-              <h3 className="font-bold text-white text-base font-display">
+              <h3 className="font-semibold text-[#F1F5F9] text-base font-display">
                 {tr('Venta Procesada con Éxito', 'Sale Completed Successfully', '销售收款已完成')}
               </h3>
-              <p className="text-zinc-400 text-[11px]">
+              <p className="text-slate-400 text-[11px]">
                 {tr('Comprobante', 'Receipt', '小票单号')} #{completedSale.receiptNumber} •{' '}
                 {tr('Factura Fiscal', 'Fiscal Invoice', '税控发票号')}{' '}
                 {completedSale.fiscalInvoiceNumber || 'FAC-0084'}
@@ -1036,34 +1036,34 @@ export const POSModule: React.FC<POSModuleProps> = ({
             )}
 
             {/* Receipt card preview with Venezuelan SENIAT details */}
-            <div className="bg-[#09090b] p-4 rounded-xl border border-white/[0.08] font-mono space-y-2">
+            <div className="bg-[#0B0F1E]/85 p-4 rounded-xl border border-cyan-400/15 font-mono space-y-2">
               <div className="text-center border-b border-white/[0.08] pb-2">
-                <div className="font-bold text-white text-xs tracking-wider">SMITH SOLUTIONS E-COMMERCE</div>
-                <div className="text-[10px] text-amber-400 font-bold">RIF: J-50129384-7</div>
-                <div className="text-[10px] text-zinc-400">Caracas, Venezuela</div>
-                <div className="text-[9px] text-zinc-500 mt-1">
+                <div className="font-bold text-[#F1F5F9] text-xs tracking-wider">SMITH SOLUTIONS E-COMMERCE</div>
+                <div className="text-[10px] text-[#22D3EE] font-bold">RIF: J-50129384-7</div>
+                <div className="text-[10px] text-[#94A3B8]">Caracas, Venezuela</div>
+                <div className="text-[9px] text-slate-400 mt-1">
                   {tr('Factura Fiscal:', 'Fiscal Invoice:', '税控发票：')}{' '}
                   {completedSale.fiscalInvoiceNumber || 'FAC-0084'} | {tr('Control:', 'Control:', '控税号：')}{' '}
                   {completedSale.fiscalControlNumber || '00-008420'}
                 </div>
-                <div className="text-[9px] text-zinc-500">
+                <div className="text-[9px] text-slate-400">
                   {tr('Serial Fiscal:', 'Fiscal Serial:', '税控机序列号：')}{' '}
                   {completedSale.fiscalDeviceSerial || 'HKA0084920'} | {completedSale.date}
                 </div>
               </div>
 
               <div className="text-[11px] space-y-1 py-1">
-                <div className="flex justify-between text-zinc-300">
+                <div className="flex justify-between text-slate-300">
                   <span>{tr('Cliente:', 'Customer:', '客户：')}</span>
-                  <span className="font-semibold text-white">{completedSale.customerName}</span>
+                  <span className="font-semibold text-[#F1F5F9]">{completedSale.customerName}</span>
                 </div>
-                <div className="flex justify-between text-zinc-300">
+                <div className="flex justify-between text-slate-300">
                   <span>C.I. / RIF:</span>
-                  <span className="font-mono text-amber-400">{completedSale.customerRIF || 'V-00000000-0'}</span>
+                  <span className="font-mono text-[#22D3EE]">{completedSale.customerRIF || 'V-00000000-0'}</span>
                 </div>
-                <div className="flex justify-between text-zinc-300">
+                <div className="flex justify-between text-slate-300">
                   <span>{tr('Método de Pago:', 'Payment Method:', '支付方式：')}</span>
-                  <span className="text-amber-400">
+                  <span className="text-[#22D3EE]">
                     {getMethodDisplayLabel(completedSale.paymentMethod)}
                   </span>
                 </div>
@@ -1071,7 +1071,7 @@ export const POSModule: React.FC<POSModuleProps> = ({
 
               <div className="border-t border-b border-white/[0.08] py-2 space-y-1 text-[11px]">
                 {completedSale.items.map((item, idx) => (
-                  <div key={idx} className="flex justify-between text-zinc-300">
+                  <div key={idx} className="flex justify-between text-slate-300">
                     <span className="truncate pr-2">
                       {item.quantity}x {item.product.name}
                       {item.selectedSize
@@ -1084,33 +1084,33 @@ export const POSModule: React.FC<POSModuleProps> = ({
               </div>
 
               <div className="pt-1 space-y-1">
-                <div className="flex justify-between text-[11px] text-zinc-400">
+                <div className="flex justify-between text-[11px] text-[#94A3B8]">
                   <span>{tr('Base Imponible (16%):', 'Taxable Base (16%):', '应税基数 (16%)：')}</span>
                   <span className="tabular-nums">${(completedSale.baseAmountUSD || (completedSale.subtotalUSD / 1.16)).toFixed(2)}</span>
                 </div>
-                <div className="flex justify-between text-[11px] text-zinc-400">
+                <div className="flex justify-between text-[11px] text-[#94A3B8]">
                   <span>{tr('IVA Débito Fiscal (16%):', 'Fiscal VAT (16%):', '销项增值税 (16%)：')}</span>
                   <span className="tabular-nums">${(completedSale.ivaUSD || (completedSale.subtotalUSD - completedSale.subtotalUSD / 1.16)).toFixed(2)}</span>
                 </div>
                 {completedSale.igtfAmountUSD && completedSale.igtfAmountUSD > 0 && (
-                  <div className="flex justify-between text-[11px] text-amber-400 font-semibold">
+                  <div className="flex justify-between text-[11px] text-[#FBBF24] font-semibold">
                     <span>{tr('IGTF 3% Percepción Divisas:', 'IGTF 3% FX Tax:', 'IGTF 3% 外汇税：')}</span>
                     <span className="tabular-nums">+${completedSale.igtfAmountUSD.toFixed(2)} USD</span>
                   </div>
                 )}
-                <div className="flex justify-between text-xs text-white font-bold border-t border-white/[0.08] pt-1">
+                <div className="flex justify-between text-xs text-[#F1F5F9] font-bold border-t border-white/[0.08] pt-1">
                   <span>{tr('TOTAL USD:', 'TOTAL USD:', '美元总计：')}</span>
-                  <span className="text-amber-400 tabular-nums">
+                  <span className="text-[#22D3EE] tabular-nums">
                     ${(completedSale.totalWithIgtfUSD || completedSale.subtotalUSD).toFixed(2)}
                   </span>
                 </div>
-                <div className="flex justify-between text-[11px] text-zinc-300 font-bold">
+                <div className="flex justify-between text-[11px] text-slate-300 font-bold">
                   <span>{tr('TOTAL BS:', 'TOTAL BS:', '玻利瓦尔总计：')}</span>
                   <span className="tabular-nums">
                     {(completedSale.totalWithIgtfBs || completedSale.subtotalBs).toLocaleString('es-VE', { minimumFractionDigits: 2 })} Bs.
                   </span>
                 </div>
-                <div className="text-[9px] text-zinc-500 text-center pt-1">
+                <div className="text-[9px] text-slate-400 text-center pt-1">
                   {tr('Tasa Oficial BCV:', 'Official BCV Rate:', 'BCV 官方汇率：')}{' '}
                   {completedSale.exchangeRate.toFixed(2)} Bs/USD
                 </div>
@@ -1122,7 +1122,7 @@ export const POSModule: React.FC<POSModuleProps> = ({
               <button
                 type="button"
                 onClick={() => handleEmitFiscalInvoice(completedSale)}
-                className="w-full py-2.5 px-3 bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-zinc-950 font-extrabold rounded-lg flex items-center justify-center gap-2 transition-all shadow-md shadow-amber-500/20 active:scale-[0.98]"
+                className="w-full py-2.5 px-3 aurora-btn-primary rounded-xl flex items-center justify-center gap-2 active:scale-[0.98]"
               >
                 <Printer className="w-4 h-4 stroke-[2.5]" />
                 <span>
@@ -1138,18 +1138,18 @@ export const POSModule: React.FC<POSModuleProps> = ({
                 <button
                   type="button"
                   onClick={() => exportSingleReceiptPDF(completedSale, lang)}
-                  className="py-2.5 px-3 bg-zinc-900 hover:bg-zinc-800 text-white font-bold rounded-lg flex items-center justify-center gap-1.5 transition-colors border border-white/[0.1]"
+                  className="py-2.5 px-3 aurora-btn-secondary font-semibold rounded-xl flex items-center justify-center gap-1.5"
                 >
-                  <Download className="w-3.5 h-3.5 text-amber-400" />
+                  <Download className="w-3.5 h-3.5 text-[#22D3EE]" />
                   <span>{tr('Descargar PDF', 'Download PDF', '下载 PDF')}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => printReceiptTicket(completedSale, lang)}
-                  className="py-2.5 px-3 bg-zinc-900 hover:bg-zinc-800 text-white font-bold rounded-lg flex items-center justify-center gap-1.5 transition-colors border border-white/[0.1]"
+                  className="py-2.5 px-3 aurora-btn-secondary font-semibold rounded-xl flex items-center justify-center gap-1.5"
                 >
-                  <Printer className="w-3.5 h-3.5 text-amber-400" />
+                  <Printer className="w-3.5 h-3.5 text-[#22D3EE]" />
                   <span>{tr('Ticket Térmico', 'Thermal Ticket', '热敏小票')}</span>
                 </button>
               </div>
@@ -1158,7 +1158,7 @@ export const POSModule: React.FC<POSModuleProps> = ({
                 href={`https://wa.me/${normalizeVenezuelanPhone(customerPhone)}?text=${generateWhatsAppReceiptText(completedSale)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg flex items-center justify-center gap-2 transition-colors"
+                className="w-full py-2.5 bg-[#34D399] hover:bg-emerald-400 text-[#070B16] font-bold rounded-xl flex items-center justify-center gap-2 transition-colors neon-glow-emerald"
               >
                 <Share2 className="w-3.5 h-3.5" />
                 <span>
@@ -1169,7 +1169,7 @@ export const POSModule: React.FC<POSModuleProps> = ({
               <button
                 type="button"
                 onClick={() => setCompletedSale(null)}
-                className="w-full py-2 bg-[#111114] hover:bg-zinc-800/80 text-zinc-300 font-semibold rounded-lg transition-colors border border-white/[0.08]"
+                className="w-full py-2 aurora-btn-secondary text-slate-300 font-semibold rounded-xl"
               >
                 {tr('Nueva Venta', 'New Sale', '开始下一笔销售')}
               </button>
@@ -1180,30 +1180,30 @@ export const POSModule: React.FC<POSModuleProps> = ({
 
       {/* Quick Size Picker Modal for Apparel / Sized Items */}
       {sizePromptProduct && (
-        <div className="fixed inset-0 z-[75] bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 safe-area-bottom">
-          <div className="bg-[#111114] border-t sm:border border-amber-400/35 rounded-t-3xl sm:rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
-            <div className="flex items-start justify-between gap-2 border-b border-white/[0.08] pb-3">
+        <div className="fixed inset-0 z-[75] bg-[#0B0F1E]/84 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 safe-area-bottom">
+          <div className="aurora-glass-deep aurora-enter border-t sm:border border-cyan-400/25 rounded-t-3xl sm:rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+            <div className="flex items-start justify-between gap-2 border-b border-cyan-400/15 pb-3">
               <div>
-                <div className="text-[11px] font-semibold text-amber-400 flex items-center gap-1">
+                <div className="text-[11px] font-semibold text-[#22D3EE] flex items-center gap-1">
                   <Ruler className="w-3.5 h-3.5" />
                   <span>{tr('Seleccionar talla en caja', 'Select size at POS', '收银选码')}</span>
                 </div>
-                <h4 className="text-sm font-bold text-white mt-0.5">{sizePromptProduct.name}</h4>
-                <p className="text-xs font-mono text-amber-300 mt-0.5">
+                <h4 className="text-sm font-semibold text-[#F1F5F9] mt-0.5">{sizePromptProduct.name}</h4>
+                <p className="text-xs font-mono text-[#22D3EE] mt-0.5 tabular-nums">
                   ${sizePromptProduct.priceUSD.toFixed(2)} · {tr('Stock total:', 'Total stock:', '总库存：')} {sizePromptProduct.stock}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setSizePromptProduct(null)}
-                className="p-1.5 text-zinc-400 hover:text-white rounded-lg"
+                className="p-1.5 text-[#94A3B8] hover:text-white rounded-lg"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {sizePromptProduct.sizeGuide && (
-              <p className="text-[11px] text-zinc-400 bg-[#09090b] p-2.5 rounded-lg border border-white/[0.08]">
+              <p className="text-[11px] text-[#94A3B8] bg-[#0B0F1E]/75 p-2.5 rounded-lg border border-cyan-400/15">
                 {sizePromptProduct.sizeGuide}
               </p>
             )}
@@ -1217,7 +1217,7 @@ export const POSModule: React.FC<POSModuleProps> = ({
                     addToCartWithSize(sizePromptProduct, sz);
                     setSizePromptProduct(null);
                   }}
-                  className="min-h-[44px] px-3 py-2 rounded-xl bg-[#09090b] hover:bg-amber-400 hover:text-zinc-950 border border-white/[0.12] hover:border-amber-300 text-xs font-bold text-white transition-colors"
+                  className="min-h-[44px] px-3 py-2 rounded-xl aurora-btn-secondary hover:border-[#22D3EE] text-xs font-bold"
                 >
                   {sz}
                 </button>

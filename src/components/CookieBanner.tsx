@@ -90,10 +90,10 @@ export const CookieBanner: React.FC = () => {
       {!isVisible && (
         <button
           onClick={handleOpenPreferences}
-          className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-5 right-[4.5rem] md:right-20 z-40 bg-[#111114]/90 hover:bg-zinc-900 text-zinc-300 hover:text-amber-400 border border-white/[0.1] min-w-[44px] min-h-[44px] p-2.5 rounded-full shadow-lg backdrop-blur-md transition-all active:scale-95 flex items-center justify-center gap-2 group text-xs font-medium"
+          className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-5 right-[4.5rem] md:right-20 z-40 aurora-card hover:border-[#22D3EE]/45 text-[#F1F5F9] hover:text-[#22D3EE] min-w-[44px] min-h-[44px] p-2.5 rounded-full shadow-lg transition-all duration-200 active:scale-95 flex items-center justify-center gap-2 group text-xs font-medium"
           title={t.cookie.btnTitle}
         >
-          <Cookie className="w-4 h-4 text-amber-400" />
+          <Cookie className="w-4 h-4 text-[#22D3EE]" />
           <span className="max-w-0 overflow-hidden whitespace-nowrap group-hover:max-w-xs transition-all duration-300 text-[11px] font-mono pr-0 group-hover:pr-1 hidden sm:inline">
             Cookies
           </span>
@@ -104,28 +104,28 @@ export const CookieBanner: React.FC = () => {
         <aside
           role="region"
           aria-label={t.cookie.badge}
-          className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-4 inset-x-3 md:inset-x-auto md:right-4 md:max-w-xl z-50"
+          className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-4 inset-x-3 md:inset-x-auto md:right-4 md:max-w-xl z-50 aurora-enter"
         >
-          <div className="bg-[#111114]/95 backdrop-blur-xl border border-white/[0.12] rounded-2xl p-5 shadow-2xl shadow-black/90 text-zinc-100 flex flex-col gap-4 relative overflow-hidden">
+          <div className="aurora-glass-deep rounded-2xl p-5 shadow-2xl shadow-black/80 text-[#F1F5F9] flex flex-col gap-4 relative overflow-hidden">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="p-2 bg-zinc-900 text-amber-400 rounded-lg border border-white/[0.08]">
+                <div className="p-2 bg-[#22D3EE]/12 text-[#22D3EE] rounded-xl border border-[#22D3EE]/25">
                   <Cookie className="w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="font-bold text-zinc-50 text-sm sm:text-base font-display flex flex-wrap items-center gap-2">
+                  <h4 className="font-semibold text-[#F1F5F9] text-sm sm:text-base font-display flex flex-wrap items-center gap-2">
                     <span>Smith Solutions E-Commerce</span>
-                    <span className="text-[11px] font-mono text-zinc-400 font-normal">
+                    <span className="text-[11px] font-mono text-[#22D3EE]/85 font-normal">
                       · {t.cookie.badge}
                     </span>
                   </h4>
-                  <p className="text-[11px] text-zinc-400">{t.cookie.subtitle}</p>
+                  <p className="text-[11px] text-[#94A3B8]">{t.cookie.subtitle}</p>
                 </div>
               </div>
 
               <button
                 onClick={() => setIsMinimized(!isMinimized)}
-                className="text-zinc-400 hover:text-white p-1.5 rounded-lg hover:bg-white/[0.05] transition-colors"
+                className="text-[#94A3B8] hover:text-[#F1F5F9] p-1.5 rounded-lg hover:bg-[#22D3EE]/10 transition-colors"
               >
                 {isMinimized ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
               </button>
@@ -133,31 +133,31 @@ export const CookieBanner: React.FC = () => {
 
             {!isMinimized && (
               <>
-                <p className="text-xs text-zinc-300 leading-relaxed">
+                <p className="text-xs text-[#94A3B8] leading-relaxed">
                   {t.cookie.bodyBefore}{' '}
-                  <strong className="text-amber-400">Smith Solutions E-Commerce</strong>{' '}
+                  <strong className="text-[#22D3EE]">Smith Solutions E-Commerce</strong>{' '}
                   {t.cookie.bodyMid}{' '}
-                  <span className="text-zinc-100 font-medium">{t.cookie.bodyRate}</span>{' '}
-                  {t.cookie.bodyAfter} <strong className="text-emerald-400">HTTPS</strong>.
+                  <span className="text-[#F1F5F9] font-medium">{t.cookie.bodyRate}</span>{' '}
+                  {t.cookie.bodyAfter} <strong className="text-[#34D399]">HTTPS</strong>.
                 </p>
 
-                <div className="grid grid-cols-2 gap-2 text-[11px] bg-[#09090b] p-2.5 rounded-xl border border-white/[0.07] text-zinc-400">
+                <div className="grid grid-cols-2 gap-2 text-[11px] bg-[#0B0F1E]/65 p-2.5 rounded-xl border border-[#22D3EE]/15 text-[#94A3B8]">
                   <div className="flex items-center gap-1.5">
-                    <Lock className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <Lock className="w-3.5 h-3.5 text-[#34D399] shrink-0" />
                     <span>{t.cookie.httpsLabel}</span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <ShieldCheck className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#22D3EE] shrink-0" />
                     <span>{t.cookie.localLabel}</span>
                   </div>
                 </div>
               </>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.07]">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#22D3EE]/15">
               <button
                 onClick={handleOpenPreferences}
-                className="text-xs text-zinc-400 hover:text-amber-400 transition-colors flex items-center gap-1 underline underline-offset-4 py-1"
+                className="text-xs text-[#94A3B8] hover:text-[#22D3EE] transition-colors flex items-center gap-1 underline underline-offset-4 py-1"
               >
                 <Settings2 className="w-3.5 h-3.5" />
                 <span>{t.cookie.customize}</span>
@@ -166,13 +166,13 @@ export const CookieBanner: React.FC = () => {
               <div className="flex items-center gap-2 ml-auto">
                 <button
                   onClick={() => saveConsent(false)}
-                  className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-white/[0.1] transition-colors min-h-[38px]"
+                  className="px-3.5 py-2 rounded-xl text-xs aurora-btn-secondary min-h-[38px]"
                 >
                   {t.cookie.essentialsOnly}
                 </button>
                 <button
                   onClick={() => saveConsent(true)}
-                  className="px-4 py-2 rounded-lg text-xs font-semibold bg-amber-400 hover:bg-amber-300 text-zinc-950 transition-colors flex items-center gap-1.5 min-h-[38px]"
+                  className="px-4 py-2 rounded-xl text-xs aurora-btn-primary flex items-center gap-1.5 min-h-[38px]"
                 >
                   <Check className="w-3.5 h-3.5 stroke-[2.5]" />
                   <span>{t.cookie.acceptAll}</span>
@@ -185,93 +185,93 @@ export const CookieBanner: React.FC = () => {
 
       {showConfigModal && (
         <div
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 safe-area-bottom"
+          className="fixed inset-0 z-50 bg-[#0B0F1E]/82 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 safe-area-bottom"
           role="dialog"
           aria-modal="true"
         >
-          <div className="bg-[#111114] border-t sm:border border-white/[0.12] rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl text-zinc-100 flex flex-col gap-5 max-h-[90dvh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+          <div className="aurora-glass-deep border-t sm:border border-[#22D3EE]/25 rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl text-[#F1F5F9] flex flex-col gap-5 max-h-[90dvh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-[#22D3EE]/15 pb-3">
               <div className="flex items-center gap-3">
-                <div className="p-2 bg-zinc-900 text-amber-400 rounded-lg border border-white/[0.08]">
+                <div className="p-2 bg-[#22D3EE]/12 text-[#22D3EE] rounded-xl border border-[#22D3EE]/25">
                   <Cookie className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-zinc-50 font-display">
+                  <h3 className="text-base font-semibold text-[#F1F5F9] font-display">
                     {t.cookie.modalTitle}
                   </h3>
-                  <p className="text-xs text-zinc-400">{t.cookie.modalSubtitle}</p>
+                  <p className="text-xs text-[#94A3B8]">{t.cookie.modalSubtitle}</p>
                 </div>
               </div>
               <button
                 onClick={() => setShowConfigModal(false)}
-                className="text-zinc-400 hover:text-white p-1.5 rounded-lg hover:bg-white/[0.05]"
+                className="text-[#94A3B8] hover:text-[#F1F5F9] p-1.5 rounded-lg hover:bg-[#141A33]"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <p className="text-xs text-zinc-300">{t.cookie.modalDesc}</p>
+            <p className="text-xs text-[#94A3B8]">{t.cookie.modalDesc}</p>
 
             <div className="space-y-3">
-              <div className="p-3.5 rounded-xl bg-[#09090b] border border-white/[0.08] flex items-start justify-between gap-3">
+              <div className="p-3.5 rounded-xl bg-[#0B0F1E]/70 border border-[#22D3EE]/15 flex items-start justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2 text-xs">
-                    <span className="font-semibold text-sm text-zinc-100">{t.cookie.cat1Title}</span>
-                    <span className="text-emerald-400 font-mono">· {t.cookie.cat1Badge}</span>
+                    <span className="font-semibold text-sm text-[#F1F5F9]">{t.cookie.cat1Title}</span>
+                    <span className="text-[#34D399] font-mono">· {t.cookie.cat1Badge}</span>
                   </div>
-                  <p className="text-xs text-zinc-400 mt-1">{t.cookie.cat1Desc}</p>
+                  <p className="text-xs text-[#94A3B8] mt-1">{t.cookie.cat1Desc}</p>
                 </div>
                 <input
                   type="checkbox"
                   checked={true}
                   disabled
-                  className="rounded text-amber-400 bg-zinc-900 border-white/[0.15] cursor-not-allowed mt-1"
+                  className="rounded text-[#22D3EE] bg-[#141A33] border-[#22D3EE]/25 cursor-not-allowed mt-1"
                 />
               </div>
 
-              <div className="p-3.5 rounded-xl bg-[#09090b] border border-white/[0.08] flex items-start justify-between gap-3">
+              <div className="p-3.5 rounded-xl bg-[#0B0F1E]/70 border border-[#22D3EE]/15 flex items-start justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2 text-xs">
-                    <span className="font-semibold text-sm text-zinc-100">{t.cookie.cat2Title}</span>
-                    <span className="text-sky-400 font-mono">· {t.cookie.cat2Badge}</span>
+                    <span className="font-semibold text-sm text-[#F1F5F9]">{t.cookie.cat2Title}</span>
+                    <span className="text-[#22D3EE] font-mono">· {t.cookie.cat2Badge}</span>
                   </div>
-                  <p className="text-xs text-zinc-400 mt-1">{t.cookie.cat2Desc}</p>
+                  <p className="text-xs text-[#94A3B8] mt-1">{t.cookie.cat2Desc}</p>
                 </div>
                 <input
                   type="checkbox"
                   checked={preferences.preferences}
                   onChange={(e) => setPreferences({ ...preferences, preferences: e.target.checked })}
-                  className="rounded text-amber-400 bg-zinc-900 border-white/[0.15] mt-1 cursor-pointer w-4 h-4"
+                  className="rounded text-[#22D3EE] bg-[#141A33] border-[#22D3EE]/25 mt-1 cursor-pointer w-4 h-4"
                 />
               </div>
 
-              <div className="p-3.5 rounded-xl bg-[#09090b] border border-white/[0.08] flex items-start justify-between gap-3">
+              <div className="p-3.5 rounded-xl bg-[#0B0F1E]/70 border border-[#22D3EE]/15 flex items-start justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2 text-xs">
-                    <span className="font-semibold text-sm text-zinc-100">{t.cookie.cat3Title}</span>
-                    <span className="text-zinc-400 font-mono">· {t.cookie.cat3Badge}</span>
+                    <span className="font-semibold text-sm text-[#F1F5F9]">{t.cookie.cat3Title}</span>
+                    <span className="text-[#94A3B8] font-mono">· {t.cookie.cat3Badge}</span>
                   </div>
-                  <p className="text-xs text-zinc-400 mt-1">{t.cookie.cat3Desc}</p>
+                  <p className="text-xs text-[#94A3B8] mt-1">{t.cookie.cat3Desc}</p>
                 </div>
                 <input
                   type="checkbox"
                   checked={preferences.analytics}
                   onChange={(e) => setPreferences({ ...preferences, analytics: e.target.checked })}
-                  className="rounded text-amber-400 bg-zinc-900 border-white/[0.15] mt-1 cursor-pointer w-4 h-4"
+                  className="rounded text-[#22D3EE] bg-[#141A33] border-[#22D3EE]/25 mt-1 cursor-pointer w-4 h-4"
                 />
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-white/[0.08]">
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#22D3EE]/15">
               <button
                 onClick={() => saveConsent(false)}
-                className="px-4 py-2 rounded-lg text-xs font-semibold bg-zinc-900 hover:bg-zinc-800 border border-white/[0.1] text-zinc-300 transition-colors"
+                className="px-4 py-2 rounded-xl text-xs aurora-btn-secondary"
               >
                 {t.cookie.essentialsOnly}
               </button>
               <button
                 onClick={() => saveConsent(false, preferences)}
-                className="px-5 py-2.5 rounded-lg text-xs font-semibold bg-amber-400 hover:bg-amber-300 text-zinc-950 transition-colors"
+                className="px-5 py-2.5 rounded-xl text-xs aurora-btn-primary"
               >
                 {t.cookie.savePrefs}
               </button>

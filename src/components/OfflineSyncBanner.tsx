@@ -230,36 +230,36 @@ export const OfflineSyncBanner: React.FC<OfflineSyncBannerProps> = ({
     <div
       role="status"
       aria-live="polite"
-      className={`border-b text-xs transition-colors ${
+      className={`border-b text-xs backdrop-blur-xl transition-colors ${
         !isOnline
-          ? 'bg-amber-950/65 border-amber-500/35 text-amber-100'
+          ? 'bg-[#141A33]/92 border-[#FBBF24]/35 text-[#F1F5F9]'
           : queue.length > 0
-            ? 'bg-zinc-900/95 border-amber-500/30 text-zinc-100'
-            : 'bg-emerald-950/45 border-emerald-500/30 text-emerald-100'
+            ? 'bg-[#0B0F1E]/88 border-[#22D3EE]/25 text-[#F1F5F9]'
+            : 'bg-[#141A33]/88 border-[#34D399]/30 text-[#F1F5F9]'
       }`}
     >
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2.5 min-w-0">
         <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
           {!isOnline ? (
-            <CloudOff className="w-4 h-4 text-amber-400 shrink-0 mt-0.5 sm:mt-0" />
+            <CloudOff className="w-4 h-4 text-[#FBBF24] shrink-0 mt-0.5 sm:mt-0" />
           ) : (
-            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5 sm:mt-0" />
+            <CheckCircle2 className="w-4 h-4 text-[#34D399] shrink-0 mt-0.5 sm:mt-0" />
           )}
           <div className="min-w-0">
             <span className="font-semibold">{mainTitle}</span>
             {!isOnline && (
-              <span className="hidden lg:inline text-amber-200/80 ml-2">— {copy.offlineDesc}</span>
+              <span className="hidden lg:inline text-[#FBBF24]/90 ml-2">— {copy.offlineDesc}</span>
             )}
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-0.5 sm:mt-0 sm:inline-flex sm:ml-2.5">
               {summary.pendingSoldProductsCount > 0 && (
-                <span className="inline-flex items-center gap-1 font-mono text-[11px] text-amber-300 font-semibold tabular-nums">
+                <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#FBBF24] font-semibold tabular-nums">
                   <ShoppingBag className="w-3 h-3" />
                   {copy.soldBadge(summary.pendingSoldProductsCount, summary.pendingSoldUSD)}
                 </span>
               )}
               {(queue.length > 0 || summary.leadsCount > 0) && (
-                <span className="inline-flex items-center gap-1 font-mono text-[11px] text-zinc-200 tabular-nums">
-                  <Database className="w-3 h-3 text-amber-400" />
+                <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#94A3B8] tabular-nums">
+                  <Database className="w-3 h-3 text-[#22D3EE]" />
                   {queue.length > 0
                     ? copy.pendingCount(queue.length)
                     : copy.leadsNote(summary.leadsCount)}
@@ -275,7 +275,7 @@ export const OfflineSyncBanner: React.FC<OfflineSyncBannerProps> = ({
               type="button"
               onClick={handleManualSync}
               disabled={isSyncing}
-              className="px-3 py-1.5 min-h-[38px] rounded-md bg-amber-400 hover:bg-amber-300 text-zinc-950 font-semibold text-xs flex items-center gap-1.5 transition-colors disabled:opacity-50"
+              className="px-3 py-1.5 min-h-[38px] rounded-xl aurora-btn-primary text-xs flex items-center gap-1.5 disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
               <span>{user && user.emailVerified ? copy.syncNow : copy.signInToSync}</span>
@@ -300,7 +300,7 @@ export const OfflineSyncBanner: React.FC<OfflineSyncBannerProps> = ({
                       '正在等待网络连接'
                     )
               }
-              className="px-3 py-1.5 min-h-[38px] rounded-md bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-200 font-semibold text-xs flex items-center gap-1.5 transition-colors disabled:opacity-50"
+              className="px-3 py-1.5 min-h-[38px] rounded-xl bg-[#34D399]/15 hover:bg-[#34D399]/25 border border-[#34D399]/40 text-[#34D399] font-semibold text-xs flex items-center gap-1.5 transition-colors disabled:opacity-50"
             >
               <Wifi className="w-3.5 h-3.5" />
               <span>{copy.returnOnlineBtn}</span>
@@ -310,9 +310,9 @@ export const OfflineSyncBanner: React.FC<OfflineSyncBannerProps> = ({
               <button
                 type="button"
                 onClick={() => setManualOffline(true)}
-                className="px-3 py-1.5 min-h-[38px] rounded-md bg-zinc-900/90 hover:bg-zinc-800 border border-white/[0.12] text-zinc-200 font-medium text-xs flex items-center gap-1.5 transition-colors"
+                className="px-3 py-1.5 min-h-[38px] rounded-xl aurora-btn-secondary font-medium text-xs flex items-center gap-1.5"
               >
-                <WifiOff className="w-3.5 h-3.5 text-amber-400" />
+                <WifiOff className="w-3.5 h-3.5 text-[#FBBF24]" />
                 <span>{copy.forceOfflineBtn}</span>
               </button>
             )
@@ -321,12 +321,12 @@ export const OfflineSyncBanner: React.FC<OfflineSyncBannerProps> = ({
           <button
             type="button"
             onClick={handleToggleExpand}
-            className="px-3 py-1.5 min-h-[38px] rounded-md bg-zinc-900/90 hover:bg-zinc-800 border border-white/[0.12] text-zinc-200 font-medium text-xs flex items-center gap-1.5 transition-colors"
+            className="px-3 py-1.5 min-h-[38px] rounded-xl aurora-btn-secondary font-medium text-xs flex items-center gap-1.5"
           >
             {isExpanded ? (
-              <ChevronUp className="w-3.5 h-3.5 text-amber-400" />
+              <ChevronUp className="w-3.5 h-3.5 text-[#22D3EE]" />
             ) : (
-              <ChevronDown className="w-3.5 h-3.5 text-amber-400" />
+              <ChevronDown className="w-3.5 h-3.5 text-[#22D3EE]" />
             )}
             <span>{copy.detailsBtn}</span>
           </button>
@@ -334,9 +334,9 @@ export const OfflineSyncBanner: React.FC<OfflineSyncBannerProps> = ({
           <button
             type="button"
             onClick={exportOfflineBackupJSON}
-            className="px-3 py-1.5 min-h-[38px] rounded-md bg-zinc-900/90 hover:bg-zinc-800 border border-white/[0.12] text-zinc-200 font-medium text-xs flex items-center gap-1.5 transition-colors"
+            className="px-3 py-1.5 min-h-[38px] rounded-xl aurora-btn-secondary font-medium text-xs flex items-center gap-1.5"
           >
-            <Download className="w-3.5 h-3.5 text-amber-400" />
+            <Download className="w-3.5 h-3.5 text-[#22D3EE]" />
             <span>{copy.backupBtn}</span>
           </button>
         </div>
@@ -344,65 +344,65 @@ export const OfflineSyncBanner: React.FC<OfflineSyncBannerProps> = ({
 
       {/* Expandable Local Data & Sold Products Inspector */}
       {isExpanded && (
-        <div className="border-t border-white/[0.08] bg-[#0d0d10]">
+        <div className="border-t border-[#22D3EE]/15 bg-[#0B0F1E]/90 backdrop-blur-xl">
           <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              <div className="p-3 rounded-xl bg-[#111114] border border-white/[0.08]">
-                <div className="flex items-center justify-between text-[11px] text-zinc-400 mb-1">
+              <div className="p-3.5 rounded-2xl aurora-card">
+                <div className="flex items-center justify-between text-[11px] text-[#94A3B8] mb-1">
                   <span>{copy.soldCardTitle}</span>
-                  <ShoppingBag className="w-3.5 h-3.5 text-amber-400" />
+                  <ShoppingBag className="w-3.5 h-3.5 text-[#FBBF24]" />
                 </div>
-                <div className="text-base font-bold text-zinc-50 font-mono tabular-nums">
+                <div className="text-base font-semibold text-[#F1F5F9] font-mono tabular-nums">
                   {summary.pendingSoldProductsCount} {tr('ventas', 'sales', '笔销售')} · $
                   {summary.pendingSoldUSD.toFixed(2)}
                 </div>
-                <div className="text-[11px] text-zinc-400 font-mono tabular-nums mt-0.5">
+                <div className="text-[11px] text-[#94A3B8] font-mono tabular-nums mt-0.5">
                   {summary.pendingSoldUnitsCount}{' '}
                   {tr('unidad(es) vendida(s) en cola local', 'unit(s) queued locally', '件本地待同步商品')}
                 </div>
               </div>
 
-              <div className="p-3 rounded-xl bg-[#111114] border border-white/[0.08]">
-                <div className="flex items-center justify-between text-[11px] text-zinc-400 mb-1">
+              <div className="p-3.5 rounded-2xl aurora-card">
+                <div className="flex items-center justify-between text-[11px] text-[#94A3B8] mb-1">
                   <span>{copy.opsCardTitle}</span>
-                  <Package className="w-3.5 h-3.5 text-sky-400" />
+                  <Package className="w-3.5 h-3.5 text-[#22D3EE]" />
                 </div>
-                <div className="text-base font-bold text-zinc-50 font-mono tabular-nums">
+                <div className="text-base font-semibold text-[#F1F5F9] font-mono tabular-nums">
                   {summary.pendingInventoryOpsCount} {tr('ajuste(s)', 'adj.', '次调整')} ·{' '}
                   {summary.pendingEmailsCount} {tr('email(s)', 'email(s)', '封邮件')}
                 </div>
-                <div className="text-[11px] text-zinc-400 font-mono tabular-nums mt-0.5">
+                <div className="text-[11px] text-[#94A3B8] font-mono tabular-nums mt-0.5">
                   {summary.pendingOtherOpsCount} {tr('evento(s) asistente', 'assistant event(s)', '条助手事件')} ·{' '}
                   {summary.leadsCount} {tr('lead(s)', 'lead(s)', '条线索')}
                 </div>
               </div>
 
-              <div className="p-3 rounded-xl bg-[#111114] border border-white/[0.08]">
-                <div className="flex items-center justify-between text-[11px] text-zinc-400 mb-1">
+              <div className="p-3.5 rounded-2xl aurora-card">
+                <div className="flex items-center justify-between text-[11px] text-[#94A3B8] mb-1">
                   <span>{copy.cacheCardTitle}</span>
-                  <Database className="w-3.5 h-3.5 text-emerald-400" />
+                  <Database className="w-3.5 h-3.5 text-[#34D399]" />
                 </div>
-                <div className="text-base font-bold text-zinc-50 font-mono tabular-nums">
+                <div className="text-base font-semibold text-[#F1F5F9] font-mono tabular-nums">
                   {summary.cachedStoresCount} {tr('tiendas', 'stores', '家店铺')} ·{' '}
                   {summary.cachedProductsTotalCount} {tr('prods', 'items', '件商品')}
                 </div>
-                <div className="text-[11px] text-zinc-400 font-mono tabular-nums mt-0.5">
+                <div className="text-[11px] text-[#94A3B8] font-mono tabular-nums mt-0.5">
                   {summary.cachedWarehousesCount} {tr('almacén(es)', 'warehouse(s)', '个仓库')} · BCV:{' '}
                   {summary.cachedBcvValue ? `${summary.cachedBcvValue.toFixed(2)} Bs.` : tr('Base', 'Base', '基准')}
                 </div>
               </div>
 
-              <div className="p-3 rounded-xl bg-[#111114] border border-white/[0.08]">
-                <div className="flex items-center justify-between text-[11px] text-zinc-400 mb-1">
+              <div className="p-3.5 rounded-2xl aurora-card">
+                <div className="flex items-center justify-between text-[11px] text-[#94A3B8] mb-1">
                   <span>{copy.storageCardTitle}</span>
-                  <HardDrive className="w-3.5 h-3.5 text-amber-400" />
+                  <HardDrive className="w-3.5 h-3.5 text-[#8B5CF6]" />
                 </div>
-                <div className="text-sm font-bold text-zinc-50">
+                <div className="text-sm font-semibold text-[#F1F5F9]">
                   {summary.indexedDbReady
                     ? 'IndexedDB + LocalStorage'
                     : tr('LocalStorage Activo', 'LocalStorage Active', 'LocalStorage 已启用')}
                 </div>
-                <div className="text-[11px] text-zinc-400 font-mono tabular-nums mt-0.5">
+                <div className="text-[11px] text-[#94A3B8] font-mono tabular-nums mt-0.5">
                   {summary.lastSyncAt
                     ? new Date(summary.lastSyncAt).toLocaleString(
                         lang === 'zh' ? 'zh-CN' : lang === 'en' ? 'en-US' : 'es-VE',
@@ -421,25 +421,25 @@ export const OfflineSyncBanner: React.FC<OfflineSyncBannerProps> = ({
             </div>
 
             {/* Queued Sold Products Ledger */}
-            <div className="p-3.5 rounded-xl bg-[#111114] border border-white/[0.08] space-y-2.5">
+            <div className="p-4 rounded-2xl aurora-card space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-zinc-100">
+                <span className="text-xs font-semibold text-[#F1F5F9]">
                   {copy.recentSalesHeading}
                 </span>
                 <button
                   type="button"
                   onClick={exportOfflineSalesCSV}
-                  className="px-3 py-1.5 min-h-[34px] rounded-md bg-zinc-900 hover:bg-zinc-800 border border-white/[0.1] text-zinc-200 font-medium text-xs flex items-center gap-1.5 transition-colors"
+                  className="px-3 py-1.5 min-h-[34px] rounded-xl aurora-btn-secondary font-medium text-xs flex items-center gap-1.5"
                 >
-                  <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-[#34D399]" />
                   <span>{copy.exportSalesCsv}</span>
                 </button>
               </div>
 
               {summary.pendingSalesList.length === 0 ? (
-                <p className="text-[11px] text-zinc-400">{copy.noPendingSales}</p>
+                <p className="text-[11px] text-[#94A3B8]">{copy.noPendingSales}</p>
               ) : (
-                <div className="divide-y divide-white/[0.06] max-h-52 overflow-y-auto">
+                <div className="divide-y divide-[#22D3EE]/10 max-h-52 overflow-y-auto">
                   {summary.pendingSalesList.map((saleItem) => (
                     <div
                       key={saleItem.id}
@@ -447,23 +447,23 @@ export const OfflineSyncBanner: React.FC<OfflineSyncBannerProps> = ({
                     >
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono font-bold text-amber-300">
+                          <span className="font-mono font-bold text-[#22D3EE]">
                             #{saleItem.receiptNumber}
                           </span>
-                          <span className="text-zinc-200 font-medium truncate">
+                          <span className="text-[#F1F5F9] font-medium truncate">
                             {saleItem.customerName}
                           </span>
-                          <span className="text-[11px] text-zinc-400">
+                          <span className="text-[11px] text-[#94A3B8]">
                             · {saleItem.source} ({saleItem.storeName})
                           </span>
                         </div>
-                        <div className="text-[11px] text-zinc-400 truncate">
+                        <div className="text-[11px] text-[#94A3B8] truncate">
                           {saleItem.itemsSummary}
                         </div>
                       </div>
                       <div className="flex items-center gap-3 shrink-0 font-mono tabular-nums">
-                        <span className="text-[11px] text-zinc-400">{translatePaymentMethodLabel(saleItem.paymentMethod, lang)}</span>
-                        <span className="font-bold text-emerald-400">
+                        <span className="text-[11px] text-[#94A3B8]">{translatePaymentMethodLabel(saleItem.paymentMethod, lang)}</span>
+                        <span className="font-bold text-[#34D399]">
                           ${saleItem.totalUSD.toFixed(2)} USD
                         </span>
                       </div>

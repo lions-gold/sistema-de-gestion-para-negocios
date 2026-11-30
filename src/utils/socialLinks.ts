@@ -258,22 +258,113 @@ export function getStoreSubdomainDisplay(slug: string, hostname?: string): strin
     .toLowerCase()
     .split(':')[0]
     .replace(/^www\./, '');
-  if (isSharedHostingOrLocalHost(host)) {
-    return `${host}/@${cleanSlug}`;
-  }
-  const root = getRootPlatformHost(host);
-  return `${cleanSlug}.${root}`;
+  return `${host}/@${cleanSlug}`;
 }
 
 export interface StoreUrlBundle {
   slug: string;
   canonicalUrl: string;
+  catalogUrl: string;
   alternateUrl: string;
   queryUrl: string;
-  subdomainDisplay: string;
-  wildcardCustomPattern: string;
-  isWildcardTlsSupported: boolean;
+  profileDisplay: string;
   isHttpsCertified: boolean;
+}
+
+export const DEFAULT_PUBLIC_SHARE_ORIGIN =
+  'https://ais-pre-hdtyonewfttsukmm6b3ynl-909389987801.us-east1.run.app';
+
+export function getPublicShareOrigin(customOrigin?: string): string {
+  if (customOrigin) {
+    return customOrigin.replace(/\/+$/, '');
+  }
+  if (typeof window === 'undefined') {
+    return DEFAULT_PUBLIC_SHARE_ORIGIN;
+  }
+  const rawOrigin = window.location.origin.replace(/\/+$/, '');
+  try {
+    const parsed = new URL(rawOrigin);
+    if (parsed.hostname.startsWith('ais-dev-')) {
+      return `https://${parsed.hostname.replace(/^ais-dev-/, 'ais-pre-')}`;
+    }
+    if (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') {
+      return rawOrigin;
+    }
+    return rawOrigin;
+  } catch {
+    return DEFAULT_PUBLIC_SHARE_ORIGIN;
+  }
+}
+
+export function extractStoreTargetFromQrText(
+  rawText: string
+): { slug: string; catalogOnly: boolean } | null {
+  const trimmed = (rawText || '').trim();
+  if (!trimmed) return null;
+
+  if (/^@[a-z0-9-]{2,60}$/i.test(trimmed)) {
+    const slug = normalizeStoreSubdomainSlug(trimmed.slice(1));
+    return slug ? { slug, catalogOnly: false } : null;
+  }
+
+  let pathname = trimmed;
+  let search = '';
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const u = new URL(trimmed);
+      pathname = u.pathname;
+      search = u.search;
+    } catch {
+      return null;
+    }
+  } else if (!trimmed.startsWith('/')) {
+    return null;
+  }
+
+  if (search) {
+    try {
+      const params = new URLSearchParams(search);
+      const qSlug = params.get('tienda') || params.get('store');
+      if (qSlug) {
+        const clean = normalizeStoreSubdomainSlug(qSlug.replace(/^@+/, ''));
+        if (clean) return { slug: clean, catalogOnly: false };
+      }
+    } catch {
+      // ignore invalid query string
+    }
+  }
+
+  const cleanPath = pathname.replace(/\/+$/, '');
+  if (cleanPath.startsWith('/catalogo/')) {
+    const raw = cleanPath.slice('/catalogo/'.length).replace(/^@+/, '');
+    if (raw && !raw.includes('/')) {
+      const slug = normalizeStoreSubdomainSlug(raw);
+      return slug ? { slug, catalogOnly: true } : null;
+    }
+  }
+  if (cleanPath.startsWith('/@')) {
+    const raw = cleanPath.slice(2);
+    if (raw && !raw.includes('/')) {
+      const slug = normalizeStoreSubdomainSlug(raw);
+      return slug ? { slug, catalogOnly: false } : null;
+    }
+  }
+  if (cleanPath.startsWith('/tienda/')) {
+    const raw = cleanPath.slice('/tienda/'.length).replace(/^@+/, '');
+    if (raw && !raw.includes('/')) {
+      const slug = normalizeStoreSubdomainSlug(raw);
+      return slug ? { slug, catalogOnly: false } : null;
+    }
+  }
+  if (cleanPath.startsWith('/s/')) {
+    const raw = cleanPath.slice('/s/'.length).replace(/^@+/, '');
+    if (raw && !raw.includes('/')) {
+      const slug = normalizeStoreSubdomainSlug(raw);
+      return slug ? { slug, catalogOnly: false } : null;
+    }
+  }
+
+  return null;
 }
 
 export function getStoreUrlBundle(
@@ -281,12 +372,7 @@ export function getStoreUrlBundle(
   customOrigin?: string
 ): StoreUrlBundle {
   const cleanSlug = normalizeStoreSubdomainSlug(slug) || 'mi-tienda';
-  const origin = (
-    customOrigin ||
-    (typeof window !== 'undefined'
-      ? window.location.origin
-      : 'https://ais-pre-hdtyonewfttsukmm6b3ynl-909389987801.us-east1.run.app')
-  ).replace(/\/+$/, '');
+  const origin = getPublicShareOrigin(customOrigin);
 
   let hostname = '';
   try {
@@ -295,41 +381,35 @@ export function getStoreUrlBundle(
     hostname = '';
   }
 
-  const sharedHost = isSharedHostingOrLocalHost(hostname);
-  const rootDomain = getRootPlatformHost(hostname);
   const canonicalUrl = `${origin}/@${cleanSlug}`;
+  const catalogUrl = `${origin}/catalogo/@${cleanSlug}`;
   const pathAliasUrl = `${origin}/tienda/${cleanSlug}`;
   const queryUrl = `${origin}/?tienda=${cleanSlug}`;
-  const wildcardCustomPattern = `${cleanSlug}.${rootDomain}`;
-  const alternateUrl = sharedHost ? pathAliasUrl : `https://${wildcardCustomPattern}`;
 
   return {
     slug: cleanSlug,
     canonicalUrl,
-    alternateUrl,
+    catalogUrl,
+    alternateUrl: pathAliasUrl,
     queryUrl,
-    subdomainDisplay: sharedHost ? `${hostname || rootDomain}/@${cleanSlug}` : wildcardCustomPattern,
-    wildcardCustomPattern,
-    isWildcardTlsSupported: !sharedHost,
-    isHttpsCertified: origin.startsWith('https://') || !sharedHost,
+    profileDisplay: `${hostname || 'smithsolutions.shop'}/@${cleanSlug}`,
+    isHttpsCertified: origin.startsWith('https://') || isSharedHostingOrLocalHost(hostname),
   };
 }
 
 export function getStoreShareUrl(
   slug: string,
-  mode: 'live_at' | 'live_tienda' | 'subdomain_preview' = 'live_at',
+  mode: 'catalog' | 'live_at' | 'live_tienda' | 'subdomain_preview' = 'live_at',
   customOrigin?: string
 ): string {
   const bundle = getStoreUrlBundle(slug, customOrigin);
 
-  if (mode === 'subdomain_preview') {
-    // Only emit https://slug.domain when wildcard DNS/SSL is supported;
-    // on Cloud Run / shared hosts always emit a TLS-certified storefront URL.
-    return bundle.alternateUrl;
+  if (mode === 'catalog') {
+    return bundle.catalogUrl;
   }
 
-  if (mode === 'live_tienda') {
-    return `${bundle.canonicalUrl.replace(`/@${bundle.slug}`, '')}/tienda/${bundle.slug}`;
+  if (mode === 'live_tienda' || mode === 'subdomain_preview') {
+    return bundle.alternateUrl;
   }
 
   return bundle.canonicalUrl;
@@ -337,16 +417,53 @@ export function getStoreShareUrl(
 
 export function buildSocialShareIntents(storeUrl: string, storeName: string) {
   const encodedUrl = encodeURIComponent(storeUrl);
-  const msgEs = encodeURIComponent(`Explora el catálogo oficial de ${storeName} en línea: ${storeUrl}`);
+  const msgEs = encodeURIComponent(
+    `Explora el catálogo online de ${storeName} y compra directo aquí: ${storeUrl}`
+  );
   return {
     whatsapp: `https://wa.me/?text=${msgEs}`,
     facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`,
     x: `https://twitter.com/intent/tweet?text=${encodeURIComponent(
-      `Visita la tienda oficial ${storeName}`
+      `Compra en el catálogo online de ${storeName}`
     )}&url=${encodedUrl}`,
     telegram: `https://t.me/share/url?url=${encodedUrl}&text=${encodeURIComponent(
-      `Catálogo de ${storeName}`
+      `Catálogo Online · ${storeName}`
     )}`,
   };
 }
 
+export async function copyTextToClipboard(text: string): Promise<boolean> {
+  if (!text) return false;
+
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fall through to execCommand fallback (handles iframe / permission restrictions)
+    }
+  }
+
+  if (typeof document !== 'undefined') {
+    try {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.top = '-9999px';
+      textarea.style.left = '-9999px';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      textarea.setSelectionRange(0, textarea.value.length);
+      const ok = document.execCommand('copy');
+      document.body.removeChild(textarea);
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+
+  return false;
+}

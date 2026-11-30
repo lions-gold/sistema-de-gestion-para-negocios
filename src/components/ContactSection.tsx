@@ -116,19 +116,19 @@ export const ContactSection: React.FC = () => {
   };
 
   const inputClass =
-    'w-full bg-[#09090b] border border-white/[0.1] rounded-lg p-2.5 text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400/30 transition-colors';
+    'w-full aurora-input rounded-xl p-2.5 placeholder:text-[#94A3B8]/60';
 
   return (
-    <section id="contacto" className="py-16 lg:py-24 border-t border-white/[0.08] bg-[#09090b]">
+    <section id="contacto" className="py-16 lg:py-24 border-t border-[#22D3EE]/15 bg-[#0B0F1E]/55 backdrop-blur-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
           <div className="lg:col-span-5 min-w-0 space-y-6">
             <div>
-              <div className="text-xs font-semibold text-amber-400 mb-2">{t.contact.eyebrow}</div>
-              <h2 className="text-2xl sm:text-3xl font-bold text-zinc-50 tracking-tight font-display text-balance">
+              <div className="text-xs font-mono font-semibold text-[#22D3EE] mb-2">{t.contact.eyebrow}</div>
+              <h2 className="text-2xl sm:text-3xl font-semibold text-[#F1F5F9] tracking-tight font-display text-balance">
                 {t.contact.title}
               </h2>
-              <p className="mt-3 text-sm text-zinc-400 leading-relaxed">{t.contact.subtitle}</p>
+              <p className="mt-3 text-sm text-[#94A3B8] leading-relaxed">{t.contact.subtitle}</p>
             </div>
 
             <div className="space-y-3 text-sm">
@@ -136,14 +136,14 @@ export const ContactSection: React.FC = () => {
                 href="https://wa.me/584220273766?text=Hola%20Smith%20Bussines%20Solutions,%20deseo%20informaci%C3%B3n%20sobre%20Smith%20Solutions%20E-Commerce"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="obsidian-surface hover:border-emerald-400/40 p-4 rounded-xl flex items-center gap-3.5 group transition-colors"
+                className="aurora-card hover:border-[#34D399]/45 p-4 rounded-2xl flex items-center gap-3.5 group transition-all"
               >
-                <div className="w-10 h-10 rounded-lg bg-zinc-900 border border-white/[0.08] text-emerald-400 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#0B0F1E]/75 border border-[#34D399]/25 text-[#34D399] flex items-center justify-center shrink-0">
                   <MessageCircle className="w-5 h-5" />
                 </div>
                 <div>
-                  <span className="text-xs text-zinc-400 block">{t.contact.waCardTitle}</span>
-                  <span className="font-mono font-semibold text-zinc-100 group-hover:text-emerald-400 transition-colors tabular-nums">
+                  <span className="text-xs text-[#94A3B8] block">{t.contact.waCardTitle}</span>
+                  <span className="font-mono font-semibold text-[#F1F5F9] group-hover:text-[#34D399] transition-colors tabular-nums">
                     +58 422 027 3766
                   </span>
                 </div>
@@ -151,42 +151,42 @@ export const ContactSection: React.FC = () => {
 
               <a
                 href="mailto:empresaalhadiqainvest@gmail.com?subject=Consulta%20Smith%20Solutions%20E-Commerce"
-                className="obsidian-surface hover:border-amber-400/40 p-4 rounded-xl flex items-center gap-3.5 group transition-colors min-w-0"
+                className="aurora-card p-4 rounded-2xl flex items-center gap-3.5 group transition-all min-w-0"
               >
-                <div className="w-10 h-10 rounded-lg bg-zinc-900 border border-white/[0.08] text-amber-400 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#0B0F1E]/75 border border-[#22D3EE]/25 text-[#22D3EE] flex items-center justify-center shrink-0">
                   <Mail className="w-5 h-5" />
                 </div>
                 <div className="min-w-0 flex-1 overflow-hidden">
-                  <span className="text-xs text-zinc-400 block">{t.contact.emailCardTitle}</span>
-                  <span className="font-medium text-zinc-100 group-hover:text-amber-400 transition-colors truncate block">
+                  <span className="text-xs text-[#94A3B8] block">{t.contact.emailCardTitle}</span>
+                  <span className="font-medium text-[#F1F5F9] group-hover:text-[#22D3EE] transition-colors truncate block">
                     empresaalhadiqainvest@gmail.com
                   </span>
                 </div>
               </a>
 
-              <div className="obsidian-surface p-4 rounded-xl flex items-center gap-3.5 min-w-0">
-                <div className="w-10 h-10 rounded-lg bg-zinc-900 border border-white/[0.08] text-sky-400 flex items-center justify-center shrink-0">
+              <div className="aurora-card p-4 rounded-2xl flex items-center gap-3.5 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-[#0B0F1E]/75 border border-[#8B5CF6]/25 text-[#8B5CF6] flex items-center justify-center shrink-0">
                   <Shield className="w-5 h-5" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <span className="text-xs text-zinc-400 block">{t.contact.devCardTitle}</span>
-                  <span className="font-semibold text-zinc-100 break-words">Smith Bussines Solutions 2026</span>
+                  <span className="text-xs text-[#94A3B8] block">{t.contact.devCardTitle}</span>
+                  <span className="font-semibold text-[#F1F5F9] break-words">Smith Bussines Solutions 2026</span>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="lg:col-span-7 min-w-0 obsidian-surface rounded-2xl p-5 sm:p-8 shadow-2xl shadow-black/60">
+          <div className="lg:col-span-7 min-w-0 aurora-card cyber-bracket-panel rounded-2xl p-5 sm:p-8 shadow-2xl shadow-black/70">
             {isSubmitted ? (
               <div className="py-10 text-center space-y-4">
-                <div className="w-14 h-14 rounded-full bg-emerald-500/10 text-emerald-400 flex items-center justify-center mx-auto border border-emerald-500/20">
+                <div className="w-14 h-14 rounded-full bg-emerald-500/15 text-emerald-400 flex items-center justify-center mx-auto border border-emerald-400/30 neon-glow-emerald">
                   <CheckCircle2 className="w-8 h-8" />
                 </div>
-                <h3 className="text-xl font-bold text-zinc-50 font-display">
+                <h3 className="text-xl font-bold text-slate-50 font-display">
                   {t.contact.successTitle}
                 </h3>
-                <p className="text-sm text-zinc-400 max-w-md mx-auto">{t.contact.successDesc}</p>
-                <div className="inline-flex items-center gap-1.5 text-[11px] font-mono text-amber-300 bg-amber-400/10 border border-amber-400/25 rounded-lg px-3 py-1.5">
+                <p className="text-sm text-slate-300/85 max-w-md mx-auto">{t.contact.successDesc}</p>
+                <div className="inline-flex items-center gap-1.5 text-[11px] font-mono text-cyan-300 bg-cyan-400/10 border border-cyan-400/25 rounded-lg px-3 py-1.5">
                   <Database className="w-3.5 h-3.5" />
                   <span>
                     {tr(
@@ -202,7 +202,7 @@ export const ContactSection: React.FC = () => {
                       href={whatsappHref}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold inline-flex items-center gap-2"
+                      className="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-lg text-xs font-bold inline-flex items-center gap-2"
                     >
                       <MessageCircle className="w-4 h-4" />
                       <span>{tr('Abrir WhatsApp', 'Open WhatsApp', '打开 WhatsApp')}</span>
@@ -210,7 +210,7 @@ export const ContactSection: React.FC = () => {
                   )}
                   <button
                     onClick={() => setIsSubmitted(false)}
-                    className="px-5 py-2.5 bg-zinc-900 hover:bg-zinc-800 border border-white/[0.1] text-zinc-200 rounded-lg text-xs font-semibold"
+                    className="px-5 py-2.5 bg-slate-900/80 hover:bg-slate-800 border border-cyan-400/25 text-slate-200 rounded-lg text-xs font-semibold"
                   >
                     {t.contact.successAgain}
                   </button>
@@ -219,15 +219,15 @@ export const ContactSection: React.FC = () => {
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4 text-xs sm:text-sm">
                 <div>
-                  <h3 className="text-lg font-bold text-zinc-50 font-display mb-1">
+                  <h3 className="text-lg font-bold text-slate-50 font-display mb-1">
                     {t.contact.formTitle}
                   </h3>
-                  <p className="text-xs text-zinc-400">{t.contact.formSubtitle}</p>
+                  <p className="text-xs text-slate-400">{t.contact.formSubtitle}</p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
                   <div>
-                    <label className="block text-zinc-300 font-medium mb-1.5">
+                    <label className="block text-slate-300 font-medium mb-1.5">
                       {t.contact.nameLabel}
                     </label>
                     <input
@@ -240,7 +240,7 @@ export const ContactSection: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-zinc-300 font-medium mb-1.5">
+                    <label className="block text-slate-300 font-medium mb-1.5">
                       {t.contact.businessLabel}
                     </label>
                     <input
@@ -255,7 +255,7 @@ export const ContactSection: React.FC = () => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-zinc-300 font-medium mb-1.5">
+                    <label className="block text-slate-300 font-medium mb-1.5">
                       {t.contact.phoneLabel}
                     </label>
                     <input
@@ -268,7 +268,7 @@ export const ContactSection: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-zinc-300 font-medium mb-1.5">
+                    <label className="block text-slate-300 font-medium mb-1.5">
                       {t.contact.cityLabel}
                     </label>
                     <input
@@ -282,7 +282,7 @@ export const ContactSection: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-zinc-300 font-medium mb-1.5">
+                  <label className="block text-slate-300 font-medium mb-1.5">
                     {t.contact.messageLabel}
                   </label>
                   <textarea
@@ -309,12 +309,12 @@ export const ContactSection: React.FC = () => {
                 </div>
 
                 {/* Compact Human Verification Check */}
-                <div className="flex flex-wrap items-center justify-between gap-3 bg-[#09090b] border border-white/[0.08] rounded-lg px-3.5 py-2.5">
-                  <div className="flex items-center gap-2 text-xs text-zinc-300">
-                    <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+                <div className="flex flex-wrap items-center justify-between gap-3 bg-[#0B0F1E]/75 border border-[#22D3EE]/20 rounded-xl px-3.5 py-2.5">
+                  <div className="flex items-center gap-2 text-xs text-[#F1F5F9]">
+                    <ShieldCheck className="w-4 h-4 text-[#34D399] shrink-0" />
                     <span>
                       {tr('Verificación humana:', 'Human check:', '人机验证：')}{' '}
-                      <strong className="font-mono text-amber-300">
+                      <strong className="font-mono text-[#22D3EE]">
                         {humanChallenge.prompt} = ?
                       </strong>
                     </span>
@@ -328,13 +328,13 @@ export const ContactSection: React.FC = () => {
                       placeholder="?"
                       value={humanAnswer}
                       onChange={(e) => setHumanAnswer(e.target.value)}
-                      className="w-16 px-2.5 py-1.5 bg-[#111114] border border-white/[0.12] rounded-md text-xs font-mono text-center text-zinc-100 focus:outline-none focus:border-amber-400"
+                      className="w-16 px-2.5 py-1.5 aurora-input rounded-lg text-xs font-mono text-center"
                     />
                     <button
                       type="button"
                       onClick={refreshHumanChallenge}
                       title={tr('Nuevo reto', 'New check', '更换验证题')}
-                      className="p-1.5 rounded-md bg-[#111114] border border-white/[0.08] text-zinc-400 hover:text-zinc-100 transition-colors"
+                      className="p-1.5 rounded-lg aurora-btn-secondary text-[#94A3B8] hover:text-[#22D3EE]"
                     >
                       <RefreshCw className="w-3.5 h-3.5" />
                     </button>
@@ -342,15 +342,15 @@ export const ContactSection: React.FC = () => {
                 </div>
 
                 {formError && (
-                  <div className="flex items-center gap-2 text-xs text-rose-300 bg-rose-950/40 border border-rose-500/30 rounded-lg px-3 py-2">
-                    <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+                  <div className="flex items-center gap-2 text-xs text-[#FB7185] bg-[#FB7185]/12 border border-[#FB7185]/35 rounded-xl px-3 py-2">
+                    <AlertCircle className="w-4 h-4 shrink-0 text-[#FB7185]" />
                     <span>{formError}</span>
                   </div>
                 )}
 
                 <button
                   type="submit"
-                  className="w-full py-3.5 bg-amber-400 hover:bg-amber-300 text-zinc-950 font-semibold text-sm rounded-lg shadow-[0_6px_24px_-6px_rgba(245,158,11,0.45)] transition-all flex items-center justify-center gap-2 min-h-[44px]"
+                  className="w-full py-3.5 aurora-btn-primary text-sm rounded-xl flex items-center justify-center gap-2 min-h-[44px]"
                 >
                   <Send className="w-4 h-4" />
                   <span>{t.contact.submitBtn}</span>

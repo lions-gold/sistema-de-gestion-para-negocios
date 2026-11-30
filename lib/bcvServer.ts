@@ -4,6 +4,10 @@ export interface OfficialBCVPayload {
   bcv: number;
   bcvExact?: number;
   paralelo: number;
+  binanceUsdt?: number;
+  binanceUsdtMarket?: number;
+  binanceExpressSpreadBs?: number;
+  binanceSource?: string;
   lastUpdated: string;
   fechaValor?: string;
   source: string;
@@ -12,7 +16,106 @@ export interface OfficialBCVPayload {
 }
 
 const DEFAULT_FALLBACK_BCV = 916.65;
-const DEFAULT_FALLBACK_PARALELO = 1072.46;
+const BINANCE_EXPRESS_SPREAD_BS = 100;
+const DEFAULT_FALLBACK_BINANCE_MARKET = 1089.0;
+const DEFAULT_FALLBACK_BINANCE_USDT = DEFAULT_FALLBACK_BINANCE_MARKET + BINANCE_EXPRESS_SPREAD_BS;
+const EXCLUDED_P2P_METHODS = new Set(['recargapines', 'mobiletopup']);
+
+interface BinanceP2PAdvItem {
+  adv?: {
+    price?: string;
+    tradableQuantity?: string;
+    tradeMethods?: Array<{ identifier?: string; payType?: string; tradeMethodName?: string }>;
+  };
+}
+
+async function queryBinanceP2POffers(
+  tradeType: 'BUY' | 'SELL',
+  payTypes: string[],
+  timeoutMs = 4500
+): Promise<number[]> {
+  try {
+    const response = await fetch('https://p2p.binance.com/bapi/c2c/v2/friendly/c2c/adv/search', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        'User-Agent': 'Mozilla/5.0 (compatible; SmithSolutionsBinanceSync/1.0)',
+      },
+      body: JSON.stringify({
+        fiat: 'VES',
+        page: 1,
+        rows: 20,
+        tradeType,
+        asset: 'USDT',
+        countries: [],
+        proMerchantAds: false,
+        shieldMerchantAds: false,
+        publisherType: 'merchant',
+        payTypes,
+      }),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!response.ok) return [];
+    const payload = (await response.json()) as { data?: BinanceP2PAdvItem[] };
+    if (!Array.isArray(payload?.data)) return [];
+
+    const prices: number[] = [];
+    for (const item of payload.data) {
+      const adv = item?.adv;
+      if (!adv) continue;
+      const price = Number.parseFloat(String(adv.price || ''));
+      const qty = Number.parseFloat(String(adv.tradableQuantity || '0'));
+      if (!Number.isFinite(price) || price <= 1 || price > 1_000_000) continue;
+      if (Number.isFinite(qty) && qty < 15) continue;
+
+      const methods = Array.isArray(adv.tradeMethods) ? adv.tradeMethods : [];
+      const hasBankOrPagoMovil =
+        methods.length === 0 ||
+        methods.some((m) => {
+          const id = (m.identifier || m.payType || '').toLowerCase();
+          return id && !EXCLUDED_P2P_METHODS.has(id);
+        });
+      if (!hasBankOrPagoMovil) continue;
+
+      prices.push(price);
+    }
+    return prices;
+  } catch {
+    return [];
+  }
+}
+
+async function fetchBinanceP2PUsdtHighestVes(
+  bcvReference: number,
+  timeoutMs = 4500
+): Promise<{ marketRate: number; expressRate: number; source: string } | null> {
+  const [buyAllRes, buyPagoMovilRes, sellAllRes] = await Promise.allSettled([
+    queryBinanceP2POffers('BUY', [], timeoutMs),
+    queryBinanceP2POffers('BUY', ['PagoMovil'], timeoutMs),
+    queryBinanceP2POffers('SELL', [], timeoutMs),
+  ]);
+
+  const candidates = [
+    ...(buyAllRes.status === 'fulfilled' ? buyAllRes.value : []),
+    ...(buyPagoMovilRes.status === 'fulfilled' ? buyPagoMovilRes.value : []),
+    ...(sellAllRes.status === 'fulfilled' ? sellAllRes.value : []),
+  ].filter((price) => {
+    if (!Number.isFinite(price) || price <= 1) return false;
+    if (bcvReference > 10) {
+      return price >= bcvReference * 0.5 && price <= bcvReference * 3.5;
+    }
+    return true;
+  });
+
+  if (candidates.length === 0) return null;
+  const highest = Number(Math.max(...candidates).toFixed(2));
+  return {
+    marketRate: highest,
+    expressRate: Number((highest + BINANCE_EXPRESS_SPREAD_BS).toFixed(2)),
+    source: 'Binance P2P Express USDT/Bs (+100 Bs.)',
+  };
+}
 
 function parseVenezuelanNumber(raw: string): number | null {
   const cleaned = raw.trim().replace(/\s+/g, '');
@@ -129,29 +232,60 @@ export async function fetchOfficialBCVData(
   previousCached?: OfficialBCVPayload | null
 ): Promise<OfficialBCVPayload> {
   const now = Date.now();
-  const [bcvSiteRes, dolarApiRes] = await Promise.allSettled([
+  const referenceBcv = previousCached?.bcv || DEFAULT_FALLBACK_BCV;
+
+  const [bcvSiteRes, dolarApiRes, binanceP2PRes] = await Promise.allSettled([
     fetchBcvOfficialHtml(4500),
     fetchDolarApiRates(4500),
+    fetchBinanceP2PUsdtHighestVes(referenceBcv, 4800),
   ]);
 
   const bcvSite = bcvSiteRes.status === 'fulfilled' ? bcvSiteRes.value : null;
   const dolarApi = dolarApiRes.status === 'fulfilled' ? dolarApiRes.value : null;
+  const binanceP2P = binanceP2PRes.status === 'fulfilled' ? binanceP2PRes.value : null;
 
   const exactRate = bcvSite?.rate || dolarApi?.oficialExact || previousCached?.bcvExact || DEFAULT_FALLBACK_BCV;
   const bcvRounded = bcvSite?.rate
     ? Number(bcvSite.rate.toFixed(2))
     : dolarApi?.oficial || previousCached?.bcv || DEFAULT_FALLBACK_BCV;
-  const paraleloRounded =
-    dolarApi?.paralelo ||
-    previousCached?.paralelo ||
-    Number((bcvRounded * 1.17).toFixed(2)) ||
-    DEFAULT_FALLBACK_PARALELO;
+
+  let binanceUsdtMarket: number;
+  let binanceUsdtRounded: number;
+
+  if (binanceP2P) {
+    binanceUsdtMarket = binanceP2P.marketRate;
+    binanceUsdtRounded = binanceP2P.expressRate;
+  } else if (dolarApi?.paralelo) {
+    binanceUsdtMarket = Number(dolarApi.paralelo.toFixed(2));
+    binanceUsdtRounded = Number((binanceUsdtMarket + BINANCE_EXPRESS_SPREAD_BS).toFixed(2));
+  } else if (previousCached?.binanceUsdtMarket) {
+    binanceUsdtMarket = Number(previousCached.binanceUsdtMarket.toFixed(2));
+    binanceUsdtRounded = Number((binanceUsdtMarket + BINANCE_EXPRESS_SPREAD_BS).toFixed(2));
+  } else if (
+    previousCached?.binanceExpressSpreadBs === BINANCE_EXPRESS_SPREAD_BS &&
+    (previousCached.binanceUsdt || previousCached.paralelo)
+  ) {
+    binanceUsdtRounded = Number((previousCached.binanceUsdt || previousCached.paralelo).toFixed(2));
+    binanceUsdtMarket = Number(Math.max(1, binanceUsdtRounded - BINANCE_EXPRESS_SPREAD_BS).toFixed(2));
+  } else if (previousCached?.paralelo) {
+    binanceUsdtMarket = Number(previousCached.paralelo.toFixed(2));
+    binanceUsdtRounded = Number((binanceUsdtMarket + BINANCE_EXPRESS_SPREAD_BS).toFixed(2));
+  } else {
+    binanceUsdtMarket = Number((bcvRounded * 1.18).toFixed(2)) || DEFAULT_FALLBACK_BINANCE_MARKET;
+    binanceUsdtRounded = Number((binanceUsdtMarket + BINANCE_EXPRESS_SPREAD_BS).toFixed(2)) || DEFAULT_FALLBACK_BINANCE_USDT;
+  }
 
   const source = bcvSite?.rate
     ? 'BCV Oficial (bcv.org.ve)'
     : dolarApi?.oficial
       ? 'DolarApi Oficial (BCV)'
       : previousCached?.source || 'Respaldo BCV';
+
+  const binanceSource =
+    binanceP2P?.source ||
+    (dolarApi?.paralelo
+      ? 'Referencia Express USDT/Bs (+100 Bs.)'
+      : previousCached?.binanceSource || 'Respaldo Binance Express USDT/Bs (+100 Bs.)');
 
   const lastUpdated =
     bcvSite?.fechaValor ||
@@ -162,7 +296,11 @@ export async function fetchOfficialBCVData(
   return {
     bcv: bcvRounded,
     bcvExact: Number(exactRate.toFixed(4)),
-    paralelo: paraleloRounded,
+    paralelo: binanceUsdtRounded,
+    binanceUsdt: binanceUsdtRounded,
+    binanceUsdtMarket,
+    binanceExpressSpreadBs: BINANCE_EXPRESS_SPREAD_BS,
+    binanceSource,
     lastUpdated,
     fechaValor: bcvSite?.fechaValor || dolarApi?.fechaActualizacion,
     source,

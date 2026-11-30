@@ -126,10 +126,10 @@ export const GoogleAuthButton: React.FC<GoogleAuthButtonProps> = ({
 
   const buttonStyles =
     variant === 'amber'
-      ? 'bg-amber-400 hover:bg-amber-300 text-zinc-950 font-bold shadow-lg shadow-amber-500/15'
+      ? 'aurora-btn-primary font-semibold'
       : variant === 'compact'
-        ? 'bg-white hover:bg-zinc-100 text-zinc-950 font-semibold text-xs px-3.5 py-2 min-h-[42px]'
-        : 'bg-white hover:bg-zinc-100 text-zinc-950 font-bold text-sm px-6 py-3.5 min-h-[48px] shadow-xl';
+        ? 'bg-white hover:bg-cyan-50 text-slate-950 font-semibold text-xs px-3.5 py-2 min-h-[42px] shadow-md shadow-cyan-500/10'
+        : 'bg-white hover:bg-cyan-50 text-slate-950 font-bold text-sm px-6 py-3.5 min-h-[48px] shadow-xl shadow-cyan-500/15';
 
   return (
     <div className={`${fullWidth ? 'w-full' : 'inline-flex flex-col items-center'} space-y-3`}>
@@ -149,11 +149,11 @@ export const GoogleAuthButton: React.FC<GoogleAuthButtonProps> = ({
 
       {/* Proactive guidance inside WhatsApp / Instagram / Facebook / TikTok built-in browsers */}
       {showDeviceNotice && env.isInAppBrowser && !authError && (
-        <div className="w-full max-w-md text-left bg-amber-950/35 border border-amber-500/35 rounded-xl p-3 text-xs text-amber-100 space-y-2">
+        <div className="w-full max-w-md text-left aurora-card border-[#FBBF24]/35 bg-[#FBBF24]/[0.06] rounded-2xl p-3 text-xs text-amber-100 space-y-2">
           <div className="flex items-start gap-2">
-            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <AlertTriangle className="w-4 h-4 text-[#FBBF24] shrink-0 mt-0.5" />
             <div>
-              <p className="font-semibold text-amber-300">
+              <p className="font-semibold text-[#FBBF24]">
                 {tr(
                   `Estás abriendo desde ${env.inAppName || 'una app externa'}`,
                   `You are opening from ${env.inAppName || 'an in-app browser'}`,
@@ -172,7 +172,7 @@ export const GoogleAuthButton: React.FC<GoogleAuthButtonProps> = ({
           <button
             type="button"
             onClick={handleCopyCurrentUrl}
-            className="w-full min-h-[40px] px-3 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/[0.1] text-white font-semibold text-xs flex items-center justify-center gap-2 transition-colors"
+            className="w-full min-h-[40px] px-3 py-2 rounded-lg aurora-btn-secondary font-semibold text-xs flex items-center justify-center gap-2"
           >
             {copiedUrl ? (
               <>
@@ -205,14 +205,14 @@ export const GoogleAuthButton: React.FC<GoogleAuthButtonProps> = ({
       {authError && (
         <div
           role="alert"
-          className="w-full max-w-md text-left bg-red-950/40 border border-red-500/35 rounded-xl p-3.5 text-xs text-red-100 space-y-2.5"
+          className="w-full max-w-md text-left aurora-card border-[#FB7185]/40 bg-[#FB7185]/[0.07] rounded-2xl p-3.5 text-xs text-rose-100 space-y-2.5"
         >
           <div className="flex items-start gap-2">
-            <AlertTriangle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+            <AlertTriangle className="w-4 h-4 text-[#FB7185] shrink-0 mt-0.5" />
             <div className="space-y-1">
-              <p className="font-semibold text-white">{authError.message}</p>
+              <p className="font-semibold text-[#F1F5F9]">{authError.message}</p>
               {authError.hint && (
-                <p className="text-[11px] text-red-200/85 leading-relaxed">{authError.hint}</p>
+                <p className="text-[11px] text-rose-200/85 leading-relaxed">{authError.hint}</p>
               )}
             </div>
           </div>
@@ -222,7 +222,7 @@ export const GoogleAuthButton: React.FC<GoogleAuthButtonProps> = ({
               <button
                 type="button"
                 onClick={handleRedirectFallback}
-                className="flex-1 min-h-[40px] px-3 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-zinc-950 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
+                className="flex-1 min-h-[40px] px-3 py-2 rounded-lg aurora-btn-primary text-xs flex items-center justify-center gap-1.5"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 <span>{tr('Continuar en esta pestaña', 'Continue in this tab', '在此标签页中继续')}</span>
@@ -239,7 +239,7 @@ export const GoogleAuthButton: React.FC<GoogleAuthButtonProps> = ({
                     setIsBusy(false);
                   });
                 }}
-                className="flex-1 min-h-[40px] px-3 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-emerald-500/35 text-emerald-300 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors"
+                className="flex-1 min-h-[40px] px-3 py-2 rounded-lg bg-[#0B0F1E]/85 hover:bg-[#141A33] border border-[#34D399]/35 text-[#34D399] font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors"
               >
                 <span>{tr('Usar respaldo Supabase', 'Use Supabase backup', '使用 Supabase 备用登录')}</span>
               </button>
@@ -252,7 +252,7 @@ export const GoogleAuthButton: React.FC<GoogleAuthButtonProps> = ({
                   setIsBusy(true);
                   startOpenSourceGoogleSignIn();
                 }}
-                className="flex-1 min-h-[40px] px-3 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-amber-500/40 text-amber-300 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors"
+                className="flex-1 min-h-[40px] px-3 py-2 rounded-lg aurora-btn-secondary font-semibold text-xs flex items-center justify-center gap-1.5"
               >
                 <span>{tr('Acceso Open Source (Google)', 'Open Source Sign-In (Google)', '开源 OAuth 登录 (Google)')}</span>
               </button>
@@ -262,16 +262,16 @@ export const GoogleAuthButton: React.FC<GoogleAuthButtonProps> = ({
               <button
                 type="button"
                 onClick={handleCopyCurrentUrl}
-                className="flex-1 min-h-[40px] px-3 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/[0.12] text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors"
+                className="flex-1 min-h-[40px] px-3 py-2 rounded-lg aurora-btn-secondary font-semibold text-xs flex items-center justify-center gap-1.5"
               >
                 {copiedUrl ? (
                   <>
-                    <Check className="w-3.5 h-3.5 text-emerald-400" />
+                    <Check className="w-3.5 h-3.5 text-[#34D399]" />
                     <span>{tr('Enlace copiado', 'Link copied', '链接已复制')}</span>
                   </>
                 ) : (
                   <>
-                    <Copy className="w-3.5 h-3.5 text-amber-400" />
+                    <Copy className="w-3.5 h-3.5 text-[#22D3EE]" />
                     <span>{tr('Copiar enlace', 'Copy link', '复制链接')}</span>
                   </>
                 )}

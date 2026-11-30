@@ -349,21 +349,21 @@ export const AdminVectorHub: React.FC<AdminVectorHubProps> = ({
   return (
     <div className="space-y-6">
       {/* Header Strip */}
-      <div className="p-5 rounded-xl bg-[#111114] border border-amber-400/25 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="p-5 rounded-2xl aurora-card flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-amber-400/15 border border-amber-400/35 flex items-center justify-center text-amber-400">
+          <div className="w-10 h-10 rounded-xl bg-[#22D3EE]/12 border border-[#22D3EE]/30 flex items-center justify-center text-[#22D3EE]">
             <Compass className="w-5 h-5" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-base font-bold text-zinc-50 font-display">
+              <h2 className="text-base font-semibold text-[#F1F5F9] font-display">
                 {tr('Centro de Gobernanza Vector (N0–N4)', 'Vector Governance Center (N0–N4)', 'Vector 治理中心（N0–N4）')}
               </h2>
-              <span className="text-[10px] font-mono text-emerald-400 flex items-center gap-1">
+              <span className="text-[10px] font-mono text-[#34D399] flex items-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5" /> {tr('Administrador General', 'Platform Admin', '平台总管理员')}
               </span>
             </div>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-[#94A3B8]">
               {tr(
                 'Cola N4 crítica, reportes [REPORTE], campañas con aprobación manual y métricas de contención.',
                 'Critical N4 queue, [REPORT] escalations, manually approved campaigns, and containment metrics.',
@@ -391,10 +391,10 @@ export const AdminVectorHub: React.FC<AdminVectorHubProps> = ({
               key={tab.id}
               type="button"
               onClick={() => setSubTab(tab.id as typeof subTab)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+              className={`px-3 py-1.5 rounded-xl text-xs transition-all duration-200 ${
                 subTab === tab.id
-                  ? 'bg-amber-400 text-zinc-950 border-amber-400'
-                  : 'bg-zinc-900 border-white/[0.08] text-zinc-300 hover:text-white'
+                  ? 'aurora-btn-primary'
+                  : 'aurora-btn-secondary'
               }`}
             >
               {tab.label}
@@ -437,7 +437,7 @@ export const AdminVectorHub: React.FC<AdminVectorHubProps> = ({
       {subTab === 'tickets' && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h3 className="text-sm font-bold text-zinc-100">
+            <h3 className="text-sm font-semibold text-[#F1F5F9] font-display">
               {tr('Cola Global de Escalamientos & Reportes Críticos', 'Global Escalation Queue & Critical Reports', '全局工单升级与紧急报告队列')}
             </h3>
             <div className="flex flex-wrap gap-2">
@@ -445,7 +445,7 @@ export const AdminVectorHub: React.FC<AdminVectorHubProps> = ({
                 type="button"
                 disabled={isBusy}
                 onClick={handleAutoEscalateOverdue}
-                className="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/[0.1] text-xs font-semibold text-amber-300 flex items-center gap-1.5"
+                className="px-3 py-1.5 rounded-xl aurora-btn-secondary text-xs font-semibold text-[#22D3EE] flex items-center gap-1.5"
               >
                 <RefreshCw className="w-3.5 h-3.5" /> {tr('Revisar Vencimientos SLA', 'Check SLA Deadlines', '检查 SLA 超时工单')}
               </button>
@@ -453,15 +453,15 @@ export const AdminVectorHub: React.FC<AdminVectorHubProps> = ({
                 type="button"
                 disabled={isBusy}
                 onClick={handleSimulateTimeoutCase}
-                className="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/[0.1] text-xs font-semibold text-zinc-200 flex items-center gap-1.5"
+                className="px-3 py-1.5 rounded-xl aurora-btn-secondary text-xs font-semibold text-[#F1F5F9] flex items-center gap-1.5"
               >
-                <FileWarning className="w-3.5 h-3.5 text-amber-400" /> {tr('Simular Vencimiento Crítico (§14)', 'Simulate Critical Expiration (§14)', '模拟紧急超时升级 (§14)')}
+                <FileWarning className="w-3.5 h-3.5 text-[#FBBF24]" /> {tr('Simular Vencimiento Crítico (§14)', 'Simulate Critical Expiration (§14)', '模拟紧急超时升级 (§14)')}
               </button>
             </div>
           </div>
 
           {tickets.length === 0 ? (
-            <div className="p-8 rounded-xl bg-[#111114] border border-white/[0.08] text-center text-xs text-zinc-400">
+            <div className="p-8 rounded-2xl aurora-card text-center text-xs text-[#94A3B8]">
               {tr('No hay tickets escalados en el sistema todavía.', 'No escalated tickets in the system yet.', '系统暂无升级工单。')}
             </div>
           ) : (
@@ -469,13 +469,13 @@ export const AdminVectorHub: React.FC<AdminVectorHubProps> = ({
               {tickets.map((tkt) => (
                 <div
                   key={tkt.id}
-                  className="p-4 rounded-xl bg-[#111114] border border-white/[0.08] space-y-3"
+                  className="p-4 rounded-2xl aurora-card space-y-3"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="font-mono font-bold text-amber-400">{tkt.ticketNumber}</span>
-                      <span className="font-semibold text-zinc-100">{tkt.storeName}</span>
-                      <span className="px-2 py-0.5 rounded bg-zinc-900 border border-white/[0.08] font-mono text-[10px] text-zinc-200">
+                      <span className="font-mono font-bold text-[#22D3EE]">{tkt.ticketNumber}</span>
+                      <span className="font-semibold text-[#F1F5F9]">{tkt.storeName}</span>
+                      <span className="px-2 py-0.5 rounded-full bg-[#22D3EE]/12 border border-[#22D3EE]/25 font-mono text-[10px] text-[#22D3EE]">
                         {tkt.level} · {translateTicketPriorityLabel(tkt.priority, lang).toUpperCase()} · SLA {tkt.slaMinutes}m
                       </span>
                     </div>
@@ -486,7 +486,7 @@ export const AdminVectorHub: React.FC<AdminVectorHubProps> = ({
                           status: e.target.value as VectorTicket['status'],
                         })
                       }
-                      className="bg-zinc-950 border border-white/[0.1] rounded-lg px-2.5 py-1 text-xs text-zinc-100"
+                      className="aurora-input rounded-xl px-2.5 py-1 text-xs"
                     >
                       <option value="open">{tr('Abierto', 'Open', '待处理')}</option>
                       <option value="in_progress">{tr('En Atención', 'In Progress', '处理中')}</option>
@@ -496,14 +496,14 @@ export const AdminVectorHub: React.FC<AdminVectorHubProps> = ({
                   </div>
 
                   {tkt.adminReport && (
-                    <div className="p-3 rounded-lg bg-zinc-950 border border-amber-400/25 font-mono text-[11px] text-amber-200 whitespace-pre-line relative">
+                    <div className="p-3 rounded-xl bg-[#0B0F1E]/85 border border-[#FBBF24]/30 font-mono text-[11px] text-[#FBBF24] whitespace-pre-line relative">
                       <button
                         type="button"
                         onClick={() => {
                           navigator.clipboard?.writeText(tkt.adminReport || '');
                           onNotify(tr('Formato [REPORTE] copiado.', '[REPORT] packet copied.', '已复制 [REPORTE] 报告内容。'));
                         }}
-                        className="absolute top-2 right-2 p-1 rounded bg-zinc-900 text-zinc-400 hover:text-zinc-100"
+                        className="absolute top-2 right-2 p-1 rounded bg-[#141A33] border border-[#22D3EE]/20 text-[#94A3B8] hover:text-[#22D3EE]"
                       >
                         <Copy className="w-3 h-3" />
                       </button>
@@ -511,7 +511,7 @@ export const AdminVectorHub: React.FC<AdminVectorHubProps> = ({
                     </div>
                   )}
 
-                  <div className="p-2.5 rounded-lg bg-zinc-950 border border-white/[0.06] font-mono text-[10px] text-zinc-400 break-words">
+                  <div className="p-2.5 rounded-xl bg-[#0B0F1E]/75 border border-[#22D3EE]/15 font-mono text-[10px] text-[#94A3B8] break-words">
                     {tkt.handoffPacket}
                   </div>
                 </div>
@@ -526,15 +526,15 @@ export const AdminVectorHub: React.FC<AdminVectorHubProps> = ({
         <div className="space-y-6">
           <form
             onSubmit={handleDraftCampaignWithAI}
-            className="p-5 rounded-xl bg-[#111114] border border-white/[0.08] space-y-4"
+            className="p-5 rounded-2xl aurora-card space-y-4"
           >
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-bold text-zinc-100 flex items-center gap-2">
-                  <Mail className="w-4 h-4 text-amber-400" />
+                <h3 className="text-sm font-semibold text-[#F1F5F9] font-display flex items-center gap-2">
+                  <Mail className="w-4 h-4 text-[#22D3EE]" />
                   <span>{tr('Nueva Campaña Comercial a Dueños de Tienda (Flujo §4)', 'New Commercial Campaign to Store Owners (Flow §4)', '向店主发起新商业推广活动（流程 §4）')}</span>
                 </h3>
-                <p className="text-[11px] text-zinc-400">
+                <p className="text-[11px] text-[#94A3B8]">
                   {tr(
                     '3 bloques, máximo 120 palabras, datos verificables y enlace de baja obligatorio. Nada sale sin tu aprobación.',
                     '3 blocks, max 120 words, verifiable data, and mandatory unsubscribe link. Nothing dispatches without your approval.',
@@ -543,28 +543,28 @@ export const AdminVectorHub: React.FC<AdminVectorHubProps> = ({
                 </p>
               </div>
               <div className="text-right text-[11px] font-mono">
-                <div className="text-emerald-400">{audiencePreview.eligibleCount} {tr('elegibles', 'eligible', '符合条件')}</div>
-                <div className="text-zinc-500">{audiencePreview.excludedCount} {tr('excluidos (opt-out/rebote)', 'excluded (opt-out/bounce)', '已排除（退订/退信）')}</div>
+                <div className="text-[#34D399]">{audiencePreview.eligibleCount} {tr('elegibles', 'eligible', '符合条件')}</div>
+                <div className="text-[#94A3B8]">{audiencePreview.excludedCount} {tr('excluidos (opt-out/rebote)', 'excluded (opt-out/bounce)', '已排除（退订/退信）')}</div>
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
               <div>
-                <label className="block text-zinc-400 mb-1">{tr('Título Interno', 'Internal Title', '内部标题')}</label>
+                <label className="block text-[#94A3B8] mb-1">{tr('Título Interno', 'Internal Title', '内部标题')}</label>
                 <input
                   type="text"
                   required
                   value={campTitle}
                   onChange={(e) => setCampTitle(e.target.value)}
-                  className="w-full bg-zinc-950 border border-white/[0.1] rounded-lg px-3 py-2 text-zinc-100"
+                  className="w-full aurora-input rounded-xl px-3 py-2"
                 />
               </div>
               <div>
-                <label className="block text-zinc-400 mb-1">{tr('Segmento de Tiendas', 'Store Segment', '店铺分群')}</label>
+                <label className="block text-[#94A3B8] mb-1">{tr('Segmento de Tiendas', 'Store Segment', '店铺分群')}</label>
                 <select
                   value={campSegment}
                   onChange={(e) => setCampSegment(e.target.value as VectorCampaign['segment'])}
-                  className="w-full bg-zinc-950 border border-white/[0.1] rounded-lg px-3 py-2 text-zinc-100"
+                  className="w-full aurora-input rounded-xl px-3 py-2"
                 >
                   <option value="active">{tr('Tiendas Activas', 'Active Stores', '已激活店铺')}</option>
                   <option value="all">{tr('Todas las Tiendas', 'All Stores', '全部店铺')}</option>
@@ -573,12 +573,12 @@ export const AdminVectorHub: React.FC<AdminVectorHubProps> = ({
                 </select>
               </div>
               <div>
-                <label className="block text-zinc-400 mb-1">{tr('Idioma Principal / Vigencia', 'Primary Language / Valid Until', '主语言 / 有效期')}</label>
+                <label className="block text-[#94A3B8] mb-1">{tr('Idioma Principal / Vigencia', 'Primary Language / Valid Until', '主语言 / 有效期')}</label>
                 <div className="grid grid-cols-2 gap-2">
                   <select
                     value={campLang}
                     onChange={(e) => setCampLang(e.target.value as VectorLanguage)}
-                    className="bg-zinc-950 border border-white/[0.1] rounded-lg px-2 py-2 text-zinc-100"
+                    className="aurora-input rounded-xl px-2 py-2"
                   >
                     <option value="es">ES</option>
                     <option value="en">EN</option>
@@ -590,7 +590,7 @@ export const AdminVectorHub: React.FC<AdminVectorHubProps> = ({
                     value={campValidUntil}
                     onChange={(e) => setCampValidUntil(e.target.value)}
                     placeholder="DD/MM/YYYY"
-                    className="bg-zinc-950 border border-white/[0.1] rounded-lg px-2 py-2 text-zinc-100"
+                    className="aurora-input rounded-xl px-2 py-2"
                   />
                 </div>
               </div>
@@ -598,23 +598,23 @@ export const AdminVectorHub: React.FC<AdminVectorHubProps> = ({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
               <div>
-                <label className="block text-zinc-400 mb-1">{tr('Objetivo de Campaña', 'Campaign Objective', '推广目标')}</label>
+                <label className="block text-[#94A3B8] mb-1">{tr('Objetivo de Campaña', 'Campaign Objective', '推广目标')}</label>
                 <input
                   type="text"
                   required
                   value={campObjective}
                   onChange={(e) => setCampObjective(e.target.value)}
-                  className="w-full bg-zinc-950 border border-white/[0.1] rounded-lg px-3 py-2 text-zinc-100"
+                  className="w-full aurora-input rounded-xl px-3 py-2"
                 />
               </div>
               <div>
-                <label className="block text-zinc-400 mb-1">{tr('Oferta Real Verificable (Prohibido inventar)', 'Real Verifiable Offer (No fabrication)', '真实可验证优惠（严禁虚构）')}</label>
+                <label className="block text-[#94A3B8] mb-1">{tr('Oferta Real Verificable (Prohibido inventar)', 'Real Verifiable Offer (No fabrication)', '真实可验证优惠（严禁虚构）')}</label>
                 <input
                   type="text"
                   required
                   value={campOffer}
                   onChange={(e) => setCampOffer(e.target.value)}
-                  className="w-full bg-zinc-950 border border-white/[0.1] rounded-lg px-3 py-2 text-zinc-100"
+                  className="w-full aurora-input rounded-xl px-3 py-2"
                 />
               </div>
             </div>
@@ -622,7 +622,7 @@ export const AdminVectorHub: React.FC<AdminVectorHubProps> = ({
             <button
               type="submit"
               disabled={isBusy}
-              className="px-4 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-zinc-950 font-bold text-xs flex items-center gap-2"
+              className="px-4 py-2.5 rounded-xl aurora-btn-primary text-xs flex items-center gap-2"
             >
               <Sparkles className="w-4 h-4" />
               <span>
@@ -635,13 +635,13 @@ export const AdminVectorHub: React.FC<AdminVectorHubProps> = ({
 
           {/* Draft Review & Mandatory Admin Approval Gate */}
           {activeDraftCampaign && (
-            <div className="p-5 rounded-xl bg-zinc-950 border border-amber-400/40 space-y-4">
+            <div className="p-5 rounded-2xl aurora-glass-deep border border-[#22D3EE]/35 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h4 className="text-sm font-bold text-amber-300">
+                  <h4 className="text-sm font-semibold text-[#22D3EE] font-display">
                     {tr('Paso 4: Revisión y Aprobación Obligatoria del Administrador', 'Step 4: Mandatory Admin Review & Approval', '第4步：管理员强制审阅与审批')}
                   </h4>
-                  <p className="text-[11px] text-zinc-400">
+                  <p className="text-[11px] text-[#94A3B8]">
                     {tr(
                       'Verifica los borradores generados (máx. 120 palabras, 3 bloques, enlace de baja incluido).',
                       'Review generated drafts (max 120 words, 3 blocks, unsubscribe link included).',
@@ -653,7 +653,7 @@ export const AdminVectorHub: React.FC<AdminVectorHubProps> = ({
                   type="button"
                   disabled={isBusy}
                   onClick={() => handleApproveAndSendCampaign(activeDraftCampaign)}
-                  className="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-xl aurora-btn-primary text-xs flex items-center gap-1.5"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>
@@ -668,13 +668,13 @@ export const AdminVectorHub: React.FC<AdminVectorHubProps> = ({
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {draftVariants.map((v, idx) => (
-                  <div key={idx} className="p-3.5 rounded-lg bg-[#111114] border border-white/[0.08] space-y-2 text-xs">
-                    <div className="flex items-center justify-between font-mono text-[10px] text-amber-400">
+                  <div key={idx} className="p-3.5 rounded-xl aurora-card space-y-2 text-xs">
+                    <div className="flex items-center justify-between font-mono text-[10px] text-[#22D3EE]">
                       <span>{tr('Idioma', 'Language', '语言')}: {v.lang.toUpperCase()} · {tr('Variante', 'Variant', '版本')} {v.variantLabel}</span>
                       <span>{v.body.split(/\s+/).length} {tr('palabras', 'words', '词')}</span>
                     </div>
-                    <div className="font-bold text-zinc-100">{v.subject}</div>
-                    <p className="text-zinc-400 whitespace-pre-line text-[11px]">{v.body}</p>
+                    <div className="font-semibold text-[#F1F5F9]">{v.subject}</div>
+                    <p className="text-[#94A3B8] whitespace-pre-line text-[11px]">{v.body}</p>
                   </div>
                 ))}
               </div>
@@ -683,17 +683,17 @@ export const AdminVectorHub: React.FC<AdminVectorHubProps> = ({
 
           {/* Campaign History */}
           {campaigns.length > 0 && (
-            <div className="p-5 rounded-xl bg-[#111114] border border-white/[0.08] space-y-3">
-              <h4 className="text-xs font-bold text-zinc-200">{tr('Historial de Campañas Vector', 'Vector Campaign History', 'Vector 推广活动历史')}</h4>
+            <div className="p-5 rounded-2xl aurora-card space-y-3">
+              <h4 className="text-xs font-semibold text-[#F1F5F9]">{tr('Historial de Campañas Vector', 'Vector Campaign History', 'Vector 推广活动历史')}</h4>
               <div className="space-y-2">
                 {campaigns.map((c) => (
                   <div
                     key={c.id}
-                    className="p-3 rounded-lg bg-zinc-950 border border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-xs"
+                    className="p-3 rounded-xl bg-[#0B0F1E]/75 border border-[#22D3EE]/15 flex flex-wrap items-center justify-between gap-2 text-xs"
                   >
                     <div>
-                      <span className="font-semibold text-zinc-100">{c.title}</span>
-                      <span className="ml-2 text-[10px] font-mono text-zinc-400">
+                      <span className="font-semibold text-[#F1F5F9]">{c.title}</span>
+                      <span className="ml-2 text-[10px] font-mono text-[#94A3B8]">
                         {translateCampaignStatusLabel(c.status, lang).toUpperCase()} · {tr('Enviados', 'Sent', '已发')}: {c.sentCount} · {tr('Excluidos', 'Excluded', '排除')}: {c.excludedCount} · {tr('Bajas', 'Opt-outs', '退订')}: {c.optOutCount}
                       </span>
                     </div>
@@ -701,7 +701,7 @@ export const AdminVectorHub: React.FC<AdminVectorHubProps> = ({
                       <button
                         type="button"
                         onClick={() => handleApproveAndSendCampaign(c)}
-                        className="px-3 py-1 rounded bg-emerald-500 text-zinc-950 font-bold text-[11px]"
+                        className="px-3 py-1 rounded-lg bg-[#34D399] text-[#070B16] font-semibold text-[11px]"
                       >
                         {tr('Aprobar y Enviar', 'Approve & Send', '审批并发送')}
                       </button>
@@ -716,22 +716,22 @@ export const AdminVectorHub: React.FC<AdminVectorHubProps> = ({
 
       {/* Subtab 3: Control Metrics (§10) */}
       {subTab === 'metrics' && (
-        <div className="p-5 rounded-xl bg-[#111114] border border-white/[0.08] space-y-4">
-          <div className="flex items-center gap-2 text-sm font-bold text-zinc-100">
-            <BarChart3 className="w-4 h-4 text-amber-400" />
+        <div className="p-5 rounded-2xl aurora-card space-y-4">
+          <div className="flex items-center gap-2 text-sm font-semibold text-[#F1F5F9] font-display">
+            <BarChart3 className="w-4 h-4 text-[#22D3EE]" />
             <span>{tr('Panel de Métricas de Control (Sección 10)', 'Control Metrics Dashboard (Section 10)', '核心管控指标面板（第10节）')}</span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="border-b border-white/[0.08] text-zinc-400 font-mono text-[11px]">
+                <tr className="border-b border-[#22D3EE]/15 text-[#94A3B8] font-mono text-[11px]">
                   <th className="py-2 pr-4">{tr('Métrica', 'Metric', '指标')}</th>
                   <th className="py-2 pr-4">{tr('Definición', 'Definition', '定义')}</th>
                   <th className="py-2 pr-4">{tr('Valor Actual', 'Current Value', '当前值')}</th>
                   <th className="py-2">{tr('Meta Sugerida', 'Suggested Target', '目标阈值')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.06] text-zinc-200 tabular-nums">
+              <tbody className="divide-y divide-[#22D3EE]/10 text-[#F1F5F9] tabular-nums">
                 {VECTOR_CONTROL_TARGETS.map((row) => {
                   let val = '—';
                   if (row.key === 'escalationRate') val = `${kpis.escalationRate}%`;
@@ -750,11 +750,11 @@ export const AdminVectorHub: React.FC<AdminVectorHubProps> = ({
                       <td className="py-2.5 pr-4 font-semibold">
                         {localizedMetric ? localizedMetric.label[lang] : row.label}
                       </td>
-                      <td className="py-2.5 pr-4 text-zinc-400">
+                      <td className="py-2.5 pr-4 text-[#94A3B8]">
                         {localizedMetric ? localizedMetric.def[lang] : row.def}
                       </td>
-                      <td className="py-2.5 pr-4 font-mono font-bold text-amber-400">{val}</td>
-                      <td className="py-2.5 font-mono text-emerald-400">
+                      <td className="py-2.5 pr-4 font-mono font-bold text-[#22D3EE]">{val}</td>
+                      <td className="py-2.5 font-mono text-[#34D399]">
                         {localizedMetric ? localizedMetric.target[lang] : row.target}
                       </td>
                     </tr>
@@ -769,8 +769,8 @@ export const AdminVectorHub: React.FC<AdminVectorHubProps> = ({
       {/* Subtab 4: QA Criteria (§12) & Implementation Checklist (§14) */}
       {subTab === 'qa' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="p-5 rounded-xl bg-[#111114] border border-white/[0.08] space-y-3">
-            <h3 className="text-sm font-bold text-zinc-100">
+          <div className="p-5 rounded-2xl aurora-card space-y-3">
+            <h3 className="text-sm font-semibold text-[#F1F5F9] font-display">
               {tr(
                 `12. Criterios de Aceptación QA (${Object.values(qaChecked).filter(Boolean).length}/${VECTOR_QA_CRITERIA.length})`,
                 `12. QA Acceptance Criteria (${Object.values(qaChecked).filter(Boolean).length}/${VECTOR_QA_CRITERIA.length})`,
@@ -786,14 +786,14 @@ export const AdminVectorHub: React.FC<AdminVectorHubProps> = ({
                     key={item.id}
                     type="button"
                     onClick={() => toggleQa(item.id)}
-                    className="w-full p-2.5 rounded-lg bg-zinc-950 border border-white/[0.06] flex items-start gap-2.5 text-left text-xs hover:border-amber-400/30"
+                    className="w-full p-2.5 rounded-xl bg-[#0B0F1E]/75 border border-[#22D3EE]/15 flex items-start gap-2.5 text-left text-xs hover:border-[#22D3EE]/40 transition-colors"
                   >
                     {checked ? (
-                      <CheckSquare className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                      <CheckSquare className="w-4 h-4 text-[#34D399] shrink-0 mt-0.5" />
                     ) : (
-                      <Square className="w-4 h-4 text-zinc-500 shrink-0 mt-0.5" />
+                      <Square className="w-4 h-4 text-[#94A3B8] shrink-0 mt-0.5" />
                     )}
-                    <span className={checked ? 'text-zinc-300 line-through opacity-75' : 'text-zinc-200'}>
+                    <span className={checked ? 'text-[#94A3B8] line-through opacity-75' : 'text-[#F1F5F9]'}>
                       {text}
                     </span>
                   </button>
@@ -802,8 +802,8 @@ export const AdminVectorHub: React.FC<AdminVectorHubProps> = ({
             </div>
           </div>
 
-          <div className="p-5 rounded-xl bg-[#111114] border border-white/[0.08] space-y-3">
-            <h3 className="text-sm font-bold text-zinc-100">
+          <div className="p-5 rounded-2xl aurora-card space-y-3">
+            <h3 className="text-sm font-semibold text-[#F1F5F9] font-display">
               {tr(
                 `14. Checklist de Implementación (${Object.values(implChecked).filter(Boolean).length}/${VECTOR_IMPL_CHECKLIST.length})`,
                 `14. Implementation Checklist (${Object.values(implChecked).filter(Boolean).length}/${VECTOR_IMPL_CHECKLIST.length})`,
@@ -819,14 +819,14 @@ export const AdminVectorHub: React.FC<AdminVectorHubProps> = ({
                     key={item.id}
                     type="button"
                     onClick={() => toggleImpl(item.id)}
-                    className="w-full p-2.5 rounded-lg bg-zinc-950 border border-white/[0.06] flex items-start gap-2.5 text-left text-xs hover:border-amber-400/30"
+                    className="w-full p-2.5 rounded-xl bg-[#0B0F1E]/75 border border-[#22D3EE]/15 flex items-start gap-2.5 text-left text-xs hover:border-[#22D3EE]/40 transition-colors"
                   >
                     {checked ? (
-                      <CheckSquare className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                      <CheckSquare className="w-4 h-4 text-[#22D3EE] shrink-0 mt-0.5" />
                     ) : (
-                      <Square className="w-4 h-4 text-zinc-500 shrink-0 mt-0.5" />
+                      <Square className="w-4 h-4 text-[#94A3B8] shrink-0 mt-0.5" />
                     )}
-                    <span className={checked ? 'text-zinc-300 line-through opacity-75' : 'text-zinc-200'}>
+                    <span className={checked ? 'text-[#94A3B8] line-through opacity-75' : 'text-[#F1F5F9]'}>
                       {text}
                     </span>
                   </button>

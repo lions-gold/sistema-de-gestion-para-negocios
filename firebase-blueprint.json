@@ -377,6 +377,10 @@
           "enum": ["Envío Nacional", "Delivery Local", "Retiro en Tienda"]
         },
         "shippingDetails": { "type": "string", "maxLength": 300 },
+        "shippingCarrier": { "type": "string", "maxLength": 60 },
+        "trackingNumber": { "type": "string", "maxLength": 80 },
+        "shippingNotes": { "type": "string", "maxLength": 300 },
+        "dispatchedAt": { "type": "string", "maxLength": 40 },
         "shippingFeeUSD": { "type": "number" },
         "paymentMethod": { "type": "string", "maxLength": 60 },
         "subtotalUSD": { "type": "number" },
@@ -844,6 +848,150 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "storeId", "ownerUid", "entriesJson", "updatedAt"]
+    },
+    "CustomerRequest": {
+      "title": "CustomerRequest",
+      "description": "Per-store customer request, quote inquiry, special order, or shipping support ticket submitted from storefront or catalog.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "storeId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "storeName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "storeOwnerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "customerEmail": { "type": "string", "maxLength": 160 },
+        "customerPhone": { "type": "string", "maxLength": 30 },
+        "requestType": {
+          "type": "string",
+          "enum": ["consulta_producto", "cotizacion", "pedido_especial", "soporte_envio", "reclamo", "otro"]
+        },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "message": { "type": "string", "minLength": 3, "maxLength": 1500 },
+        "productName": { "type": "string", "maxLength": 140 },
+        "orderRef": { "type": "string", "maxLength": 60 },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "in_progress", "resolved", "cancelled"]
+        },
+        "adminResponse": { "type": "string", "maxLength": 1000 },
+        "respondedAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "storeId",
+        "storeName",
+        "storeOwnerUid",
+        "customerUid",
+        "customerName",
+        "requestType",
+        "subject",
+        "message",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PendingCheckoutUser": {
+      "title": "PendingCheckoutUser",
+      "description": "Tracks buyers with active checkout carts or store admin panel tasks awaiting completion.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "storeId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "storeName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "storeOwnerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "userEmail": { "type": "string", "maxLength": 160 },
+        "userPhone": { "type": "string", "maxLength": 30 },
+        "source": { "type": "string", "enum": ["checkout_cart", "admin_panel"] },
+        "status": { "type": "string", "enum": ["pending", "completed", "cancelled"] },
+        "stageLabel": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "itemsCount": { "type": "number" },
+        "subtotalUSD": { "type": "number" },
+        "itemsSummary": { "type": "string", "maxLength": 1000 },
+        "lastActivityAtMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "storeId",
+        "storeName",
+        "storeOwnerUid",
+        "userUid",
+        "userName",
+        "userEmail",
+        "source",
+        "status",
+        "stageLabel",
+        "itemsCount",
+        "subtotalUSD",
+        "lastActivityAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StorePendingNotification": {
+      "title": "StorePendingNotification",
+      "description": "Persistent scheduled email reminder queue targeting buyers or store administrators until linked operation reaches completion.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "storeId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "storeName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "storeOwnerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetEmail": { "type": "string", "format": "email", "maxLength": 160 },
+        "targetName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "recipientRole": { "type": "string", "enum": ["buyer", "admin"] },
+        "category": {
+          "type": "string",
+          "enum": ["pending_order", "pending_shipment", "customer_request", "pending_checkout", "admin_panel_pending"]
+        },
+        "referenceId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "referenceLabel": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "bodySummary": { "type": "string", "minLength": 2, "maxLength": 1500 },
+        "status": { "type": "string", "enum": ["pending", "paused", "completed"] },
+        "intervalMinutes": { "type": "number" },
+        "attemptsCount": { "type": "number" },
+        "maxAttempts": { "type": "number" },
+        "nextAttemptAtMs": { "type": "number" },
+        "lastAttemptAt": { "type": "string", "maxLength": 40 },
+        "lastDeliveryChannel": {
+          "type": "string",
+          "enum": ["smtp", "resend", "server_smtp", "server_resend", "cloud_inbox_fallback"]
+        },
+        "lastError": { "type": "string", "maxLength": 400 },
+        "completedAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "storeId",
+        "storeName",
+        "storeOwnerUid",
+        "targetEmail",
+        "targetName",
+        "recipientRole",
+        "category",
+        "referenceId",
+        "referenceLabel",
+        "subject",
+        "bodySummary",
+        "status",
+        "intervalMinutes",
+        "attemptsCount",
+        "maxAttempts",
+        "nextAttemptAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -922,6 +1070,18 @@
     "/stores/{storeId}/warehouseLedgers/{ledgerId}": {
       "schema": { "$ref": "#/entities/WarehouseLedger" },
       "description": "Private per-store Warehouse & POS operational ledgers (sales, debtors, movements, audits, traces, purchases, closings)."
+    },
+    "/stores/{storeId}/customerRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/CustomerRequest" },
+      "description": "Per-store customer inquiries, quotes, special orders, and shipping support requests."
+    },
+    "/stores/{storeId}/pendingUsers/{pendingId}": {
+      "schema": { "$ref": "#/entities/PendingCheckoutUser" },
+      "description": "Per-store pending checkout users and pending admin panel items awaiting completion."
+    },
+    "/stores/{storeId}/pendingNotifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/StorePendingNotification" },
+      "description": "Persistent scheduled email reminders per store until linked order, shipment, request, or checkout finishes."
     },
     "/subscriptionPayments/{paymentId}": {
       "schema": { "$ref": "#/entities/SubscriptionPayment" },

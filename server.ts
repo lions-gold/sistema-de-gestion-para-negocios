@@ -24,6 +24,15 @@ import {
   VerifySmtpPayload,
 } from './lib/storeEmailServer';
 import {
+  ensurePendingReminderSchedulerStarted,
+  handlePendingNotificationComplete,
+  handlePendingNotificationSend,
+  handlePendingNotificationSync,
+  PendingReminderCompletePayload,
+  PendingReminderSendPayload,
+  PendingReminderSyncPayload,
+} from './lib/pendingReminderServer';
+import {
   AuthBackupSyncPayload,
   handleAuthBackupSync,
 } from './lib/authSyncServer';
@@ -389,6 +398,62 @@ app.post('/api/stores/verify-smtp', async (req, res) => {
   }
 });
 
+// Per-Store Persistent Pending Notification Email Routes (Until Completed)
+app.post('/api/stores/pending-notifications/send', async (req, res) => {
+  try {
+    const result = await handlePendingNotificationSend(
+      (req.body || {}) as PendingReminderSendPayload,
+      req.headers.authorization
+    );
+    if (result.status && result.status >= 400 && result.status !== 400) {
+      return res.status(result.status).json(result);
+    }
+    return res.json(result);
+  } catch (err) {
+    console.error('Server /api/stores/pending-notifications/send error:', err);
+    return res.status(500).json({
+      ok: false,
+      message: 'Error interno al despachar recordatorio persistente por correo.',
+    });
+  }
+});
+
+app.post('/api/stores/pending-notifications/sync', async (req, res) => {
+  try {
+    const result = await handlePendingNotificationSync(
+      (req.body || {}) as PendingReminderSyncPayload,
+      req.headers.authorization
+    );
+    if (result.status && result.status >= 400) {
+      return res.status(result.status).json(result);
+    }
+    return res.json(result);
+  } catch (err) {
+    console.error('Server /api/stores/pending-notifications/sync error:', err);
+    return res.status(500).json({
+      ok: false,
+      registeredCount: 0,
+      message: 'Error interno al sincronizar cola de recordatorios.',
+    });
+  }
+});
+
+app.post('/api/stores/pending-notifications/complete', async (req, res) => {
+  try {
+    const result = await handlePendingNotificationComplete(
+      (req.body || {}) as PendingReminderCompletePayload,
+      req.headers.authorization
+    );
+    if (result.status && result.status >= 400) {
+      return res.status(result.status).json(result);
+    }
+    return res.json(result);
+  } catch (err) {
+    console.error('Server /api/stores/pending-notifications/complete error:', err);
+    return res.status(500).json({ ok: false, cancelledCount: 0 });
+  }
+});
+
 // Self-Hosted Supabase User Directory Sync (Mirrors verified Firebase accounts server-side)
 app.post('/api/auth/sync-backup', async (req, res) => {
   try {
@@ -478,6 +543,9 @@ app.get('/api/stores/resolve', async (req, res) => {
     found: Boolean(store),
     tlsCertified: proto === 'https' || host.includes('.run.app'),
     canonicalUrl: store ? `${baseOrigin}/@${store.slug}` : `${baseOrigin}/@${candidateSlug}`,
+    catalogUrl: store
+      ? `${baseOrigin}/catalogo/@${store.slug}`
+      : `${baseOrigin}/catalogo/@${candidateSlug}`,
     store,
   });
 });
@@ -533,6 +601,7 @@ User-agent: *
 Allow: /
 Allow: /tiendas
 Allow: /tienda/
+Allow: /catalogo/
 Allow: /@
 Allow: /mi-tienda
 Allow: /almacen
@@ -572,11 +641,18 @@ app.get('/sitemap.xml', async (req, res) => {
   ];
 
   const activeStores = await listActiveStoresForSitemap();
-  const storeRoutes = activeStores.map((s) => ({
-    path: `/@${s.slug}`,
-    priority: '0.9',
-    changefreq: 'daily',
-  }));
+  const storeRoutes = activeStores.flatMap((s) => [
+    {
+      path: `/@${s.slug}`,
+      priority: '0.9',
+      changefreq: 'daily',
+    },
+    {
+      path: `/catalogo/@${s.slug}`,
+      priority: '0.9',
+      changefreq: 'daily',
+    },
+  ]);
 
   const urlsXml = [...routes, ...storeRoutes]
     .map(
@@ -637,10 +713,12 @@ async function startServer() {
       if (storeSlug && distIndexHtml) {
         const resolvedStore = await resolveActiveStoreServer(storeSlug);
         if (resolvedStore) {
+          const isCatalogOnly = req.path.startsWith('/catalogo/');
           const personalizedHtml = injectStorefrontSeoIntoHtml(
             distIndexHtml,
             resolvedStore,
-            baseOrigin
+            baseOrigin,
+            isCatalogOnly
           );
           return res.type('text/html').send(personalizedHtml);
         }
@@ -669,6 +747,7 @@ async function startServer() {
         req.path.startsWith('/api/') ||
         req.path.startsWith('/@vite') ||
         req.path.startsWith('/@fs') ||
+        req.path.startsWith('/@id/') ||
         req.path.startsWith('/@react-refresh') ||
         req.path.includes('.')
       ) {
@@ -693,10 +772,12 @@ async function startServer() {
         const rawHtml = fs.readFileSync(path.resolve(__dirname, 'index.html'), 'utf8');
         const transformed = await vite.transformIndexHtml(req.originalUrl, rawHtml);
         const proto = String(req.headers['x-forwarded-proto'] || (host.includes('localhost') ? 'http' : 'https')).split(',')[0].trim();
+        const isCatalogOnly = req.path.startsWith('/catalogo/');
         const personalized = injectStorefrontSeoIntoHtml(
           transformed,
           resolvedStore,
-          `${proto}://${host}`
+          `${proto}://${host}`,
+          isCatalogOnly
         );
         res.status(200).setHeader('Content-Type', 'text/html');
         res.setHeader('Cache-Control', 'no-cache');
@@ -709,6 +790,7 @@ async function startServer() {
     app.use(vite.middlewares);
   }
 
+  ensurePendingReminderSchedulerStarted();
   httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`Server running at http://localhost:${PORT}`);
   });

@@ -219,13 +219,13 @@ export const MerchantVectorTab: React.FC<MerchantVectorTabProps> = ({
   return (
     <div className="space-y-6">
       {/* Campaign Consent Banner (§4 Opt-In / Opt-Out) */}
-      <div className="p-5 rounded-xl bg-[#111114] border border-white/[0.08] flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="p-5 rounded-2xl aurora-card flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="flex items-center gap-2 text-xs font-bold text-amber-400">
+          <div className="flex items-center gap-2 text-xs font-semibold text-[#22D3EE]">
             <ShieldCheck className="w-4 h-4" />
             <span>{tr('Consentimiento de Campañas Comerciales (Vector §4)', 'Commercial Campaign Consent (Vector §4)', '商业推广授权设置 (Vector §4)')}</span>
           </div>
-          <p className="text-xs text-zinc-400">
+          <p className="text-xs text-[#94A3B8]">
             {tr(
               'Controla si deseas recibir recomendaciones operativas y campañas aprobadas por el Super Admin para tu tienda.',
               'Control whether you want to receive operational recommendations and Super Admin-approved campaigns for your store.',
@@ -241,12 +241,12 @@ export const MerchantVectorTab: React.FC<MerchantVectorTabProps> = ({
                 key={status}
                 type="button"
                 onClick={() => handleUpdateCampaignConsent(status)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
                   active
                     ? status === 'no'
-                      ? 'bg-rose-500/20 border-rose-500/40 text-rose-300'
-                      : 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
-                    : 'bg-zinc-900 border-white/[0.08] text-zinc-400 hover:text-zinc-200'
+                      ? 'bg-[#FB7185]/18 border-[#FB7185]/40 text-[#FB7185]'
+                      : 'bg-[#34D399]/18 border-[#34D399]/40 text-[#34D399]'
+                    : 'bg-[#0B0F1E]/75 border-[#22D3EE]/15 text-[#94A3B8] hover:text-[#F1F5F9]'
                 }`}
               >
                 {status === 'si'
@@ -263,18 +263,18 @@ export const MerchantVectorTab: React.FC<MerchantVectorTabProps> = ({
       {/* Section 13 Per-Brand Configuration Form */}
       <form
         onSubmit={handleSaveConfig}
-        className="p-5 sm:p-6 rounded-xl bg-[#111114] border border-white/[0.08] space-y-5"
+        className="p-5 sm:p-6 rounded-2xl aurora-card space-y-5"
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#22D3EE]/15 pb-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-amber-400/15 border border-amber-400/30 flex items-center justify-center text-amber-400">
+            <div className="w-9 h-9 rounded-xl bg-[#22D3EE]/12 border border-[#22D3EE]/30 flex items-center justify-center text-[#22D3EE]">
               <Compass className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-zinc-50 font-display">
+              <h3 className="text-sm font-semibold text-[#F1F5F9] font-display">
                 {tr('Configuración Vector por Marca (Sección 13)', 'Per-Brand Vector Configuration (Section 13)', '按品牌配置 Vector（第13节）')}
               </h3>
-              <p className="text-[11px] text-zinc-400">
+              <p className="text-[11px] text-[#94A3B8]">
                 {tr(
                   `Aislamiento estricto para ${store.storeName}: idioma, tono, SLA real y palancas verificables.`,
                   `Strict brand isolation for ${store.storeName}: language, tone, real SLA, and verifiable levers.`,
@@ -286,7 +286,7 @@ export const MerchantVectorTab: React.FC<MerchantVectorTabProps> = ({
           <button
             type="submit"
             disabled={isSaving}
-            className="px-4 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-zinc-950 font-bold text-xs flex items-center gap-1.5"
+            className="px-4 py-2 rounded-xl aurora-btn-primary disabled:opacity-50 text-xs flex items-center gap-1.5"
           >
             <Save className="w-3.5 h-3.5" />
             <span>
@@ -305,7 +305,7 @@ export const MerchantVectorTab: React.FC<MerchantVectorTabProps> = ({
               onChange={(e) =>
                 setConfig((p) => ({ ...p, idiomaPrincipal: e.target.value as VectorLanguage }))
               }
-              className="w-full bg-zinc-950 border border-white/[0.1] rounded-lg px-3 py-2 text-zinc-100"
+              className="w-full bg-slate-950/75 border border-cyan-400/20 focus:border-cyan-400 outline-none rounded-lg px-3 py-2 text-zinc-100"
             >
               <option value="es">Español (ES)</option>
               <option value="en">English (EN)</option>
@@ -319,7 +319,7 @@ export const MerchantVectorTab: React.FC<MerchantVectorTabProps> = ({
               onChange={(e) =>
                 setConfig((p) => ({ ...p, tratamientoEs: e.target.value as 'usted' | 'tu' }))
               }
-              className="w-full bg-zinc-950 border border-white/[0.1] rounded-lg px-3 py-2 text-zinc-100"
+              className="w-full bg-slate-950/75 border border-cyan-400/20 rounded-lg px-3 py-2 text-zinc-100 focus:border-cyan-400 focus:outline-none"
             >
               <option value="usted">{tr('Usted (Recomendado alta gama)', 'Formal "Usted" (Recommended)', '尊称 Usted（推荐高端品牌）')}</option>
               <option value="tu">{tr('Tú', 'Informal "Tú"', '亲切称呼 Tú')}</option>
@@ -332,7 +332,7 @@ export const MerchantVectorTab: React.FC<MerchantVectorTabProps> = ({
               onChange={(e) =>
                 setConfig((p) => ({ ...p, emojiMax: Number(e.target.value) === 1 ? 1 : 0 }))
               }
-              className="w-full bg-zinc-950 border border-white/[0.1] rounded-lg px-3 py-2 text-zinc-100"
+              className="w-full bg-slate-950/75 border border-cyan-400/20 rounded-lg px-3 py-2 text-zinc-100 focus:border-cyan-400 focus:outline-none"
             >
               <option value={0}>{tr('0 emojis (Por defecto)', '0 emojis (Default)', '0 个表情（默认）')}</option>
               <option value={1}>{tr('1 emoji máximo', '1 emoji max', '最多 1 个表情')}</option>
@@ -344,7 +344,7 @@ export const MerchantVectorTab: React.FC<MerchantVectorTabProps> = ({
               type="text"
               value={`${config.horarioAtencion} (${config.zonaHoraria})`}
               onChange={(e) => setConfig((p) => ({ ...p, horarioAtencion: e.target.value }))}
-              className="w-full bg-zinc-950 border border-white/[0.1] rounded-lg px-3 py-2 text-zinc-100"
+              className="w-full bg-slate-950/75 border border-cyan-400/20 rounded-lg px-3 py-2 text-zinc-100 focus:border-cyan-400 focus:outline-none"
             />
           </div>
         </div>
@@ -356,7 +356,7 @@ export const MerchantVectorTab: React.FC<MerchantVectorTabProps> = ({
               rows={2}
               value={config.politicaEnvios}
               onChange={(e) => setConfig((p) => ({ ...p, politicaEnvios: e.target.value }))}
-              className="w-full bg-zinc-950 border border-white/[0.1] rounded-lg px-3 py-2 text-zinc-100"
+              className="w-full bg-slate-950/75 border border-cyan-400/20 rounded-lg px-3 py-2 text-zinc-100 focus:border-cyan-400 focus:outline-none"
             />
           </div>
           <div>
@@ -365,7 +365,7 @@ export const MerchantVectorTab: React.FC<MerchantVectorTabProps> = ({
               rows={2}
               value={config.politicaDevoluciones}
               onChange={(e) => setConfig((p) => ({ ...p, politicaDevoluciones: e.target.value }))}
-              className="w-full bg-zinc-950 border border-white/[0.1] rounded-lg px-3 py-2 text-zinc-100"
+              className="w-full bg-slate-950/75 border border-cyan-400/20 rounded-lg px-3 py-2 text-zinc-100 focus:border-cyan-400 focus:outline-none"
             />
           </div>
         </div>
@@ -381,7 +381,7 @@ export const MerchantVectorTab: React.FC<MerchantVectorTabProps> = ({
               onChange={(e) =>
                 setConfig((p) => ({ ...p, slaCriticaMin: Number(e.target.value) || 15 }))
               }
-              className="w-full bg-zinc-950 border border-white/[0.1] rounded-lg px-3 py-2 text-zinc-100 tabular-nums"
+              className="w-full bg-slate-950/75 border border-cyan-400/20 rounded-lg px-3 py-2 text-zinc-100 focus:border-cyan-400 focus:outline-none tabular-nums"
             />
           </div>
           <div>
@@ -394,7 +394,7 @@ export const MerchantVectorTab: React.FC<MerchantVectorTabProps> = ({
               onChange={(e) =>
                 setConfig((p) => ({ ...p, slaAltaMin: Number(e.target.value) || 60 }))
               }
-              className="w-full bg-zinc-950 border border-white/[0.1] rounded-lg px-3 py-2 text-zinc-100 tabular-nums"
+              className="w-full bg-slate-950/75 border border-cyan-400/20 rounded-lg px-3 py-2 text-zinc-100 focus:border-cyan-400 focus:outline-none tabular-nums"
             />
           </div>
           <div>
@@ -407,7 +407,7 @@ export const MerchantVectorTab: React.FC<MerchantVectorTabProps> = ({
               onChange={(e) =>
                 setConfig((p) => ({ ...p, maxIntentosBot: Number(e.target.value) || 3 }))
               }
-              className="w-full bg-zinc-950 border border-white/[0.1] rounded-lg px-3 py-2 text-zinc-100 tabular-nums"
+              className="w-full bg-slate-950/75 border border-cyan-400/20 rounded-lg px-3 py-2 text-zinc-100 focus:border-cyan-400 focus:outline-none tabular-nums"
             />
           </div>
           <div>
@@ -416,15 +416,15 @@ export const MerchantVectorTab: React.FC<MerchantVectorTabProps> = ({
               type="text"
               value={config.nivel1Cola}
               onChange={(e) => setConfig((p) => ({ ...p, nivel1Cola: e.target.value }))}
-              className="w-full bg-zinc-950 border border-white/[0.1] rounded-lg px-3 py-2 text-zinc-100"
+              className="w-full bg-slate-950/75 border border-cyan-400/20 rounded-lg px-3 py-2 text-zinc-100 focus:border-cyan-400 focus:outline-none"
             />
           </div>
         </div>
 
         {/* Influence Levers Selector (§3) */}
         <div className="space-y-2">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-300">
-            <Sliders className="w-3.5 h-3.5 text-amber-400" />
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-[#F1F5F9]">
+            <Sliders className="w-3.5 h-3.5 text-[#22D3EE]" />
             <span>{tr('Palancas de Influencia Verificables Habilitadas', 'Enabled Verifiable Influence Levers', '已启用的可验证影响策略杠杆')}</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
@@ -437,17 +437,17 @@ export const MerchantVectorTab: React.FC<MerchantVectorTabProps> = ({
                   key={key}
                   type="button"
                   onClick={() => handleToggleLever(key)}
-                  className={`p-2.5 rounded-lg border text-left transition-colors ${
+                  className={`p-2.5 rounded-xl border text-left transition-all ${
                     checked
-                      ? 'bg-amber-400/10 border-amber-400/35 text-zinc-100'
-                      : 'bg-zinc-950 border-white/[0.06] text-zinc-500'
+                      ? 'bg-gradient-to-br from-[#22D3EE]/16 to-[#8B5CF6]/16 border-[#22D3EE]/45 text-[#F1F5F9]'
+                      : 'bg-[#0B0F1E]/75 border-[#22D3EE]/15 text-[#94A3B8] hover:border-[#22D3EE]/35'
                   }`}
                 >
-                  <div className="text-[11px] font-bold flex items-center justify-between">
+                  <div className="text-[11px] font-semibold flex items-center justify-between">
                     <span>{localized ? localized.label[lang] : meta.labelEs}</span>
-                    {checked && <CheckCircle2 className="w-3.5 h-3.5 text-amber-400" />}
+                    {checked && <CheckCircle2 className="w-3.5 h-3.5 text-[#22D3EE]" />}
                   </div>
-                  <p className="text-[10px] text-zinc-400 mt-0.5 line-clamp-2">
+                  <p className="text-[10px] text-[#94A3B8] mt-0.5 line-clamp-2">
                     {localized ? localized.rule[lang] : meta.rule}
                   </p>
                 </button>
@@ -458,17 +458,17 @@ export const MerchantVectorTab: React.FC<MerchantVectorTabProps> = ({
       </form>
 
       {/* Store Escalation Tickets Queue (N1-N3) */}
-      <div className="p-5 sm:p-6 rounded-xl bg-[#111114] border border-white/[0.08] space-y-4">
+      <div className="p-5 sm:p-6 rounded-2xl aurora-card space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="text-sm font-bold text-zinc-50">
+            <h3 className="text-sm font-semibold text-[#F1F5F9] font-display">
               {tr(
                 `Cola de Tickets Escalados por Vector (${tickets.length})`,
                 `Vector Escalated Tickets Queue (${tickets.length})`,
                 `Vector 升级工单队列（${tickets.length}）`
               )}
             </h3>
-            <p className="text-[11px] text-zinc-400">
+            <p className="text-[11px] text-[#94A3B8]">
               {tr(
                 'Casos N1–N3 transferidos con paquete [ESCALAMIENTO] completo para no repetir preguntas al cliente.',
                 'N1–N3 cases transferred with complete [ESCALATION] context packet so customers never repeat details.',
@@ -479,7 +479,7 @@ export const MerchantVectorTab: React.FC<MerchantVectorTabProps> = ({
         </div>
 
         {tickets.length === 0 ? (
-          <div className="p-6 rounded-lg bg-zinc-950 border border-white/[0.06] text-center text-xs text-zinc-400">
+          <div className="p-6 rounded-xl bg-[#0B0F1E]/70 border border-[#22D3EE]/15 text-center text-xs text-[#94A3B8]">
             {tr(
               'No hay casos escalados en esta tienda todavía. Vector está conteniendo las consultas en N0.',
               'No escalated tickets for this store yet. Vector is resolving inquiries at N0.',
@@ -491,15 +491,15 @@ export const MerchantVectorTab: React.FC<MerchantVectorTabProps> = ({
             {tickets.map((tkt) => (
               <div
                 key={tkt.id}
-                className="p-4 rounded-xl bg-zinc-950 border border-white/[0.08] space-y-2.5"
+                className="p-4 rounded-xl bg-[#0B0F1E]/70 border border-[#22D3EE]/15 space-y-2.5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-xs">
-                    <span className="font-mono font-bold text-amber-400">{tkt.ticketNumber}</span>
-                    <span className="px-2 py-0.5 rounded bg-zinc-900 border border-white/[0.08] text-zinc-200 font-mono text-[10px]">
+                    <span className="font-mono font-bold text-[#22D3EE]">{tkt.ticketNumber}</span>
+                    <span className="px-2 py-0.5 rounded-full bg-[#22D3EE]/12 border border-[#22D3EE]/25 text-[#22D3EE] font-mono text-[10px]">
                       {tkt.level} · {tr('Prioridad', 'Priority', '优先级')} {translateTicketPriorityLabel(tkt.priority, lang)}
                     </span>
-                    <span className="text-zinc-400 text-[11px] flex items-center gap-1">
+                    <span className="text-[#94A3B8] text-[11px] flex items-center gap-1">
                       <Clock className="w-3 h-3" /> SLA {tkt.slaMinutes} min
                     </span>
                   </div>
@@ -511,7 +511,7 @@ export const MerchantVectorTab: React.FC<MerchantVectorTabProps> = ({
                           status: e.target.value as VectorTicket['status'],
                         })
                       }
-                      className="bg-zinc-900 border border-white/[0.1] rounded-lg px-2.5 py-1 text-[11px] text-zinc-200"
+                      className="aurora-input rounded-xl px-2.5 py-1 text-[11px]"
                     >
                       <option value="open">{tr('Abierto', 'Open', '待处理')}</option>
                       <option value="in_progress">{tr('En Atención', 'In Progress', '处理中')}</option>
@@ -521,8 +521,8 @@ export const MerchantVectorTab: React.FC<MerchantVectorTabProps> = ({
                   </div>
                 </div>
 
-                <div className="text-xs text-zinc-300">{tkt.summary}</div>
-                <div className="p-2.5 rounded-lg bg-[#111114] border border-white/[0.06] text-[10px] font-mono text-zinc-400 break-words">
+                <div className="text-xs text-[#F1F5F9]">{tkt.summary}</div>
+                <div className="p-2.5 rounded-xl bg-[#0B0F1E]/90 border border-[#22D3EE]/15 text-[10px] font-mono text-[#94A3B8] break-words">
                   {tkt.handoffPacket}
                 </div>
               </div>

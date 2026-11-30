@@ -92,10 +92,10 @@ export const Header: React.FC<HeaderProps> = ({
   }, [menuOpen]);
 
   const menuItemClass = (active: boolean) =>
-    `w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border text-left text-sm font-medium flex items-center justify-between gap-3 active:scale-[0.99] transition-all ${
+    `w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border text-left text-sm font-medium flex items-center justify-between gap-3 active:scale-[0.99] transition-all duration-200 ${
       active
-        ? 'bg-amber-400/15 border-amber-400/40 text-amber-300 font-semibold'
-        : 'bg-[#111114] border-white/[0.08] text-zinc-200 hover:bg-zinc-900 hover:border-white/[0.16]'
+        ? 'aurora-nav-active font-semibold'
+        : 'bg-[#141A33]/65 border-[#22D3EE]/12 text-[#F1F5F9] hover:bg-[#141A33]/90 hover:border-[#22D3EE]/35'
     }`;
 
   const handleMenuNav = (view: AppMainView) => {
@@ -118,13 +118,13 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header
       ref={headerRef}
-      className="sticky top-0 z-50 w-full bg-[#09090b]/90 backdrop-blur-xl border-b border-white/[0.08] safe-area-top safe-area-x transition-colors"
+      className="sticky top-0 z-50 w-full bg-[#0B0F1E]/82 backdrop-blur-xl border-b border-[#22D3EE]/15 shadow-[0_12px_36px_-18px_rgba(4,7,18,0.88)] safe-area-top safe-area-x transition-colors duration-250"
     >
       <div className="relative max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-3 lg:gap-4 min-w-0">
         {/* Zone 1: Brand Wordmark */}
         <button
           onClick={() => handleMenuNav('landing')}
-          className="flex items-center text-left group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60 rounded-lg min-w-0 shrink h-9 sm:h-10"
+          className="flex items-center text-left group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22D3EE]/60 rounded-lg min-w-0 shrink h-9 sm:h-10"
           title="Smith Solutions E-Commerce"
         >
           <MaterialAssembleLogo size="sm" variant="compact" />
@@ -156,18 +156,18 @@ export const Header: React.FC<HeaderProps> = ({
                         '离线模式与本地备份'
                       )
               }
-              className={`hidden sm:inline-flex items-center justify-center gap-1.5 px-2.5 h-9 sm:h-10 rounded-lg border text-xs font-medium transition-colors shrink-0 whitespace-nowrap ${
+              className={`hidden sm:inline-flex items-center justify-center gap-1.5 px-2.5 h-9 sm:h-10 rounded-xl border text-xs font-medium transition-colors shrink-0 whitespace-nowrap ${
                 !isOnline || pendingOfflineCount > 0
-                  ? 'bg-amber-500/15 border-amber-400/40 text-amber-300 hover:bg-amber-500/25'
+                  ? 'bg-[#FBBF24]/15 border-[#FBBF24]/40 text-[#FBBF24] hover:bg-[#FBBF24]/25'
                   : isOfflinePanelOpen
-                    ? 'bg-zinc-800 border-amber-400/40 text-amber-300'
-                    : 'bg-zinc-900 hover:bg-zinc-800 border-white/[0.1] text-zinc-300 hover:text-white'
+                    ? 'bg-[#141A33] border-[#22D3EE]/45 text-[#22D3EE]'
+                    : 'bg-[#141A33]/70 hover:bg-[#141A33] border-[#22D3EE]/18 text-[#F1F5F9] hover:text-white'
               }`}
             >
               {!isOnline ? (
-                <WifiOff className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <WifiOff className="w-3.5 h-3.5 text-[#FBBF24] shrink-0" />
               ) : (
-                <Wifi className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <Wifi className="w-3.5 h-3.5 text-[#34D399] shrink-0" />
               )}
               <span className="hidden 2xl:inline">
                 {!isOnline
@@ -175,7 +175,7 @@ export const Header: React.FC<HeaderProps> = ({
                   : tr('Respaldo', 'Backup', '备份')}
               </span>
               {pendingOfflineCount > 0 && (
-                <span className="font-mono font-bold text-[11px] bg-amber-400 text-zinc-950 px-1.5 rounded tabular-nums">
+                <span className="font-mono font-bold text-[11px] bg-[#FBBF24] text-[#070B16] px-1.5 rounded tabular-nums">
                   {pendingOfflineCount}
                 </span>
               )}
@@ -186,20 +186,20 @@ export const Header: React.FC<HeaderProps> = ({
           <LanguageSwitcher compact />
 
           {authUser ? (
-            <div className="hidden lg:flex items-center gap-1.5 px-2.5 h-10 rounded-lg bg-[#111114] border border-white/[0.08] max-w-[150px] xl:max-w-[180px]">
+            <div className="hidden lg:flex items-center gap-1.5 px-2.5 h-10 rounded-xl bg-[#141A33]/70 border border-[#22D3EE]/18 max-w-[150px] xl:max-w-[180px]">
               {authUser.photoURL ? (
                 <img
                   src={authUser.photoURL}
                   alt={authUser.displayName || authUser.email || 'Google'}
-                  className="w-6 h-6 rounded-full object-cover shrink-0"
+                  className="w-6 h-6 rounded-full object-cover shrink-0 ring-1 ring-[#22D3EE]/40"
                   referrerPolicy="no-referrer"
                 />
               ) : (
-                <span className="w-6 h-6 rounded-full bg-amber-400/20 text-amber-300 font-bold text-xs flex items-center justify-center shrink-0">
+                <span className="w-6 h-6 rounded-full bg-[#22D3EE]/20 text-[#22D3EE] font-bold text-xs flex items-center justify-center shrink-0">
                   {(authUser.displayName || authUser.email || 'U').charAt(0).toUpperCase()}
                 </span>
               )}
-              <span className="text-xs text-zinc-200 truncate font-medium">
+              <span className="text-xs text-[#F1F5F9] truncate font-medium">
                 {authUser.displayName?.split(' ')[0] || authUser.email?.split('@')[0]}
               </span>
               {onSignOut && (
@@ -208,7 +208,7 @@ export const Header: React.FC<HeaderProps> = ({
                   onClick={() => {
                     onSignOut().catch(() => {});
                   }}
-                  className="p-1 rounded text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors shrink-0"
+                  className="p-1 rounded text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#141A33] transition-colors shrink-0"
                   title={tr('Cerrar sesión de Google', 'Sign out of Google', '退出 Google 登录')}
                   aria-label={tr('Cerrar sesión de Google', 'Sign out of Google', '退出 Google 登录')}
                 >
@@ -230,7 +230,7 @@ export const Header: React.FC<HeaderProps> = ({
           {onOpenScanner && (
             <button
               onClick={onOpenScanner}
-              className="hidden sm:flex lg:hidden w-10 h-10 text-amber-400 bg-zinc-900 border border-white/[0.1] rounded-lg hover:bg-zinc-800 active:scale-95 transition-all items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60 shrink-0"
+              className="hidden sm:flex lg:hidden w-10 h-10 text-[#22D3EE] bg-[#141A33]/75 border border-[#22D3EE]/25 rounded-xl hover:bg-[#141A33] active:scale-95 transition-all items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22D3EE]/60 shrink-0"
               title={t.header.scannerTitle}
               aria-label={t.header.scannerTitle}
             >
@@ -240,7 +240,7 @@ export const Header: React.FC<HeaderProps> = ({
 
           <button
             onClick={() => onNavigate(currentView === 'landing' ? 'merchant' : 'landing')}
-            className="hidden xl:inline-flex px-3.5 h-10 text-xs xl:text-sm font-semibold text-zinc-950 bg-amber-400 hover:bg-amber-300 rounded-lg shadow-[0_1px_20px_-4px_rgba(245,158,11,0.45)] transition-all duration-150 whitespace-nowrap shrink-0 items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+            className="hidden xl:inline-flex px-3.5 h-10 text-xs xl:text-sm aurora-btn-primary rounded-xl whitespace-nowrap shrink-0 items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22D3EE]"
           >
             {currentView === 'landing' ? (
               <>
@@ -259,19 +259,19 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={() => setMenuOpen((prev) => !prev)}
-            className={`h-9 sm:h-10 px-2.5 lg:px-3.5 rounded-lg border text-xs font-semibold flex items-center justify-center gap-2 transition-all active:scale-95 shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60 ${
+            className={`h-9 sm:h-10 px-2.5 lg:px-3.5 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 transition-all duration-200 active:scale-95 shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22D3EE]/60 ${
               menuOpen
-                ? 'bg-amber-400/15 border-amber-400/50 text-amber-300'
-                : 'bg-zinc-900 hover:bg-zinc-800 border-white/[0.12] text-zinc-100'
+                ? 'bg-[#22D3EE]/15 border-[#22D3EE]/50 text-[#22D3EE] neon-glow-cyan'
+                : 'bg-[#141A33]/75 hover:bg-[#141A33] border-[#22D3EE]/25 text-[#F1F5F9]'
             }`}
             aria-label={menuOpen ? t.common.close : t.header.storesAndServices}
             aria-expanded={menuOpen}
             aria-haspopup="menu"
           >
             {menuOpen ? (
-              <X className="w-4 h-4 sm:w-5 sm:h-5 text-amber-400 shrink-0" />
+              <X className="w-4 h-4 sm:w-5 sm:h-5 text-[#22D3EE] shrink-0" />
             ) : (
-              <Menu className="w-4 h-4 sm:w-5 sm:h-5 text-amber-400 shrink-0" />
+              <Menu className="w-4 h-4 sm:w-5 sm:h-5 text-[#22D3EE] shrink-0" />
             )}
             <span className="hidden lg:inline">{t.header.storesAndServices}</span>
           </button>
@@ -281,11 +281,11 @@ export const Header: React.FC<HeaderProps> = ({
         {menuOpen && (
           <div
             role="menu"
-            className="hidden lg:block absolute right-6 lg:right-8 top-[calc(100%+8px)] w-[400px] max-w-[calc(100vw-2rem)] rounded-2xl border border-white/[0.12] bg-[#09090b]/98 backdrop-blur-2xl shadow-2xl shadow-black/80 p-4 space-y-4 max-h-[82vh] overflow-y-auto z-50"
+            className="hidden lg:block absolute right-6 lg:right-8 top-[calc(100%+8px)] w-[400px] max-w-[calc(100vw-2rem)] rounded-2xl aurora-glass-deep p-4 space-y-4 max-h-[82vh] overflow-y-auto z-50"
           >
             {/* Group 1: Tiendas y Portales */}
             <div className="space-y-2">
-              <div className="text-[11px] font-semibold text-zinc-400 px-1 tracking-wide">
+              <div className="text-[11px] font-semibold text-[#94A3B8] px-1 tracking-wide">
                 {t.header.storesGroup}
               </div>
 
@@ -294,10 +294,10 @@ export const Header: React.FC<HeaderProps> = ({
                 className={menuItemClass(currentView === 'landing')}
               >
                 <span className="flex items-center gap-2.5 min-w-0">
-                  <Globe className="w-4 h-4 text-amber-400 shrink-0" />
+                  <Globe className="w-4 h-4 text-[#22D3EE] shrink-0" />
                   <span className="truncate">{t.header.home}</span>
                 </span>
-                <ChevronRight className="w-4 h-4 text-zinc-500 shrink-0" />
+                <ChevronRight className="w-4 h-4 text-[#94A3B8] shrink-0" />
               </button>
 
               <button
@@ -305,10 +305,10 @@ export const Header: React.FC<HeaderProps> = ({
                 className={menuItemClass(currentView === 'marketplace')}
               >
                 <span className="flex items-center gap-2.5 min-w-0">
-                  <ShoppingBag className="w-4 h-4 text-amber-400 shrink-0" />
+                  <ShoppingBag className="w-4 h-4 text-[#22D3EE] shrink-0" />
                   <span className="truncate">{t.header.stores}</span>
                 </span>
-                <ChevronRight className="w-4 h-4 text-zinc-500 shrink-0" />
+                <ChevronRight className="w-4 h-4 text-[#94A3B8] shrink-0" />
               </button>
 
               <button
@@ -316,10 +316,10 @@ export const Header: React.FC<HeaderProps> = ({
                 className={menuItemClass(currentView === 'merchant')}
               >
                 <span className="flex items-center gap-2.5 min-w-0">
-                  <Store className="w-4 h-4 text-amber-400 shrink-0" />
+                  <Store className="w-4 h-4 text-[#8B5CF6] shrink-0" />
                   <span className="truncate">{t.header.myStore}</span>
                 </span>
-                <ChevronRight className="w-4 h-4 text-zinc-500 shrink-0" />
+                <ChevronRight className="w-4 h-4 text-[#94A3B8] shrink-0" />
               </button>
 
               {showWarehousePos && (
@@ -328,10 +328,10 @@ export const Header: React.FC<HeaderProps> = ({
                   className={menuItemClass(currentView === 'app')}
                 >
                   <span className="flex items-center gap-2.5 min-w-0">
-                    <Package className="w-4 h-4 text-amber-400 shrink-0" />
+                    <Package className="w-4 h-4 text-[#22D3EE] shrink-0" />
                     <span className="truncate">{t.header.warehousePos}</span>
                   </span>
-                  <ChevronRight className="w-4 h-4 text-zinc-500 shrink-0" />
+                  <ChevronRight className="w-4 h-4 text-[#94A3B8] shrink-0" />
                 </button>
               )}
 
@@ -340,18 +340,18 @@ export const Header: React.FC<HeaderProps> = ({
                 className={menuItemClass(currentView === 'admin')}
               >
                 <span className="flex items-center gap-2.5 min-w-0">
-                  <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0" />
+                  <ShieldCheck className="w-4 h-4 text-[#8B5CF6] shrink-0" />
                   <span className="truncate">{t.header.admin}</span>
                 </span>
-                <ChevronRight className="w-4 h-4 text-zinc-500 shrink-0" />
+                <ChevronRight className="w-4 h-4 text-[#94A3B8] shrink-0" />
               </button>
             </div>
 
-            <div className="border-t border-white/[0.08]" />
+            <div className="border-t border-[#22D3EE]/12" />
 
             {/* Group 2: Servicios y Soluciones */}
             <div className="space-y-2">
-              <div className="text-[11px] font-semibold text-zinc-400 px-1 tracking-wide">
+              <div className="text-[11px] font-semibold text-[#94A3B8] px-1 tracking-wide">
                 {t.header.servicesGroup}
               </div>
 
@@ -361,10 +361,10 @@ export const Header: React.FC<HeaderProps> = ({
                 className={menuItemClass(false)}
               >
                 <span className="flex items-center gap-2.5 min-w-0">
-                  <Layers className="w-4 h-4 text-amber-400 shrink-0" />
+                  <Layers className="w-4 h-4 text-[#22D3EE] shrink-0" />
                   <span className="truncate">{t.header.serviceModules}</span>
                 </span>
-                <ChevronRight className="w-4 h-4 text-zinc-500 shrink-0" />
+                <ChevronRight className="w-4 h-4 text-[#94A3B8] shrink-0" />
               </button>
 
               <button
@@ -373,10 +373,10 @@ export const Header: React.FC<HeaderProps> = ({
                 className={menuItemClass(false)}
               >
                 <span className="flex items-center gap-2.5 min-w-0">
-                  <BarChart3 className="w-4 h-4 text-amber-400 shrink-0" />
+                  <BarChart3 className="w-4 h-4 text-[#8B5CF6] shrink-0" />
                   <span className="truncate">{t.header.serviceComparison}</span>
                 </span>
-                <ChevronRight className="w-4 h-4 text-zinc-500 shrink-0" />
+                <ChevronRight className="w-4 h-4 text-[#94A3B8] shrink-0" />
               </button>
 
               <button
@@ -385,10 +385,10 @@ export const Header: React.FC<HeaderProps> = ({
                 className={menuItemClass(false)}
               >
                 <span className="flex items-center gap-2.5 min-w-0">
-                  <MessageCircle className="w-4 h-4 text-amber-400 shrink-0" />
+                  <MessageCircle className="w-4 h-4 text-[#22D3EE] shrink-0" />
                   <span className="truncate">{t.header.serviceContact}</span>
                 </span>
-                <ChevronRight className="w-4 h-4 text-zinc-500 shrink-0" />
+                <ChevronRight className="w-4 h-4 text-[#94A3B8] shrink-0" />
               </button>
 
               <button
@@ -400,10 +400,10 @@ export const Header: React.FC<HeaderProps> = ({
                 className={menuItemClass(false)}
               >
                 <span className="flex items-center gap-2.5 min-w-0">
-                  <FileDown className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <FileDown className="w-4 h-4 text-[#34D399] shrink-0" />
                   <span className="truncate">{t.header.downloadGuide}</span>
                 </span>
-                <ChevronRight className="w-4 h-4 text-zinc-500 shrink-0" />
+                <ChevronRight className="w-4 h-4 text-[#94A3B8] shrink-0" />
               </button>
 
               {onOpenVideoGuides && (
@@ -416,12 +416,12 @@ export const Header: React.FC<HeaderProps> = ({
                   className={menuItemClass(false)}
                 >
                   <span className="flex items-center gap-2.5 min-w-0">
-                    <Video className="w-4 h-4 text-amber-400 shrink-0" />
+                    <Video className="w-4 h-4 text-[#8B5CF6] shrink-0" />
                     <span className="truncate">
                       {tr('Video Guías de Uso', 'Video Tutorials', '视频使用教程')}
                     </span>
                   </span>
-                  <ChevronRight className="w-4 h-4 text-zinc-500 shrink-0" />
+                  <ChevronRight className="w-4 h-4 text-[#94A3B8] shrink-0" />
                 </button>
               )}
 
@@ -435,10 +435,10 @@ export const Header: React.FC<HeaderProps> = ({
                   className={menuItemClass(false)}
                 >
                   <span className="flex items-center gap-2.5 min-w-0">
-                    <Camera className="w-4 h-4 text-amber-400 shrink-0" />
+                    <Camera className="w-4 h-4 text-[#22D3EE] shrink-0" />
                     <span className="truncate">{t.header.scannerTitle}</span>
                   </span>
-                  <ChevronRight className="w-4 h-4 text-zinc-500 shrink-0" />
+                  <ChevronRight className="w-4 h-4 text-[#94A3B8] shrink-0" />
                 </button>
               )}
 
@@ -453,9 +453,9 @@ export const Header: React.FC<HeaderProps> = ({
                 >
                   <span className="flex items-center gap-2.5 min-w-0">
                     {!isOnline ? (
-                      <WifiOff className="w-4 h-4 text-amber-400 shrink-0" />
+                      <WifiOff className="w-4 h-4 text-[#FBBF24] shrink-0" />
                     ) : (
-                      <Wifi className="w-4 h-4 text-emerald-400 shrink-0" />
+                      <Wifi className="w-4 h-4 text-[#34D399] shrink-0" />
                     )}
                     <span className="truncate">
                       {!isOnline
@@ -464,11 +464,11 @@ export const Header: React.FC<HeaderProps> = ({
                     </span>
                   </span>
                   {pendingOfflineCount > 0 ? (
-                    <span className="font-mono font-bold text-xs bg-amber-400 text-zinc-950 px-2 py-0.5 rounded tabular-nums shrink-0">
+                    <span className="font-mono font-bold text-xs bg-[#FBBF24] text-[#070B16] px-2 py-0.5 rounded tabular-nums shrink-0">
                       {pendingOfflineCount}
                     </span>
                   ) : (
-                    <ChevronRight className="w-4 h-4 text-zinc-500 shrink-0" />
+                    <ChevronRight className="w-4 h-4 text-[#94A3B8] shrink-0" />
                   )}
                 </button>
               )}
@@ -479,9 +479,9 @@ export const Header: React.FC<HeaderProps> = ({
 
       {/* Mobile & Tablet Full Navigation Drawer (< lg) */}
       {menuOpen && (
-        <div className="lg:hidden border-t border-white/[0.08] bg-[#09090b]/98 backdrop-blur-2xl px-4 py-4 space-y-2.5 max-h-[78dvh] overflow-y-auto">
+        <div className="lg:hidden border-t border-[#22D3EE]/15 bg-[#0B0F1E]/95 backdrop-blur-xl px-4 py-4 space-y-2.5 max-h-[78dvh] overflow-y-auto">
           {/* Google Account Card / Quick Sign-In inside mobile drawer */}
-          <div className="p-3 rounded-xl bg-[#111114] border border-white/[0.08]">
+          <div className="p-3 rounded-2xl aurora-card">
             {authUser ? (
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5 min-w-0">
@@ -493,15 +493,15 @@ export const Header: React.FC<HeaderProps> = ({
                       referrerPolicy="no-referrer"
                     />
                   ) : (
-                    <span className="w-9 h-9 rounded-full bg-amber-400/20 text-amber-300 font-bold text-sm flex items-center justify-center shrink-0">
+                    <span className="w-9 h-9 rounded-full bg-[#22D3EE]/20 text-[#22D3EE] font-bold text-sm flex items-center justify-center shrink-0">
                       {(authUser.displayName || authUser.email || 'U').charAt(0).toUpperCase()}
                     </span>
                   )}
                   <div className="min-w-0">
-                    <div className="text-xs font-semibold text-white truncate">
+                    <div className="text-xs font-semibold text-[#F1F5F9] truncate">
                       {authUser.displayName || tr('Cuenta Google', 'Google Account', 'Google 账号')}
                     </div>
-                    <div className="text-[11px] text-zinc-400 truncate">{authUser.email}</div>
+                    <div className="text-[11px] text-[#94A3B8] truncate">{authUser.email}</div>
                   </div>
                 </div>
                 {onSignOut && (
@@ -511,7 +511,7 @@ export const Header: React.FC<HeaderProps> = ({
                       onSignOut().catch(() => {});
                       setMenuOpen(false);
                     }}
-                    className="px-3 py-2 min-h-[40px] rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/[0.1] text-xs text-zinc-300 font-medium flex items-center gap-1.5 shrink-0"
+                    className="px-3 py-2 min-h-[40px] rounded-xl aurora-btn-secondary text-xs font-medium flex items-center gap-1.5 shrink-0"
                   >
                     <LogOut className="w-3.5 h-3.5" />
                     <span>{tr('Salir', 'Sign Out', '退出')}</span>
@@ -532,27 +532,27 @@ export const Header: React.FC<HeaderProps> = ({
             )}
           </div>
 
-          <div className="text-[11px] font-semibold text-zinc-400 px-1 pt-1">
+          <div className="text-[11px] font-semibold text-[#94A3B8] px-1 pt-1">
             {t.header.storesGroup}
           </div>
 
           <button onClick={() => handleMenuNav('landing')} className={menuItemClass(currentView === 'landing')}>
             <span className="flex items-center gap-3 min-w-0">
-              <Globe className="w-5 h-5 text-amber-400 shrink-0" />
+              <Globe className="w-5 h-5 text-[#22D3EE] shrink-0" />
               <span className="truncate">{t.header.home}</span>
             </span>
           </button>
 
           <button onClick={() => handleMenuNav('marketplace')} className={menuItemClass(currentView === 'marketplace')}>
             <span className="flex items-center gap-3 min-w-0">
-              <ShoppingBag className="w-5 h-5 text-amber-400 shrink-0" />
+              <ShoppingBag className="w-5 h-5 text-[#22D3EE] shrink-0" />
               <span className="truncate">{t.header.stores}</span>
             </span>
           </button>
 
           <button onClick={() => handleMenuNav('merchant')} className={menuItemClass(currentView === 'merchant')}>
             <span className="flex items-center gap-3 min-w-0">
-              <Store className="w-5 h-5 text-amber-400 shrink-0" />
+              <Store className="w-5 h-5 text-[#8B5CF6] shrink-0" />
               <span className="truncate">{t.header.myStore}</span>
             </span>
           </button>
@@ -560,7 +560,7 @@ export const Header: React.FC<HeaderProps> = ({
           {showWarehousePos && (
             <button onClick={() => handleMenuNav('app')} className={menuItemClass(currentView === 'app')}>
               <span className="flex items-center gap-3 min-w-0">
-                <Package className="w-5 h-5 text-amber-400 shrink-0" />
+                <Package className="w-5 h-5 text-[#22D3EE] shrink-0" />
                 <span className="truncate">{t.header.warehousePos}</span>
               </span>
             </button>
@@ -568,12 +568,12 @@ export const Header: React.FC<HeaderProps> = ({
 
           <button onClick={() => handleMenuNav('admin')} className={menuItemClass(currentView === 'admin')}>
             <span className="flex items-center gap-3 min-w-0">
-              <ShieldCheck className="w-5 h-5 text-amber-400 shrink-0" />
+              <ShieldCheck className="w-5 h-5 text-[#8B5CF6] shrink-0" />
               <span className="truncate">{t.header.admin}</span>
             </span>
           </button>
 
-          <div className="text-[11px] font-semibold text-zinc-400 px-1 pt-2">
+          <div className="text-[11px] font-semibold text-[#94A3B8] px-1 pt-2">
             {t.header.servicesGroup}
           </div>
 
@@ -583,7 +583,7 @@ export const Header: React.FC<HeaderProps> = ({
             className={menuItemClass(false)}
           >
             <span className="flex items-center gap-3 min-w-0">
-              <Layers className="w-5 h-5 text-amber-400 shrink-0" />
+              <Layers className="w-5 h-5 text-[#22D3EE] shrink-0" />
               <span className="truncate">{t.header.serviceModules}</span>
             </span>
           </button>
@@ -594,7 +594,7 @@ export const Header: React.FC<HeaderProps> = ({
             className={menuItemClass(false)}
           >
             <span className="flex items-center gap-3 min-w-0">
-              <BarChart3 className="w-5 h-5 text-amber-400 shrink-0" />
+              <BarChart3 className="w-5 h-5 text-[#8B5CF6] shrink-0" />
               <span className="truncate">{t.header.serviceComparison}</span>
             </span>
           </button>
@@ -605,7 +605,7 @@ export const Header: React.FC<HeaderProps> = ({
             className={menuItemClass(false)}
           >
             <span className="flex items-center gap-3 min-w-0">
-              <MessageCircle className="w-5 h-5 text-amber-400 shrink-0" />
+              <MessageCircle className="w-5 h-5 text-[#22D3EE] shrink-0" />
               <span className="truncate">{t.header.serviceContact}</span>
             </span>
           </button>
@@ -619,7 +619,7 @@ export const Header: React.FC<HeaderProps> = ({
             className={menuItemClass(false)}
           >
             <span className="flex items-center gap-3 min-w-0">
-              <FileDown className="w-5 h-5 text-emerald-400 shrink-0" />
+              <FileDown className="w-5 h-5 text-[#34D399] shrink-0" />
               <span className="truncate">{t.header.downloadGuide}</span>
             </span>
           </button>
@@ -634,7 +634,7 @@ export const Header: React.FC<HeaderProps> = ({
               className={menuItemClass(false)}
             >
               <span className="flex items-center gap-3 min-w-0">
-                <Video className="w-5 h-5 text-amber-400 shrink-0" />
+                <Video className="w-5 h-5 text-[#8B5CF6] shrink-0" />
                 <span className="truncate">
                   {tr('Video Guías de Uso', 'Video Tutorials', '视频使用教程')}
                 </span>
@@ -649,13 +649,13 @@ export const Header: React.FC<HeaderProps> = ({
                 setMenuOpen(false);
                 onToggleOfflinePanel();
               }}
-              className="w-full min-h-[48px] px-4 py-3 rounded-xl border bg-[#111114] border-white/[0.08] text-zinc-200 hover:bg-zinc-900 text-left text-sm font-medium flex items-center justify-between gap-3"
+              className="w-full min-h-[48px] px-4 py-3 rounded-2xl aurora-card text-[#F1F5F9] hover:border-[#22D3EE]/45 text-left text-sm font-medium flex items-center justify-between gap-3 transition-colors"
             >
               <span className="flex items-center gap-3 min-w-0">
                 {!isOnline ? (
-                  <WifiOff className="w-5 h-5 text-amber-400 shrink-0" />
+                  <WifiOff className="w-5 h-5 text-[#FBBF24] shrink-0" />
                 ) : (
-                  <Wifi className="w-5 h-5 text-emerald-400 shrink-0" />
+                  <Wifi className="w-5 h-5 text-[#34D399] shrink-0" />
                 )}
                 <span className="truncate">
                   {!isOnline
@@ -664,7 +664,7 @@ export const Header: React.FC<HeaderProps> = ({
                 </span>
               </span>
               {pendingOfflineCount > 0 && (
-                <span className="font-mono font-bold text-xs bg-amber-400 text-zinc-950 px-2 py-0.5 rounded tabular-nums shrink-0">
+                <span className="font-mono font-bold text-xs bg-[#FBBF24] text-[#070B16] px-2 py-0.5 rounded tabular-nums shrink-0">
                   {pendingOfflineCount}
                 </span>
               )}
@@ -678,7 +678,7 @@ export const Header: React.FC<HeaderProps> = ({
                 setMenuOpen(false);
                 onOpenScanner();
               }}
-              className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 active:scale-[0.99] text-zinc-950 font-bold text-sm flex items-center justify-center gap-2 transition-all"
+              className="w-full min-h-[48px] px-4 py-3 rounded-xl aurora-btn-primary text-sm flex items-center justify-center gap-2"
             >
               <Camera className="w-5 h-5" />
               <span>{t.header.scannerTitle}</span>
@@ -687,8 +687,8 @@ export const Header: React.FC<HeaderProps> = ({
 
           <PWAInstallButton variant="drawer" />
 
-          <div className="p-3 rounded-xl bg-[#111114] border border-white/[0.08] flex items-center justify-between gap-3">
-            <span className="text-xs font-medium text-zinc-300">
+          <div className="p-3 rounded-2xl aurora-card flex items-center justify-between gap-3">
+            <span className="text-xs font-medium text-[#94A3B8]">
               {t.header.languageLabel}
             </span>
             <LanguageSwitcher placement="up" align="right" />

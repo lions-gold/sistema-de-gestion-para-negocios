@@ -574,6 +574,10 @@ export interface StoreOrder {
   customerEmail?: string;
   shippingType: ShippingType;
   shippingDetails?: string;
+  shippingCarrier?: string;
+  trackingNumber?: string;
+  shippingNotes?: string;
+  dispatchedAt?: string;
   shippingFeeUSD: number;
   paymentMethod: string;
   subtotalUSD: number;
@@ -587,6 +591,100 @@ export interface StoreOrder {
   stockDeducted?: boolean;
   saleChannel?: 'Carrito Web' | 'Venta Directa Tienda';
   status: 'pending' | 'confirmed' | 'shipped' | 'completed' | 'cancelled';
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+// -----------------------------------------------------------------------------
+// Store Operations Control, Customer Requests, Pending Users & Persistent Email
+// -----------------------------------------------------------------------------
+
+export type CustomerRequestType =
+  | 'consulta_producto'
+  | 'cotizacion'
+  | 'pedido_especial'
+  | 'soporte_envio'
+  | 'reclamo'
+  | 'otro';
+
+export type CustomerRequestStatus = 'pending' | 'in_progress' | 'resolved' | 'cancelled';
+
+export interface CustomerRequest {
+  id: string;
+  storeId: string;
+  storeName: string;
+  storeOwnerUid: string;
+  customerUid: string;
+  customerName: string;
+  customerEmail?: string;
+  customerPhone?: string;
+  requestType: CustomerRequestType;
+  subject: string;
+  message: string;
+  productName?: string;
+  orderRef?: string;
+  status: CustomerRequestStatus;
+  adminResponse?: string;
+  respondedAt?: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export type PendingUserSource = 'checkout_cart' | 'admin_panel';
+export type PendingUserStatus = 'pending' | 'completed' | 'cancelled';
+
+export interface PendingCheckoutUser {
+  id: string;
+  storeId: string;
+  storeName: string;
+  storeOwnerUid: string;
+  userUid: string;
+  userName: string;
+  userEmail: string;
+  userPhone?: string;
+  source: PendingUserSource;
+  status: PendingUserStatus;
+  stageLabel: string;
+  itemsCount: number;
+  subtotalUSD: number;
+  itemsSummary?: string;
+  lastActivityAtMs: number;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export type PendingNotificationCategory =
+  | 'pending_order'
+  | 'pending_shipment'
+  | 'customer_request'
+  | 'pending_checkout'
+  | 'admin_panel_pending';
+
+export type PendingNotificationStatus = 'pending' | 'paused' | 'completed';
+
+export interface StorePendingNotification {
+  id: string;
+  storeId: string;
+  storeName: string;
+  storeOwnerUid: string;
+  targetUid?: string;
+  targetEmail: string;
+  targetName: string;
+  recipientRole: 'buyer' | 'admin';
+  category: PendingNotificationCategory;
+  referenceId: string;
+  referenceLabel: string;
+  subject: string;
+  bodySummary: string;
+  status: PendingNotificationStatus;
+  intervalMinutes: number;
+  attemptsCount: number;
+  maxAttempts: number;
+  nextAttemptAtMs: number;
+  lastAttemptAt?: string;
+  lastDeliveryChannel?: 'smtp' | 'resend' | 'server_smtp' | 'server_resend' | 'cloud_inbox_fallback';
+  lastError?: string;
+  completedAt?: string;
   createdAt?: unknown;
   updatedAt?: unknown;
 }

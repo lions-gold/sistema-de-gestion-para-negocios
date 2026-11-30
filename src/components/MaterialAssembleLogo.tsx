@@ -37,8 +37,10 @@ export const MaterialAssembleLogo: React.FC<MaterialAssembleLogoProps> = ({
 
   return (
     <div className={`inline-flex items-center gap-2 sm:gap-2.5 select-none min-w-0 max-w-full ${className}`}>
-      {/* Animated Platform Emblem GIF with crisp SVG fallback */}
-      <div className={`relative ${iconDimensions} shrink-0 group rounded-xl overflow-hidden border border-white/[0.1] bg-[#09090b]`}>
+      {/* Aurora Emblem Frame with Cyan-to-Violet Glow */}
+      <div
+        className={`relative ${iconDimensions} shrink-0 group rounded-xl overflow-hidden border border-[#22D3EE]/35 bg-[#0B0F1E] shadow-[0_0_20px_-6px_rgba(34,211,238,0.42),0_0_18px_-8px_rgba(139,92,246,0.4)]`}
+      >
         {useAnimatedGif && !gifFailed ? (
           <img
             src={gifSrc}
@@ -55,30 +57,38 @@ export const MaterialAssembleLogo: React.FC<MaterialAssembleLogoProps> = ({
             xmlns="http://www.w3.org/2000/svg"
           >
             <defs>
-              <linearGradient id="assemble-gold" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#FDE047" />
-                <stop offset="50%" stopColor="#F59E0B" />
-                <stop offset="100%" stopColor="#B45309" />
+              <linearGradient id="aurora-cyan-top" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#67E8F9" />
+                <stop offset="100%" stopColor="#22D3EE" />
               </linearGradient>
-              <linearGradient id="assemble-blue" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#60A5FA" />
-                <stop offset="50%" stopColor="#2563EB" />
-                <stop offset="100%" stopColor="#1E3A8A" />
+              <linearGradient id="aurora-violet-base" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#A78BFA" />
+                <stop offset="100%" stopColor="#8B5CF6" />
               </linearGradient>
             </defs>
 
-            <rect x="4" y="4" width="92" height="92" rx="22" fill="#111114" stroke="#27272A" strokeWidth="2.5" />
-            <path d="M 50 16 L 76 31 L 50 46 L 24 31 Z" fill="url(#assemble-gold)" stroke="#FEF08A" strokeWidth="1.2" strokeLinejoin="round" />
-            <path d="M 50 46 L 76 31 L 76 50 L 50 65 Z" fill="#D97706" />
-            <path d="M 24 31 L 50 46 L 50 65 L 24 50 Z" fill="#92400E" />
-            <path d="M 50 52 L 76 67 L 50 82 L 24 67 Z" fill="url(#assemble-blue)" stroke="#93C5FD" strokeWidth="1.2" strokeLinejoin="round" />
-            <path d="M 50 82 L 76 67 L 76 79 L 50 94 Z" fill="#1D4ED8" />
-            <path d="M 24 67 L 50 82 L 50 94 L 24 79 Z" fill="#1E3A8A" />
+            <rect
+              x="4"
+              y="4"
+              width="92"
+              height="92"
+              rx="22"
+              fill="#0B0F1E"
+              stroke="url(#aurora-cyan-top)"
+              strokeOpacity="0.45"
+              strokeWidth="2.5"
+            />
+            <path d="M 50 16 L 76 31 L 50 46 L 24 31 Z" fill="url(#aurora-cyan-top)" stroke="#A5F3FC" strokeWidth="1.2" strokeLinejoin="round" />
+            <path d="M 50 46 L 76 31 L 76 50 L 50 65 Z" fill="#0891B2" />
+            <path d="M 24 31 L 50 46 L 50 65 L 24 50 Z" fill="#0E7490" />
+            <path d="M 50 52 L 76 67 L 50 82 L 24 67 Z" fill="url(#aurora-violet-base)" stroke="#DDD6FE" strokeWidth="1.2" strokeLinejoin="round" />
+            <path d="M 50 82 L 76 67 L 76 79 L 50 94 Z" fill="#7C3AED" />
+            <path d="M 24 67 L 50 82 L 50 94 L 24 79 Z" fill="#5B21B6" />
             <path
               d="M 40 28 L 62 28 L 62 36 L 45 36 L 45 45 L 62 50 L 62 72 L 38 72 L 38 64 L 55 64 L 55 56 L 38 51 Z"
-              fill="#FFFFFF"
-              opacity="0.95"
-              stroke="#F59E0B"
+              fill="#F1F5F9"
+              opacity="0.96"
+              stroke="#22D3EE"
               strokeWidth="1"
               strokeLinejoin="round"
             />
@@ -86,15 +96,17 @@ export const MaterialAssembleLogo: React.FC<MaterialAssembleLogoProps> = ({
         )}
       </div>
 
-      {/* Brand Typography */}
+      {/* Brand Typography with Cyan-to-Violet Aurora Gradient */}
       {showText && (
         <div className="flex flex-col min-w-0">
           <div className="flex items-center gap-1.5 leading-none min-w-0">
-            <span className={`font-bold tracking-tight font-display text-zinc-50 whitespace-nowrap truncate ${textSizeClasses.title}`}>
+            <span
+              className={`font-semibold tracking-tight font-display bg-gradient-to-r from-[#F1F5F9] via-[#22D3EE] to-[#8B5CF6] bg-clip-text text-transparent whitespace-nowrap truncate ${textSizeClasses.title}`}
+            >
               Smith Solutions
             </span>
             <span
-              className={`text-amber-400 font-semibold text-[10px] sm:text-xs tracking-wider uppercase whitespace-nowrap shrink-0 ${
+              className={`text-[#22D3EE] font-mono font-semibold text-[10px] sm:text-xs tracking-wider uppercase whitespace-nowrap shrink-0 ${
                 variant === 'compact' ? 'hidden sm:inline' : ''
               }`}
             >
@@ -102,8 +114,8 @@ export const MaterialAssembleLogo: React.FC<MaterialAssembleLogoProps> = ({
             </span>
           </div>
           {variant !== 'compact' && (
-            <span className={`text-zinc-400 font-mono tracking-wider mt-0.5 truncate ${textSizeClasses.subtitle}`}>
-              Material Assemble · Venezuela
+            <span className={`text-[#94A3B8] font-mono tracking-wider mt-0.5 truncate ${textSizeClasses.subtitle}`}>
+              Aurora Digital · Venezuela
             </span>
           )}
         </div>

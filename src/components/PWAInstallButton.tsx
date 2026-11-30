@@ -199,20 +199,20 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
         <button
           type="button"
           onClick={handleTriggerClick}
-          className={`w-full min-h-[48px] px-4 py-3 rounded-xl bg-amber-400/12 hover:bg-amber-400/20 active:scale-[0.99] border border-amber-400/35 text-left flex items-center justify-between gap-3 transition-all ${className}`}
+          className={`w-full min-h-[48px] px-4 py-3 rounded-xl aurora-card border-[#22D3EE]/35 active:scale-[0.99] text-left flex items-center justify-between gap-3 transition-all ${className}`}
         >
           <span className="flex items-center gap-3 min-w-0">
-            <Download className="w-5 h-5 text-amber-400 shrink-0" />
+            <Download className="w-5 h-5 text-[#22D3EE] shrink-0" />
             <span className="min-w-0">
-              <span className="block text-sm font-semibold text-amber-300 truncate">
+              <span className="block text-sm font-semibold text-[#F1F5F9] truncate">
                 {labels.btn}
               </span>
-              <span className="block text-[11px] text-zinc-400 truncate">
+              <span className="block text-[11px] text-[#94A3B8] truncate">
                 {labels.drawerSub}
               </span>
             </span>
           </span>
-          <span className="px-2 py-0.5 rounded bg-amber-400 text-zinc-950 text-[10px] font-bold shrink-0">
+          <span className="px-2 py-0.5 rounded bg-gradient-to-r from-[#22D3EE] to-[#8B5CF6] text-[#070B16] text-[10px] font-bold shrink-0">
             PWA
           </span>
         </button>
@@ -221,9 +221,9 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
           type="button"
           onClick={handleTriggerClick}
           title={labels.title}
-          className={`inline-flex items-center gap-2 px-3 py-2 min-h-[40px] max-w-full rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-amber-400/25 hover:border-amber-400/50 text-amber-300 text-xs font-semibold text-left leading-snug transition-colors ${className}`}
+          className={`inline-flex items-center gap-2 px-3 py-2 min-h-[40px] max-w-full rounded-lg aurora-btn-secondary text-[#22D3EE] text-xs font-semibold text-left leading-snug ${className}`}
         >
-          <Download className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+          <Download className="w-3.5 h-3.5 text-[#22D3EE] shrink-0" />
           <span>{labels.btnFooter}</span>
         </button>
       ) : (
@@ -232,9 +232,9 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
           onClick={handleTriggerClick}
           title={labels.title}
           aria-label={labels.btn}
-          className={`inline-flex items-center justify-center gap-1.5 px-2 sm:px-3 h-9 sm:h-10 rounded-lg bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-white/[0.1] hover:border-amber-400/40 text-zinc-200 hover:text-amber-300 text-xs font-medium transition-all shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60 ${className}`}
+          className={`inline-flex items-center justify-center gap-1.5 px-2 sm:px-3 h-9 sm:h-10 rounded-lg aurora-btn-secondary active:scale-95 text-[#F1F5F9] hover:text-[#22D3EE] text-xs font-medium shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22D3EE]/60 ${className}`}
         >
-          <Download className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+          <Download className="w-3.5 h-3.5 text-[#22D3EE] shrink-0" />
           <span className="hidden xl:inline">{labels.btn}</span>
           <span className="hidden min-[380px]:inline xl:hidden">{labels.btnShort}</span>
         </button>
@@ -242,24 +242,24 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
 
       {showGuide && (
         <div
-          className="fixed inset-0 z-[80] bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 safe-area-bottom"
+          className="fixed inset-0 z-[80] bg-[#0B0F1E]/84 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 safe-area-bottom"
           role="dialog"
           aria-modal="true"
           aria-label={labels.modalTitle}
         >
-          <div className="bg-[#111114] border-t sm:border border-white/[0.12] rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[88dvh] overflow-y-auto">
-            <div className="flex items-start justify-between gap-3 border-b border-white/[0.08] pb-3.5">
+          <div className="aurora-glass-deep aurora-enter border-t sm:border border-cyan-400/25 rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[88dvh] overflow-y-auto">
+            <div className="flex items-start justify-between gap-3 border-b border-cyan-400/15 pb-3.5">
               <div className="space-y-1">
-                <div className="flex items-center gap-2 text-zinc-50 font-bold text-sm sm:text-base font-display">
-                  <Smartphone className="w-4 h-4 text-amber-400 shrink-0" />
+                <div className="flex items-center gap-2 text-[#F1F5F9] font-semibold text-sm sm:text-base font-display">
+                  <Smartphone className="w-4 h-4 text-[#22D3EE] shrink-0" />
                   <span>{labels.modalTitle}</span>
                 </div>
-                <p className="text-xs text-zinc-400 leading-relaxed">{labels.modalSub}</p>
+                <p className="text-xs text-[#94A3B8] leading-relaxed">{labels.modalSub}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowGuide(false)}
-                className="min-w-[40px] min-h-[40px] -mr-1.5 -mt-1 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 flex items-center justify-center shrink-0"
+                className="min-w-[40px] min-h-[40px] -mr-1.5 -mt-1 rounded-lg text-slate-400 hover:text-white hover:bg-cyan-400/10 flex items-center justify-center shrink-0"
                 aria-label={labels.close}
               >
                 <X className="w-5 h-5" />
@@ -273,7 +273,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                   const ok = await promptInstall();
                   if (ok) setShowGuide(false);
                 }}
-                className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 transition-all"
+                className="w-full min-h-[44px] px-4 py-2.5 rounded-xl aurora-btn-primary text-xs sm:text-sm flex items-center justify-center gap-2"
               >
                 <Download className="w-4 h-4" />
                 <span>{labels.nativeInstallBtn}</span>
@@ -281,21 +281,21 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
             )}
 
             {isInAppBrowser && (
-              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-400/35 text-xs text-amber-200 space-y-2.5">
+              <div className="p-3 rounded-xl bg-[#FBBF24]/10 border border-[#FBBF24]/35 text-xs text-amber-200 space-y-2.5">
                 <p className="leading-relaxed">{labels.inAppWarning}</p>
                 <button
                   type="button"
                   onClick={handleCopyUrl}
-                  className="w-full min-h-[38px] px-3 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/[0.12] text-white font-semibold flex items-center justify-center gap-2 transition-colors"
+                  className="w-full min-h-[38px] px-3 py-2 rounded-lg aurora-btn-secondary font-semibold flex items-center justify-center gap-2"
                 >
                   {copiedUrl ? (
                     <>
-                      <Check className="w-3.5 h-3.5 text-emerald-400" />
+                      <Check className="w-3.5 h-3.5 text-[#34D399]" />
                       <span>{labels.copiedUrlBtn}</span>
                     </>
                   ) : (
                     <>
-                      <Copy className="w-3.5 h-3.5 text-amber-400" />
+                      <Copy className="w-3.5 h-3.5 text-[#22D3EE]" />
                       <span>{labels.copyUrlBtn}</span>
                     </>
                   )}
@@ -304,14 +304,14 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
             )}
 
             {/* Platform selector tabs */}
-            <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#09090b] border border-white/[0.08]">
+            <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#0B0F1E]/80 border border-cyan-400/15">
               <button
                 type="button"
                 onClick={() => setSelectedTab('ios')}
-                className={`min-h-[38px] px-2 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
+                className={`min-h-[38px] px-2 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all whitespace-nowrap ${
                   selectedTab === 'ios'
-                    ? 'bg-zinc-100 text-zinc-950 shadow-sm'
-                    : 'text-zinc-400 hover:text-white'
+                    ? 'aurora-btn-primary'
+                    : 'text-[#94A3B8] hover:text-white'
                 }`}
               >
                 <Smartphone className="w-3.5 h-3.5 shrink-0" />
@@ -321,10 +321,10 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedTab('mac')}
-                className={`min-h-[38px] px-2 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
+                className={`min-h-[38px] px-2 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all whitespace-nowrap ${
                   selectedTab === 'mac'
-                    ? 'bg-zinc-100 text-zinc-950 shadow-sm'
-                    : 'text-zinc-400 hover:text-white'
+                    ? 'aurora-btn-primary'
+                    : 'text-[#94A3B8] hover:text-white'
                 }`}
               >
                 <Laptop className="w-3.5 h-3.5 shrink-0" />
@@ -334,10 +334,10 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedTab('android')}
-                className={`min-h-[38px] px-2 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
+                className={`min-h-[38px] px-2 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all whitespace-nowrap ${
                   selectedTab === 'android'
-                    ? 'bg-zinc-100 text-zinc-950 shadow-sm'
-                    : 'text-zinc-400 hover:text-white'
+                    ? 'aurora-btn-primary'
+                    : 'text-[#94A3B8] hover:text-white'
                 }`}
               >
                 <TabletSmartphone className="w-3.5 h-3.5 shrink-0" />
@@ -346,9 +346,9 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
             </div>
 
             {selectedTab === 'ios' && (
-              <div className="space-y-3 text-xs text-zinc-300 bg-[#09090b] border border-white/[0.08] rounded-xl p-4">
-                <div className="font-semibold text-amber-300 flex items-center gap-2">
-                  <Share className="w-4 h-4 text-amber-400 shrink-0" />
+              <div className="space-y-3 text-xs text-slate-300 bg-[#0B0F1E]/75 border border-cyan-400/15 rounded-xl p-4">
+                <div className="font-semibold text-[#22D3EE] flex items-center gap-2">
+                  <Share className="w-4 h-4 text-[#22D3EE] shrink-0" />
                   <span>{labels.iosNote}</span>
                 </div>
                 <ol className="space-y-2.5 list-decimal pl-4">
@@ -362,16 +362,16 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                   <button
                     type="button"
                     onClick={handleCopyUrl}
-                    className="w-full min-h-[38px] px-3 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/[0.1] text-zinc-200 font-medium flex items-center justify-center gap-2 transition-colors mt-1"
+                    className="w-full min-h-[38px] px-3 py-2 rounded-lg aurora-btn-secondary font-medium flex items-center justify-center gap-2 mt-1"
                   >
                     {copiedUrl ? (
                       <>
-                        <Check className="w-3.5 h-3.5 text-emerald-400" />
+                        <Check className="w-3.5 h-3.5 text-[#34D399]" />
                         <span>{labels.copiedUrlBtn}</span>
                       </>
                     ) : (
                       <>
-                        <Copy className="w-3.5 h-3.5 text-amber-400" />
+                        <Copy className="w-3.5 h-3.5 text-[#22D3EE]" />
                         <span>{labels.copyUrlBtn}</span>
                       </>
                     )}
@@ -381,9 +381,9 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
             )}
 
             {selectedTab === 'mac' && (
-              <div className="space-y-3 text-xs text-zinc-300">
-                <div className="bg-[#09090b] border border-white/[0.08] rounded-xl p-4 space-y-2">
-                  <div className="font-semibold text-amber-300">{labels.macSafariTitle}</div>
+              <div className="space-y-3 text-xs text-slate-300">
+                <div className="bg-[#0B0F1E]/75 border border-cyan-400/15 rounded-xl p-4 space-y-2">
+                  <div className="font-semibold text-[#22D3EE]">{labels.macSafariTitle}</div>
                   <ol className="space-y-2 list-decimal pl-4">
                     {labels.macSafariSteps.map((step, idx) => (
                       <li key={idx} className="leading-relaxed">
@@ -392,8 +392,8 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                     ))}
                   </ol>
                 </div>
-                <div className="bg-[#09090b] border border-white/[0.08] rounded-xl p-4 space-y-2">
-                  <div className="font-semibold text-zinc-100">{labels.macChromeTitle}</div>
+                <div className="bg-[#0B0F1E]/75 border border-cyan-400/15 rounded-xl p-4 space-y-2">
+                  <div className="font-semibold text-[#F1F5F9]">{labels.macChromeTitle}</div>
                   <ol className="space-y-2 list-decimal pl-4">
                     {labels.macChromeSteps.map((step, idx) => (
                       <li key={idx} className="leading-relaxed">
@@ -406,9 +406,9 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
             )}
 
             {selectedTab === 'android' && (
-              <div className="space-y-2.5 text-xs text-zinc-300 bg-[#09090b] border border-white/[0.08] rounded-xl p-4">
-                <div className="font-semibold text-amber-300 flex items-center gap-1.5">
-                  <MoreVertical className="w-4 h-4 text-amber-400 shrink-0" />
+              <div className="space-y-2.5 text-xs text-slate-300 bg-[#0B0F1E]/75 border border-cyan-400/15 rounded-xl p-4">
+                <div className="font-semibold text-[#22D3EE] flex items-center gap-1.5">
+                  <MoreVertical className="w-4 h-4 text-[#22D3EE] shrink-0" />
                   <span>{labels.androidTitle}</span>
                 </div>
                 <ol className="space-y-2.5 list-decimal pl-4">
@@ -424,7 +424,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
             <button
               type="button"
               onClick={() => setShowGuide(false)}
-              className="w-full min-h-[44px] py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-white/[0.1] text-zinc-100 font-semibold text-sm transition-colors"
+              className="w-full min-h-[44px] py-2.5 rounded-xl aurora-btn-secondary font-semibold text-sm"
             >
               {labels.close}
             </button>

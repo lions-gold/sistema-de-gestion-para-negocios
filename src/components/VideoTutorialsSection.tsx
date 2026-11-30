@@ -96,7 +96,7 @@ export const VideoTutorialsSection: React.FC<VideoTutorialsProps> = ({
       {/* Header Row */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-2 min-w-0">
-          <div className="inline-flex items-center gap-2 text-xs font-semibold text-amber-400">
+          <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#22D3EE]">
             <Video className="w-4 h-4 shrink-0" />
             <span>
               {tr(
@@ -106,14 +106,14 @@ export const VideoTutorialsSection: React.FC<VideoTutorialsProps> = ({
               )}
             </span>
           </div>
-          <h2 className="text-2xl sm:text-3xl font-bold text-zinc-50 font-display tracking-tight">
+          <h2 className="text-2xl sm:text-3xl font-semibold text-[#F1F5F9] font-display tracking-tight">
             {tr(
               'Aprende a usar la plataforma paso a paso',
               'Learn how to use the platform step by step',
               '分步视频教程：轻松上手平台功能'
             )}
           </h2>
-          <p className="text-xs sm:text-sm text-zinc-400 max-w-2xl leading-relaxed">
+          <p className="text-xs sm:text-sm text-[#94A3B8] max-w-2xl leading-relaxed">
             {tr(
               'Videotutoriales publicados por la administración para comprar productos, registrar tu tienda, configurar tallas/pagos y operar Almacén & POS.',
               'Curated video tutorials on how to buy from stores, register your store, configure apparel sizing/payments, and run Warehouse & POS.',
@@ -126,16 +126,16 @@ export const VideoTutorialsSection: React.FC<VideoTutorialsProps> = ({
           <button
             type="button"
             onClick={() => downloadTrilingualPlatformGuidePDF('all')}
-            className="px-3.5 py-2.5 rounded-lg bg-[#111114] hover:bg-zinc-900 border border-white/[0.1] hover:border-amber-400/40 text-xs font-semibold text-zinc-200 flex items-center gap-1.5 min-h-[40px] whitespace-nowrap transition-colors"
+            className="px-3.5 py-2.5 rounded-xl aurora-btn-secondary text-xs font-semibold flex items-center gap-1.5 min-h-[40px] whitespace-nowrap"
           >
-            <FileDown className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+            <FileDown className="w-3.5 h-3.5 text-[#34D399] shrink-0" />
             <span>{tr('Guía PDF (ES/EN/ZH)', 'PDF Guide (ES/EN/ZH)', '下载三语 PDF 指南')}</span>
           </button>
           {variant === 'modal' && onClose && (
             <button
               type="button"
               onClick={onClose}
-              className="w-10 h-10 rounded-lg bg-[#111114] border border-white/[0.1] hover:border-amber-400/40 text-zinc-300 hover:text-white flex items-center justify-center shrink-0"
+              className="w-10 h-10 rounded-xl aurora-btn-secondary flex items-center justify-center shrink-0"
               aria-label={tr('Cerrar tutoriales', 'Close tutorials', '关闭视频教程')}
             >
               <X className="w-4 h-4" />
@@ -160,10 +160,10 @@ export const VideoTutorialsSection: React.FC<VideoTutorialsProps> = ({
                 key={tab.id}
                 type="button"
                 onClick={() => setAudienceFilter(tab.id)}
-                className={`px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 min-h-[38px] transition-colors whitespace-nowrap ${
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 min-h-[38px] transition-all duration-200 whitespace-nowrap ${
                   active
-                    ? 'bg-amber-400 text-zinc-950'
-                    : 'bg-[#111114] border border-white/[0.08] text-zinc-300 hover:border-white/[0.2]'
+                    ? 'aurora-btn-primary'
+                    : 'aurora-card text-[#F1F5F9]'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5 shrink-0" />
@@ -176,9 +176,9 @@ export const VideoTutorialsSection: React.FC<VideoTutorialsProps> = ({
 
       {/* Video Theater + Playlist */}
       {filteredVideos.length === 0 ? (
-        <div className="bg-[#111114] border border-white/[0.08] rounded-2xl p-8 text-center space-y-3">
-          <Video className="w-10 h-10 text-amber-400/60 mx-auto" />
-          <h3 className="text-base font-bold text-white font-display">
+        <div className="aurora-card cyber-bracket-panel rounded-2xl p-8 text-center space-y-3">
+          <Video className="w-10 h-10 text-[#22D3EE]/75 mx-auto" />
+          <h3 className="text-base font-semibold text-[#F1F5F9] font-display">
             {videos.length === 0
               ? tr(
                   'Próximamente videotutoriales guiados',
@@ -209,8 +209,8 @@ export const VideoTutorialsSection: React.FC<VideoTutorialsProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 min-w-0">
           {/* Active Theater Player */}
           {activeVideo && (
-            <div className="lg:col-span-7 min-w-0 bg-[#111114] border border-white/[0.08] rounded-2xl overflow-hidden flex flex-col">
-              <div className="relative w-full aspect-video bg-[#09090b]">
+            <div className="lg:col-span-7 min-w-0 aurora-card cyber-bracket-panel rounded-2xl overflow-hidden flex flex-col">
+              <div className="relative w-full aspect-video bg-[#0B0F1E]">
                 <iframe
                   key={activeVideo.youtubeId}
                   src={buildYouTubeEmbedUrl(activeVideo.youtubeId)}
@@ -225,32 +225,32 @@ export const VideoTutorialsSection: React.FC<VideoTutorialsProps> = ({
 
               <div className="p-4 sm:p-5 space-y-2.5 flex-1 flex flex-col justify-between">
                 <div className="space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-zinc-400">
-                    <span className="text-amber-400 font-semibold">
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-[#94A3B8]">
+                    <span className="text-[#22D3EE] font-semibold">
                       {getAudienceLabel(activeVideo.audience)}
                     </span>
                     <span aria-hidden="true">·</span>
                     <span>{getLangLabel(activeVideo.language)}</span>
                   </div>
-                  <h3 className="text-base sm:text-lg font-bold text-white font-display">
+                  <h3 className="text-base sm:text-lg font-semibold text-[#F1F5F9] font-display">
                     {activeVideo.title}
                   </h3>
                   {activeVideo.description && (
-                    <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
+                    <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
                       {activeVideo.description}
                     </p>
                   )}
                 </div>
 
-                <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between gap-2 text-xs">
-                  <span className="text-zinc-500 font-mono text-[11px] truncate">
+                <div className="pt-2 border-t border-[#22D3EE]/12 flex items-center justify-between gap-2 text-xs">
+                  <span className="text-[#94A3B8] font-mono text-[11px] truncate">
                     YouTube ID: {activeVideo.youtubeId}
                   </span>
                   <a
                     href={buildYouTubeWatchUrl(activeVideo.youtubeId)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-amber-400 hover:text-amber-300 font-semibold shrink-0"
+                    className="inline-flex items-center gap-1.5 text-[#22D3EE] hover:text-[#F1F5F9] font-semibold shrink-0 transition-colors"
                   >
                     <span>{tr('Abrir en YouTube', 'Watch on YouTube', '在 YouTube 打开')}</span>
                     <ExternalLink className="w-3.5 h-3.5" />
@@ -270,13 +270,13 @@ export const VideoTutorialsSection: React.FC<VideoTutorialsProps> = ({
                   key={vid.id}
                   type="button"
                   onClick={() => setSelectedVideoId(vid.id)}
-                  className={`w-full text-left p-2.5 rounded-xl border transition-all flex items-start gap-3 ${
+                  className={`w-full text-left p-2.5 rounded-xl border transition-all duration-200 flex items-start gap-3 ${
                     isSelected
-                      ? 'bg-amber-400/[0.08] border-amber-400/50'
-                      : 'bg-[#111114] border-white/[0.08] hover:border-white/[0.2]'
+                      ? 'aurora-nav-active'
+                      : 'aurora-card'
                   }`}
                 >
-                  <div className="relative w-28 sm:w-32 aspect-video rounded-lg overflow-hidden bg-[#09090b] shrink-0 flex items-center justify-center">
+                  <div className="relative w-28 sm:w-32 aspect-video rounded-lg overflow-hidden bg-[#0B0F1E] shrink-0 flex items-center justify-center border border-[#22D3EE]/18">
                     {!failedThumbIds[vid.id] && thumbUrl ? (
                       <img
                         src={thumbUrl}
@@ -288,7 +288,7 @@ export const VideoTutorialsSection: React.FC<VideoTutorialsProps> = ({
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <Video className="w-6 h-6 text-amber-400/50" />
+                      <Video className="w-6 h-6 text-[#22D3EE]/50" />
                     )}
                     <div
                       className={`absolute inset-0 flex items-center justify-center ${
@@ -298,8 +298,8 @@ export const VideoTutorialsSection: React.FC<VideoTutorialsProps> = ({
                       <span
                         className={`w-7 h-7 rounded-full flex items-center justify-center ${
                           isSelected
-                            ? 'bg-amber-400 text-zinc-950'
-                            : 'bg-[#09090b]/85 text-white border border-white/20'
+                            ? 'bg-gradient-to-br from-[#22D3EE] to-[#8B5CF6] text-[#070B16]'
+                            : 'bg-[#0B0F1E]/85 text-[#F1F5F9] border border-[#22D3EE]/30'
                         }`}
                       >
                         <Play className="w-3.5 h-3.5 ml-0.5" />
@@ -308,22 +308,22 @@ export const VideoTutorialsSection: React.FC<VideoTutorialsProps> = ({
                   </div>
 
                   <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex items-center gap-1.5 text-[10px] font-mono text-zinc-400">
-                      <span className="text-amber-400 font-bold">#{idx + 1}</span>
+                    <div className="flex items-center gap-1.5 text-[10px] font-mono text-[#94A3B8]">
+                      <span className="text-[#22D3EE] font-bold">#{idx + 1}</span>
                       <span aria-hidden="true">·</span>
                       <span className="truncate">{getAudienceLabel(vid.audience)}</span>
                       <span aria-hidden="true">·</span>
                       <span className="shrink-0">{getLangLabel(vid.language)}</span>
                     </div>
                     <div
-                      className={`text-xs sm:text-sm font-bold line-clamp-2 ${
-                        isSelected ? 'text-amber-300' : 'text-zinc-100'
+                      className={`text-xs sm:text-sm font-semibold line-clamp-2 ${
+                        isSelected ? 'text-[#22D3EE]' : 'text-[#F1F5F9]'
                       }`}
                     >
                       {vid.title}
                     </div>
                     {vid.description && (
-                      <p className="text-[11px] text-zinc-400 line-clamp-2 leading-snug">
+                      <p className="text-[11px] text-[#94A3B8] line-clamp-2 leading-snug">
                         {vid.description}
                       </p>
                     )}
@@ -340,11 +340,11 @@ export const VideoTutorialsSection: React.FC<VideoTutorialsProps> = ({
   if (variant === 'modal') {
     return (
       <div
-        className="fixed inset-0 z-[80] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+        className="fixed inset-0 z-[80] bg-[#0B0F1E]/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
         onClick={onClose}
       >
         <div
-          className="w-full max-w-6xl bg-[#09090b] border border-white/[0.12] rounded-2xl p-5 sm:p-7 shadow-2xl my-auto max-h-[92dvh] overflow-y-auto"
+          className="w-full max-w-6xl aurora-glass-deep cyber-bracket-panel rounded-2xl p-5 sm:p-7 shadow-2xl my-auto max-h-[92dvh] overflow-y-auto"
           onClick={(e) => e.stopPropagation()}
         >
           {content}
@@ -356,7 +356,7 @@ export const VideoTutorialsSection: React.FC<VideoTutorialsProps> = ({
   return (
     <section
       id="videoguias"
-      className="py-12 sm:py-16 border-t border-white/[0.08] bg-[#09090b]"
+      className="py-12 sm:py-16 border-t border-[#22D3EE]/15 bg-[#0B0F1E]/55 backdrop-blur-sm"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">{content}</div>
     </section>

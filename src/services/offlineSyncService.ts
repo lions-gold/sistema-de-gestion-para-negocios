@@ -705,7 +705,23 @@ export function getStoreWarehouseState(storeId: string, fallbackRate = 916.65): 
 // -----------------------------------------------------------------------------
 
 export function loadCachedBcvRates(): BCVRatesState | null {
-  return safeReadJSON<BCVRatesState | null>(KEYS.bcvRates, null);
+  const cached = safeReadJSON<BCVRatesState | null>(KEYS.bcvRates, null);
+  if (!cached || typeof cached.bcv !== 'number' || cached.bcv <= 0) return cached;
+  if (cached.binanceExpressSpreadBs !== 100) {
+    const base = cached.binanceUsdtMarket ?? cached.binanceUsdt ?? cached.paralelo;
+    if (typeof base === 'number' && base > 0) {
+      const upgraded = Number((base + 100).toFixed(2));
+      return {
+        ...cached,
+        binanceUsdtMarket: Number(base.toFixed(2)),
+        binanceExpressSpreadBs: 100,
+        binanceUsdt: upgraded,
+        paralelo: upgraded,
+        binanceSource: 'Binance P2P Express USDT/Bs (+100 Bs.)',
+      };
+    }
+  }
+  return cached;
 }
 
 export function saveCachedBcvRates(rates: BCVRatesState): void {

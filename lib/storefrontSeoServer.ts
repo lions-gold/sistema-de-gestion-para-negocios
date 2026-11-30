@@ -15,23 +15,51 @@ let cachedFirebaseCfg: FirebaseServerCfg | null = null;
 
 function getFirebaseServerCfg(): FirebaseServerCfg {
   if (cachedFirebaseCfg) return cachedFirebaseCfg;
-  try {
-    const raw = fs.readFileSync(path.resolve(__dirname, 'firebase-applet-config.json'), 'utf8');
-    cachedFirebaseCfg = JSON.parse(raw) as FirebaseServerCfg;
-  } catch {
-    cachedFirebaseCfg = {};
+  const candidatePaths = [
+    path.resolve(__dirname, '..', 'firebase-applet-config.json'),
+    path.resolve(process.cwd(), 'firebase-applet-config.json'),
+    path.resolve(__dirname, 'firebase-applet-config.json'),
+  ];
+  for (const cfgPath of candidatePaths) {
+    try {
+      if (fs.existsSync(cfgPath)) {
+        const raw = fs.readFileSync(cfgPath, 'utf8');
+        cachedFirebaseCfg = JSON.parse(raw) as FirebaseServerCfg;
+        return cachedFirebaseCfg;
+      }
+    } catch {
+      // try next path
+    }
   }
+  cachedFirebaseCfg = {};
   return cachedFirebaseCfg;
 }
 
 export interface ResolvedPublicStore {
   id: string;
   slug: string;
+  ownerUid?: string;
   storeName: string;
+  registeredOwnerName?: string;
+  rif?: string;
+  logoUrl?: string;
+  businessWhatsapp?: string;
   category?: string;
   description?: string;
-  logoUrl?: string;
-  status: string;
+  socialLinks?: Record<string, string>;
+  status: 'active';
+  subscriptionPriceUSD?: number;
+  nationalShippingEnabled?: boolean;
+  nationalCouriers?: string;
+  localDeliveryEnabled?: boolean;
+  localDeliveryFeeUSD?: number;
+  localDeliveryZone?: string;
+  pickupEnabled?: boolean;
+  clothingSizesEnabled?: boolean;
+  defaultClothingSizes?: string[];
+  referralCode?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 interface StoreCacheEntry {
@@ -119,9 +147,23 @@ export function extractStoreSlugFromRequest(
     }
   }
 
-  const cleanPath = (pathname || '/').replace(/\/+$/, '') || '/';
+  let decodedPath = pathname || '/';
+  try {
+    decodedPath = decodeURIComponent(decodedPath);
+  } catch {
+    decodedPath = pathname || '/';
+  }
+  const cleanPath = decodedPath.replace(/\/+$/, '') || '/';
   if (cleanPath.startsWith('/@')) {
     const seg = cleanPath.slice(2).trim();
+    if (seg && !seg.includes('/')) {
+      const clean = normalizeSlugServer(seg);
+      if (clean && clean.length >= 2) return clean;
+    }
+  }
+
+  if (cleanPath.startsWith('/catalogo/')) {
+    const seg = cleanPath.slice('/catalogo/'.length).replace(/^@+/, '').trim();
     if (seg && !seg.includes('/')) {
       const clean = normalizeSlugServer(seg);
       if (clean && clean.length >= 2) return clean;
@@ -159,24 +201,88 @@ export function extractStoreSlugFromRequest(
   return null;
 }
 
-function decodeFirestoreFields(fields?: Record<string, Record<string, unknown>>): ResolvedPublicStore | null {
+type FirestoreFieldMap = Record<string, Record<string, unknown>>;
+
+function decodeFirestoreFields(fields?: FirestoreFieldMap): ResolvedPublicStore | null {
   if (!fields) return null;
   const str = (key: string): string => {
     const v = fields[key]?.stringValue;
     return typeof v === 'string' ? v : '';
   };
+  const bool = (key: string): boolean => Boolean(fields[key]?.booleanValue);
+  const num = (key: string): number | undefined => {
+    const intV = fields[key]?.integerValue;
+    if (intV !== undefined) {
+      const n = Number(intV);
+      return Number.isFinite(n) ? n : undefined;
+    }
+    const dblV = fields[key]?.doubleValue;
+    if (typeof dblV === 'number' && Number.isFinite(dblV)) return dblV;
+    return undefined;
+  };
+  const ts = (key: string): string | undefined => {
+    const v = fields[key]?.timestampValue;
+    return typeof v === 'string' ? v : undefined;
+  };
+
   const status = str('status');
   const slug = str('slug');
   const storeName = str('storeName');
   if (!slug || !storeName || status !== 'active') return null;
+
+  let socialLinks: Record<string, string> | undefined;
+  const socialFields = (fields.socialLinks?.mapValue as { fields?: FirestoreFieldMap } | undefined)
+    ?.fields;
+  if (socialFields) {
+    const parsedSocial: Record<string, string> = {};
+    for (const [k, rawVal] of Object.entries(socialFields)) {
+      if (typeof rawVal?.stringValue === 'string' && rawVal.stringValue.trim()) {
+        parsedSocial[k] = rawVal.stringValue.trim();
+      }
+    }
+    if (Object.keys(parsedSocial).length > 0) {
+      socialLinks = parsedSocial;
+    }
+  }
+
+  let defaultClothingSizes: string[] | undefined;
+  const sizeValues = (
+    fields.defaultClothingSizes?.arrayValue as { values?: Array<Record<string, unknown>> } | undefined
+  )?.values;
+  if (Array.isArray(sizeValues)) {
+    const list = sizeValues
+      .map((item) => (typeof item?.stringValue === 'string' ? item.stringValue : ''))
+      .filter(Boolean);
+    if (list.length > 0) {
+      defaultClothingSizes = list;
+    }
+  }
+
   return {
     id: str('id') || slug,
     slug,
+    ownerUid: str('ownerUid') || undefined,
     storeName,
+    registeredOwnerName: str('registeredOwnerName') || storeName,
+    rif: str('rif') || undefined,
+    logoUrl: str('logoUrl') || undefined,
+    businessWhatsapp: str('businessWhatsapp') || '',
     category: str('category') || undefined,
     description: str('description') || undefined,
-    logoUrl: str('logoUrl') || undefined,
-    status,
+    socialLinks,
+    status: 'active',
+    subscriptionPriceUSD: num('subscriptionPriceUSD') ?? 25,
+    nationalShippingEnabled: bool('nationalShippingEnabled'),
+    nationalCouriers: str('nationalCouriers') || undefined,
+    localDeliveryEnabled: bool('localDeliveryEnabled'),
+    localDeliveryFeeUSD: num('localDeliveryFeeUSD'),
+    localDeliveryZone: str('localDeliveryZone') || undefined,
+    pickupEnabled: bool('pickupEnabled'),
+    clothingSizesEnabled: fields.clothingSizesEnabled ? bool('clothingSizesEnabled') : undefined,
+    defaultClothingSizes,
+    referralCode: str('referralCode') || undefined,
+    createdAt: ts('createdAt'),
+    updatedAt: ts('updatedAt'),
   };
 }
 
@@ -240,11 +346,30 @@ export async function resolveActiveStoreServer(
     }
 
     const rows = (await resp.json()) as Array<{
-      document?: { name?: string; fields?: Record<string, Record<string, unknown>> };
+      document?: { name?: string; fields?: FirestoreFieldMap };
     }>;
 
     const docItem = rows.find((r) => r.document?.fields);
-    const parsed = decodeFirestoreFields(docItem?.document?.fields);
+    let parsed = decodeFirestoreFields(docItem?.document?.fields);
+
+    // Fallback: direct document lookup by store ID if URL used store ID instead of slug
+    if (!parsed && /^[a-zA-Z0-9_-]{4,128}$/.test(slugOrId.trim())) {
+      try {
+        const directUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+          projectId
+        )}/databases/${encodeURIComponent(dbId)}/documents/stores/${encodeURIComponent(
+          slugOrId.trim()
+        )}${apiKey ? `?key=${encodeURIComponent(apiKey)}` : ''}`;
+        const directResp = await fetch(directUrl, { signal: AbortSignal.timeout(2500) });
+        if (directResp.ok) {
+          const directDoc = (await directResp.json()) as { fields?: FirestoreFieldMap };
+          parsed = decodeFirestoreFields(directDoc?.fields);
+        }
+      } catch {
+        // ignore direct ID fallback failure
+      }
+    }
+
     storeResolveCache.set(clean, {
       store: parsed,
       expiresAt: Date.now() + CACHE_TTL_MS,
@@ -329,14 +454,23 @@ function escapeHtmlAttr(val: string): string {
 export function injectStorefrontSeoIntoHtml(
   html: string,
   store: ResolvedPublicStore,
-  baseOrigin: string
+  baseOrigin: string,
+  isCatalogOnly: boolean = false
 ): string {
   const cleanSlug = normalizeSlugServer(store.slug) || store.id;
-  const canonicalUrl = `${baseOrigin}/@${cleanSlug}`;
-  const title = `${store.storeName} (@${cleanSlug}) · Tienda Oficial | Smith Solutions`;
-  const desc = store.description?.trim()
-    ? `${store.description.trim()} — ${store.category || 'Tienda Verificada'}. Compra con Binance Pay QR, Bybit QR y Pago Móvil.`
-    : `Visita ${store.storeName} (@${cleanSlug}) en Smith Solutions E-Commerce. Catálogo oficial con Binance Pay QR, Bybit QR, Pago Móvil y entrega rápida.`;
+  const canonicalUrl = isCatalogOnly
+    ? `${baseOrigin}/catalogo/@${cleanSlug}`
+    : `${baseOrigin}/@${cleanSlug}`;
+  const title = isCatalogOnly
+    ? `${store.storeName} · Catálogo Online de Compra`
+    : `${store.storeName} (@${cleanSlug}) · Tienda Oficial | Smith Solutions`;
+  const desc = isCatalogOnly
+    ? store.description?.trim()
+      ? `${store.description.trim()} — Explora el catálogo online de ${store.storeName} y compra directo con Binance Pay QR, Bybit QR, Pago Móvil o delivery.`
+      : `Explora el catálogo online de ${store.storeName} (${store.category || 'Tienda Verificada'}). Agrega productos al carrito y compra directo con Binance Pay QR, Bybit QR o Pago Móvil.`
+    : store.description?.trim()
+      ? `${store.description.trim()} — ${store.category || 'Tienda Verificada'}. Compra con Binance Pay QR, Bybit QR y Pago Móvil.`
+      : `Visita ${store.storeName} (@${cleanSlug}) en Smith Solutions E-Commerce. Catálogo oficial con Binance Pay QR, Bybit QR, Pago Móvil y entrega rápida.`;
   const image =
     store.logoUrl && /^https?:\/\//i.test(store.logoUrl)
       ? store.logoUrl

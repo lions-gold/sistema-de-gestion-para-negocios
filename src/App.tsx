@@ -31,6 +31,7 @@ import { getStoredEmailConfig, recordSimulatedEmailDispatch } from './utils/aler
 import { dispatchStoreEmail, getLocalStoreEmailConfig } from './services/emailDeliveryService';
 import { CookieBanner } from './components/CookieBanner';
 import { NotFoundPage } from './components/NotFoundPage';
+import { AuroraNetworkBackdrop } from './components/AuroraNetworkBackdrop';
 import type { VectorOpenSignal } from './components/VectorAssistantWidget';
 
 const WarehouseApp = lazy(() =>
@@ -153,6 +154,11 @@ export default function App() {
   const [selectedStoreSlug, setSelectedStoreSlug] = useState<string | undefined>(
     initialRoute.storeSlug
   );
+  const [isCatalogOnlyMode, setIsCatalogOnlyMode] = useState<boolean>(
+    Boolean(initialRoute.catalogOnly)
+  );
+  const isCatalogOnlyModeRef = useRef(isCatalogOnlyMode);
+  isCatalogOnlyModeRef.current = isCatalogOnlyMode;
   const [activeDirectoryStore, setActiveDirectoryStore] = useState<StoreTenant | null>(null);
   const [activeDirectoryProducts, setActiveDirectoryProducts] = useState<StoreProduct[]>(
     EMPTY_DIRECTORY_PRODUCTS
@@ -168,7 +174,11 @@ export default function App() {
   const [bcvData, setBcvData] = useState<BCVRatesState>(
     initialCachedBcv || {
       bcv: INITIAL_EXCHANGE_RATE,
-      paralelo: 1072.46,
+      paralelo: 1189.0,
+      binanceUsdt: 1189.0,
+      binanceUsdtMarket: 1089.0,
+      binanceExpressSpreadBs: 100,
+      binanceSource: 'Binance P2P Express USDT/Bs (+100 Bs.)',
       lastUpdated: 'Conectando...',
       source: 'BCV Oficial',
       isLive: true,
@@ -245,7 +255,7 @@ export default function App() {
   );
 
   const handleActiveDirectoryStoreChange = useCallback(
-    (store: StoreTenant | null, storeProds: StoreProduct[]) => {
+    (store: StoreTenant | null, storeProds: StoreProduct[], forceResetUrl?: boolean) => {
       setActiveDirectoryStore((prev) => (prev === store ? prev : store));
       setActiveDirectoryProducts((prev) =>
         prev === storeProds || (prev.length === 0 && storeProds.length === 0)
@@ -254,32 +264,47 @@ export default function App() {
       );
       if (typeof window !== 'undefined') {
         const basePrefix = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '');
-        if (store && store.slug) {
-          setSelectedStoreSlug(store.slug);
-          const nextPath = `/@${store.slug}`;
+        if (store) {
+          const slugOrId = store.slug || store.id;
+          if (!slugOrId) return;
+          setSelectedStoreSlug(slugOrId);
+          const keepCatalogPrefix =
+            isCatalogOnlyModeRef.current || window.location.pathname.includes('/catalogo/');
+          const nextPath = keepCatalogPrefix ? `/catalogo/@${slugOrId}` : `/@${slugOrId}`;
           const prefixed =
             basePrefix && basePrefix !== '.' ? `${basePrefix}${nextPath}` : nextPath;
+          const params = new URLSearchParams(window.location.search);
+          const hasStoreQuery = params.has('tienda') || params.has('store');
+          if (hasStoreQuery) {
+            params.delete('tienda');
+            params.delete('store');
+          }
+          const restSearch = params.toString();
+          const targetUrl = `${prefixed}${restSearch ? `?${restSearch}` : ''}`;
           if (
-            window.location.pathname !== prefixed &&
-            (window.location.pathname.endsWith('/tiendas') ||
-              window.location.pathname.includes('/tienda/') ||
-              window.location.pathname.includes('/@'))
+            hasStoreQuery ||
+            (window.location.pathname !== prefixed &&
+              (window.location.pathname.endsWith('/tiendas') ||
+                window.location.pathname.includes('/tienda/') ||
+                window.location.pathname.includes('/catalogo/') ||
+                window.location.pathname.includes('/s/') ||
+                window.location.pathname.includes('/@') ||
+                window.location.pathname.includes('/%40')))
+          ) {
+            window.history.pushState({}, '', targetUrl);
+          }
+        } else if (forceResetUrl) {
+          setSelectedStoreSlug(undefined);
+          setIsCatalogOnlyMode(false);
+          const dirPath = '/tiendas';
+          const prefixed =
+            basePrefix && basePrefix !== '.' ? `${basePrefix}${dirPath}` : dirPath;
+          if (
+            window.location.pathname !== prefixed ||
+            window.location.search.includes('tienda=') ||
+            window.location.search.includes('store=')
           ) {
             window.history.pushState({}, '', prefixed);
-          }
-        } else if (!store) {
-          setSelectedStoreSlug(undefined);
-          if (
-            window.location.pathname.includes('/tienda/') ||
-            window.location.pathname.includes('/@') ||
-            window.location.pathname.includes('/s/')
-          ) {
-            const dirPath = '/tiendas';
-            const prefixed =
-              basePrefix && basePrefix !== '.' ? `${basePrefix}${dirPath}` : dirPath;
-            if (window.location.pathname !== prefixed) {
-              window.history.pushState({}, '', prefixed);
-            }
           }
         }
       }
@@ -651,7 +676,7 @@ export default function App() {
       if (preservedType === 'bcv') {
         setExchangeRate(data.bcv);
       } else if (preservedType === 'paralelo') {
-        setExchangeRate(data.paralelo);
+        setExchangeRate(data.binanceUsdt ?? data.paralelo);
       }
     } catch (err) {
       console.error('Error fetching live BCV rate:', err);
@@ -744,6 +769,7 @@ export default function App() {
       );
       setAttemptedPath(window.location.pathname);
       setSelectedStoreSlug(resolved.storeSlug);
+      setIsCatalogOnlyMode(Boolean(resolved.catalogOnly));
       if (resolved.is404) {
         setCurrentView('not_found');
       } else {
@@ -786,7 +812,12 @@ export default function App() {
                 : appInitialTab;
 
     if (currentView === 'marketplace' && activeDirectoryStore) {
-      applyStorefrontMetaTags(activeDirectoryStore, activeDirectoryProducts, lang);
+      applyStorefrontMetaTags(
+        activeDirectoryStore,
+        activeDirectoryProducts,
+        lang,
+        isCatalogOnlyMode
+      );
     } else {
       applyStorefrontMetaTags(null, [], lang);
       applyRouteMetaTags(routeKey, lang);
@@ -796,7 +827,9 @@ export default function App() {
       currentView === 'not_found'
         ? attemptedPath
         : currentView === 'marketplace' && (activeDirectoryStore?.slug || selectedStoreSlug)
-          ? `/@${activeDirectoryStore?.slug || selectedStoreSlug}`
+          ? isCatalogOnlyMode
+            ? `/catalogo/@${activeDirectoryStore?.slug || selectedStoreSlug}`
+            : `/@${activeDirectoryStore?.slug || selectedStoreSlug}`
           : ROUTE_SEO_MAP[routeKey].path;
     trackAnalyticsPageView(routeKey, trackPath);
   }, [
@@ -804,6 +837,7 @@ export default function App() {
     appInitialTab,
     attemptedPath,
     selectedStoreSlug,
+    isCatalogOnlyMode,
     activeDirectoryStore,
     activeDirectoryProducts,
     lang,
@@ -824,28 +858,42 @@ export default function App() {
     if (view === 'not_found') {
       nextPath = customPath || '/404';
       setAttemptedPath(nextPath);
+      setIsCatalogOnlyMode(false);
     } else if (view === 'landing') {
       nextPath = '/';
       setSelectedStoreSlug(undefined);
+      setIsCatalogOnlyMode(false);
     } else if (view === 'marketplace') {
       handleChangeUserRole('buyer');
       nextPath = customPath || '/tiendas';
-      if (customPath && customPath.startsWith('/@')) {
+      if (customPath && customPath.startsWith('/catalogo/@')) {
+        setSelectedStoreSlug(customPath.slice('/catalogo/@'.length));
+        setIsCatalogOnlyMode(true);
+      } else if (customPath && customPath.startsWith('/catalogo/')) {
+        setSelectedStoreSlug(customPath.slice('/catalogo/'.length).replace(/^@+/, ''));
+        setIsCatalogOnlyMode(true);
+      } else if (customPath && customPath.startsWith('/@')) {
         setSelectedStoreSlug(customPath.slice(2));
+        setIsCatalogOnlyMode(false);
       } else if (customPath && customPath.startsWith('/tienda/')) {
         setSelectedStoreSlug(customPath.replace('/tienda/', ''));
+        setIsCatalogOnlyMode(false);
       } else {
         setSelectedStoreSlug(undefined);
+        setIsCatalogOnlyMode(false);
       }
     } else if (view === 'merchant') {
       handleChangeUserRole('seller');
       nextPath = '/mi-tienda';
       setSelectedStoreSlug(undefined);
+      setIsCatalogOnlyMode(false);
     } else if (view === 'admin') {
       nextPath = '/admin';
       setSelectedStoreSlug(undefined);
+      setIsCatalogOnlyMode(false);
     } else {
       nextPath = ROUTE_SEO_MAP[nextTab].path;
+      setIsCatalogOnlyMode(false);
     }
 
     if (typeof window !== 'undefined') {
@@ -1495,27 +1543,35 @@ export default function App() {
     await signOutAccount();
   };
 
+  const hidePlatformChrome = currentView === 'marketplace' && isCatalogOnlyMode;
+
   return (
-    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-[#09090b] text-zinc-100 flex flex-col font-sans selection:bg-amber-400/25 selection:text-amber-300">
-      {/* Top Header */}
-      <Header
-        currentView={currentView}
-        onNavigate={(view) => navigateTo(view)}
-        exchangeRate={exchangeRate}
-        onOpenGitHub={() => setIsGitHubModalOpen(true)}
-        onOpenScanner={() => setIsScannerOpen(true)}
-        showWarehousePos={canAccessWarehousePos}
-        authUser={authUser}
-        onSignOut={handleSignOutWithCacheClear}
-        isOfflinePanelOpen={isOfflinePanelOpen}
-        onToggleOfflinePanel={() => setIsOfflinePanelOpen((prev) => !prev)}
-        onOpenVideoGuides={() => openVideoGuidesModal('all')}
-      />
+    <div className="relative min-h-screen w-full max-w-full overflow-x-clip bg-[#0B0F1E] text-[#F1F5F9] flex flex-col selection:bg-[#22D3EE]/25 selection:text-[#22D3EE]">
+      {!hidePlatformChrome && (
+        <AuroraNetworkBackdrop dimmed={currentView !== 'landing'} />
+      )}
+      <div className="relative z-10 flex flex-col flex-1 min-w-0 w-full">
+      {/* Top Header (hidden in standalone Catalog-Only buying web mode) */}
+      {!hidePlatformChrome && (
+        <Header
+          currentView={currentView}
+          onNavigate={(view) => navigateTo(view)}
+          exchangeRate={exchangeRate}
+          onOpenGitHub={() => setIsGitHubModalOpen(true)}
+          onOpenScanner={() => setIsScannerOpen(true)}
+          showWarehousePos={canAccessWarehousePos}
+          authUser={authUser}
+          onSignOut={handleSignOutWithCacheClear}
+          isOfflinePanelOpen={isOfflinePanelOpen}
+          onToggleOfflinePanel={() => setIsOfflinePanelOpen((prev) => !prev)}
+          onOpenVideoGuides={() => openVideoGuidesModal('all')}
+        />
+      )}
 
       {redirectAuthError && (
         <div
           role="alert"
-          className="bg-red-950/60 border-b border-red-500/40 px-4 py-2.5 text-xs text-red-100"
+          className="bg-[#FB7185]/12 border-b border-[#FB7185]/35 backdrop-blur-md px-4 py-2.5 text-xs text-[#F1F5F9]"
         >
           <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
             <div>
@@ -1563,44 +1619,55 @@ export default function App() {
             onUpdateStock={(prodId, delta) => {
               handleUpdateProductStock(prodId, delta);
             }}
+            onOpenStoreSlug={(slug, catalogOnly) => {
+              const targetPath = catalogOnly ? `/catalogo/@${slug}` : `/@${slug}`;
+              navigateTo('marketplace', undefined, targetPath);
+            }}
           />
         </Suspense>
       )}
 
-      {/* Real-time BCV Exchange Rate bar and converter */}
-      <LiveRateBar
-        rate={exchangeRate}
-        onUpdateRate={(newRate) => setExchangeRate(newRate)}
-        bcvRate={bcvData.bcv}
-        paraleloRate={bcvData.paralelo}
-        lastUpdated={bcvData.lastUpdated}
-        source={bcvData.source}
-        isLive={bcvData.isLive}
-        isLoading={isRateLoading}
-        onRefresh={() => refreshBCVRate(true)}
-        activeRateType={bcvData.activeRateType}
-        onSelectRateType={(type) => {
-          setBcvData((prev) => ({ ...prev, activeRateType: type }));
-          if (type === 'bcv') setExchangeRate(bcvData.bcv);
-          if (type === 'paralelo') setExchangeRate(bcvData.paralelo);
-        }}
-      />
+      {/* Real-time BCV Exchange Rate bar and converter (hidden in standalone Catalog-Only mode) */}
+      {!hidePlatformChrome && (
+        <LiveRateBar
+          rate={exchangeRate}
+          onUpdateRate={(newRate) => setExchangeRate(newRate)}
+          bcvRate={bcvData.bcv}
+          paraleloRate={bcvData.paralelo}
+          binanceUsdtRate={bcvData.binanceUsdt ?? bcvData.paralelo}
+          binanceUsdtMarketRate={bcvData.binanceUsdtMarket}
+          binanceSource={bcvData.binanceSource}
+          lastUpdated={bcvData.lastUpdated}
+          source={bcvData.source}
+          isLive={bcvData.isLive}
+          isLoading={isRateLoading}
+          onRefresh={() => refreshBCVRate(true)}
+          activeRateType={bcvData.activeRateType}
+          onSelectRateType={(type) => {
+            setBcvData((prev) => ({ ...prev, activeRateType: type }));
+            if (type === 'bcv') setExchangeRate(bcvData.bcv);
+            if (type === 'paralelo') setExchangeRate(bcvData.binanceUsdt ?? bcvData.paralelo);
+          }}
+        />
+      )}
 
       {/* Offline Mode & Local Sync Status Banner */}
-      <OfflineSyncBanner
-        user={authUser}
-        onRequestLogin={signInWithGoogleAccount}
-        isPanelOpen={isOfflinePanelOpen}
-        onTogglePanel={() => setIsOfflinePanelOpen((prev) => !prev)}
-      />
+      {!hidePlatformChrome && (
+        <OfflineSyncBanner
+          user={authUser}
+          onRequestLogin={signInWithGoogleAccount}
+          isPanelOpen={isOfflinePanelOpen}
+          onTogglePanel={() => setIsOfflinePanelOpen((prev) => !prev)}
+        />
+      )}
 
       {/* Main Content Area */}
       <main className="flex-1 min-w-0 w-full">
         <Suspense
           fallback={
-            <div className="max-w-7xl mx-auto px-4 py-20 flex flex-col items-center justify-center gap-3 text-zinc-400">
-              <div className="w-8 h-8 rounded-full border-2 border-amber-400/30 border-t-amber-400 animate-spin" />
-              <span className="text-xs font-medium tracking-wide">
+            <div className="max-w-7xl mx-auto px-4 py-20 flex flex-col items-center justify-center gap-3 text-slate-300">
+              <div className="w-9 h-9 rounded-full border-2 border-cyan-400/25 border-t-cyan-400 shadow-[0_0_20px_rgba(34,211,238,0.4)] animate-spin" />
+              <span className="text-xs font-mono tracking-wide text-cyan-300/90">
                 {tr('Cargando módulo...', 'Loading module...', '正在加载模块...')}
               </span>
             </div>
@@ -1616,6 +1683,7 @@ export default function App() {
           <MarketplaceDirectory
             exchangeRate={exchangeRate}
             initialStoreSlug={selectedStoreSlug}
+            catalogOnly={isCatalogOnlyMode}
             onNavigateMerchant={() => navigateTo('merchant')}
             onOpenVideoGuides={(aud) => openVideoGuidesModal(aud || 'buyers')}
             onActiveStoreChange={handleActiveDirectoryStoreChange}
@@ -1634,6 +1702,7 @@ export default function App() {
               }
             }}
             onOpenStorefront={(slug) => navigateTo('marketplace', undefined, `/@${slug}`)}
+            onOpenCatalogWeb={(slug) => navigateTo('marketplace', undefined, `/catalogo/@${slug}`)}
             onOpenWarehouseApp={(storeId) => {
               if (storeId) setSelectedWarehouseStoreId(storeId);
               navigateTo('app', 'inventory');
@@ -1679,6 +1748,8 @@ export default function App() {
               userRole={userRole}
               showWarehousePos={canAccessWarehousePos}
               exchangeRate={exchangeRate}
+              bcvRate={bcvData.bcv}
+              paraleloRate={bcvData.paralelo}
             />
 
             <FeatureBento
@@ -1699,31 +1770,31 @@ export default function App() {
           </div>
         ) : !canAccessWarehousePos ? (
           <section className="max-w-xl mx-auto px-4 py-16">
-            <div className="obsidian-surface border-amber-400/30 rounded-2xl p-8 text-center space-y-5 shadow-2xl shadow-black/70">
-              <div className="w-16 h-16 rounded-2xl bg-zinc-900 border border-amber-400/25 flex items-center justify-center mx-auto">
-                <Lock className="w-8 h-8 text-amber-400" />
+            <div className="aurora-card aurora-enter rounded-2xl p-8 text-center space-y-5">
+              <div className="w-16 h-16 rounded-2xl bg-[#0B0F1E]/80 border border-[#22D3EE]/30 flex items-center justify-center mx-auto neon-glow-cyan">
+                <Lock className="w-8 h-8 text-[#22D3EE]" />
               </div>
               <div className="space-y-2">
-                <h1 className="text-xl sm:text-2xl font-bold text-zinc-50 font-display">
+                <h1 className="text-xl sm:text-2xl font-semibold text-[#F1F5F9] font-display">
                   {t.warehouse.lockedTitle}
                 </h1>
-                <p className="text-xs sm:text-sm text-zinc-400 break-words">
+                <p className="text-xs sm:text-sm text-[#94A3B8] break-words">
                   {t.warehouse.lockedDesc} (
-                  <span className="font-mono text-amber-400 break-all">{SUPER_ADMIN_EMAIL}</span>)
+                  <span className="font-mono text-[#22D3EE] break-all">{SUPER_ADMIN_EMAIL}</span>)
                 </p>
               </div>
               <div className="flex flex-wrap justify-center gap-3">
                 <button
                   onClick={() => navigateTo('merchant')}
-                  className="px-4 py-2.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-zinc-950 font-semibold text-xs transition-colors"
+                  className="px-4 py-2.5 rounded-xl aurora-btn-primary text-xs"
                 >
                   {t.warehouse.goMerchant}
                 </button>
                 <button
                   onClick={() => navigateTo('admin')}
-                  className="px-4 py-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/[0.1] text-zinc-100 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                  className="px-4 py-2.5 rounded-xl aurora-btn-secondary text-xs font-semibold flex items-center gap-1.5"
                 >
-                  <ShieldCheck className="w-4 h-4 text-amber-400" />
+                  <ShieldCheck className="w-4 h-4 text-[#22D3EE]" />
                   <span>{t.warehouse.goAdmin}</span>
                 </button>
               </div>
@@ -1768,14 +1839,16 @@ export default function App() {
         </Suspense>
       </main>
 
-      {/* Footer */}
-      <Footer
-        onOpenApp={(tab) => handleOpenAppToModule(tab || 'inventory')}
-        onNavigateView={(view) => navigateTo(view)}
-        onTrigger404={() => navigateTo('not_found', undefined, '/404')}
-        showWarehousePos={canAccessWarehousePos}
-        onOpenVideoGuides={() => openVideoGuidesModal('all')}
-      />
+      {/* Footer (hidden in standalone Catalog-Only buying web mode) */}
+      {!hidePlatformChrome && (
+        <Footer
+          onOpenApp={(tab) => handleOpenAppToModule(tab || 'inventory')}
+          onNavigateView={(view) => navigateTo(view)}
+          onTrigger404={() => navigateTo('not_found', undefined, '/404')}
+          showWarehousePos={canAccessWarehousePos}
+          onOpenVideoGuides={() => openVideoGuidesModal('all')}
+        />
+      )}
 
       {/* Platform YouTube Tutorial Videos Modal */}
       <VideoTutorialsSection
@@ -1785,59 +1858,66 @@ export default function App() {
         initialAudience={videoGuideAudience}
       />
 
-      {/* Mobile Fixed Bottom Navigation Bar */}
-      <MobileBottomNav
-        currentView={currentView}
-        activeTab={appInitialTab}
-        onSelectTab={(tab) => navigateTo('app', tab)}
-        onNavigateView={(view) => navigateTo(view)}
-        onOpenScanner={() => setIsScannerOpen(true)}
-        showWarehousePos={canAccessWarehousePos}
-        cartCount={sales.length}
-        lowStockCount={products.filter((p) => p.stock <= p.minStock).length}
-      />
-
-      {/* Direct WhatsApp Floating Support Button */}
-      <a
-        href={`https://wa.me/584220273766?text=${encodeURIComponent(
-          tr(
-            'Hola Smith Solutions, deseo información sobre Smith Solutions E-Commerce',
-            'Hello Smith Solutions, I would like information about Smith Solutions E-Commerce',
-            '您好 Smith Solutions，我想了解关于 Smith Solutions E-Commerce 平台的信息'
-          )
-        )}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-5 right-3 md:right-5 z-40 bg-emerald-600 hover:bg-emerald-500 border border-emerald-400/30 text-white min-w-[48px] min-h-[48px] p-3 md:p-3.5 rounded-full shadow-2xl shadow-black/80 hover:scale-105 active:scale-95 transition-transform flex items-center justify-center group"
-        title={t.common.waFloatingTitle}
-      >
-        <MessageCircle className="w-5 h-5 md:w-6 md:h-6" />
-        <span className="max-w-0 overflow-hidden whitespace-nowrap group-hover:max-w-xs group-hover:ml-2 transition-all duration-300 text-xs font-semibold hidden sm:inline">
-          {t.common.waFloatingLabel}
-        </span>
-      </a>
-
-      {/* Vector Commercial Assistant (ES / EN / 中文, Multi-Brand Isolated) */}
-      <Suspense fallback={null}>
-        <VectorAssistantWidget
-          user={authUser}
-          activeStore={activeVectorContext.store}
-          activeProducts={activeVectorContext.products}
-          activeCart={activeVectorContext.cart}
-          exchangeRate={exchangeRate}
+      {/* Mobile Fixed Bottom Navigation Bar (hidden in standalone Catalog-Only buying web mode) */}
+      {!hidePlatformChrome && (
+        <MobileBottomNav
           currentView={currentView}
-          userRole={userRole}
-          onChangeUserRole={handleChangeUserRole}
+          activeTab={appInitialTab}
+          onSelectTab={(tab) => navigateTo('app', tab)}
           onNavigateView={(view) => navigateTo(view)}
-          ownedStores={ownerStores}
-          openSignal={vectorOpenSignal}
-          onAddProductToCart={activeVectorContext.addToCart}
-          onOpenCartDrawer={activeVectorContext.openCart}
+          onOpenScanner={() => setIsScannerOpen(true)}
+          showWarehousePos={canAccessWarehousePos}
+          cartCount={sales.length}
+          lowStockCount={products.filter((p) => p.stock <= p.minStock).length}
         />
-      </Suspense>
+      )}
+
+      {/* Direct WhatsApp Floating Support Button (hidden in standalone Catalog-Only mode) */}
+      {!hidePlatformChrome && (
+        <a
+          href={`https://wa.me/584220273766?text=${encodeURIComponent(
+            tr(
+              'Hola Smith Solutions, deseo información sobre Smith Solutions E-Commerce',
+              'Hello Smith Solutions, I would like information about Smith Solutions E-Commerce',
+              '您好 Smith Solutions，我想了解关于 Smith Solutions E-Commerce 平台的信息'
+            )
+          )}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-5 right-3 md:right-5 z-40 bg-emerald-500/90 hover:bg-emerald-400 backdrop-blur-xl border border-emerald-300/40 text-slate-950 min-w-[48px] min-h-[48px] p-3 md:p-3.5 rounded-full neon-glow-emerald hover:scale-105 active:scale-95 transition-transform flex items-center justify-center group"
+          title={t.common.waFloatingTitle}
+        >
+          <MessageCircle className="w-5 h-5 md:w-6 md:h-6" />
+          <span className="max-w-0 overflow-hidden whitespace-nowrap group-hover:max-w-xs group-hover:ml-2 transition-all duration-300 text-xs font-bold hidden sm:inline">
+            {t.common.waFloatingLabel}
+          </span>
+        </a>
+      )}
+
+      {/* Vector Commercial Assistant (hidden in standalone Catalog-Only mode so buyers focus on purchasing) */}
+      {!hidePlatformChrome && (
+        <Suspense fallback={null}>
+          <VectorAssistantWidget
+            user={authUser}
+            activeStore={activeVectorContext.store}
+            activeProducts={activeVectorContext.products}
+            activeCart={activeVectorContext.cart}
+            exchangeRate={exchangeRate}
+            currentView={currentView}
+            userRole={userRole}
+            onChangeUserRole={handleChangeUserRole}
+            onNavigateView={(view) => navigateTo(view)}
+            ownedStores={ownerStores}
+            openSignal={vectorOpenSignal}
+            onAddProductToCart={activeVectorContext.addToCart}
+            onOpenCartDrawer={activeVectorContext.openCart}
+          />
+        </Suspense>
+      )}
 
       {/* Material Cookie Consent Banner (Kookies) */}
       <CookieBanner />
+      </div>
     </div>
   );
 }

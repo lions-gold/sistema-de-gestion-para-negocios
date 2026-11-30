@@ -52,26 +52,26 @@ npm run deploy:gh
 # ${tr('Importa el repo en vercel.com/new (detecta vercel.json y /api/* automáticamente)', 'Import repo at vercel.com/new (auto-detects vercel.json and /api/*)', '在 vercel.com/new 导入仓库（自动识别 vercel.json 与 /api/*）')}`;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-[#111114] border border-amber-500/30 rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-5 text-xs text-zinc-300">
+    <div className="fixed inset-0 z-50 bg-[#0B0F1E]/84 backdrop-blur-md flex items-center justify-center p-4">
+      <div className="aurora-glass-deep aurora-enter rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-5 text-xs text-slate-300">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+        <div className="flex items-center justify-between border-b border-cyan-400/15 pb-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-zinc-900 flex items-center justify-center text-white">
+            <div className="w-8 h-8 rounded-lg bg-[#22D3EE]/12 border border-[#22D3EE]/30 flex items-center justify-center text-[#22D3EE]">
               <Github className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-bold text-white text-base font-display">
+              <h3 className="font-semibold text-[#F1F5F9] text-base font-display">
                 {tr('Conectar GitHub Pages & Vercel App', 'Connect GitHub Pages & Vercel App', '连接 GitHub Pages 与 Vercel')}
               </h3>
-              <span className="text-zinc-400 text-xs">
+              <span className="text-slate-400 text-xs">
                 {tr('Cuenta:', 'Account:', '账号：')} {userEmail}
               </span>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="text-zinc-400 hover:text-white p-1 rounded-lg hover:bg-zinc-800/80 transition-colors"
+            className="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-cyan-400/10 transition-colors"
             aria-label={tr('Cerrar', 'Close', '关闭')}
           >
             <X className="w-5 h-5" />
@@ -79,41 +79,41 @@ npm run deploy:gh
         </div>
 
         {/* Local Git Status */}
-        <div className="bg-[#09090b] p-3.5 rounded-xl border border-white/[0.08] space-y-2">
+        <div className="bg-[#0B0F1E]/80 p-3.5 rounded-xl border border-cyan-400/15 space-y-2">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-white flex items-center gap-1.5">
-              <GitBranch className="w-4 h-4 text-amber-400" />
+            <span className="font-semibold text-[#F1F5F9] flex items-center gap-1.5">
+              <GitBranch className="w-4 h-4 text-[#22D3EE]" />
               {tr('Estado de Despliegue:', 'Deployment Status:', '部署状态：')}
             </span>
-            <span className="font-mono text-emerald-400 font-bold">
+            <span className="font-mono text-[#34D399] font-bold">
               {tr('GitHub Pages + Vercel Listos', 'GitHub Pages + Vercel Ready', 'GitHub Pages + Vercel 已就绪')}
             </span>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 text-[11px] pt-1 text-zinc-400 border-t border-white/[0.08]">
+          <div className="grid grid-cols-2 gap-2 text-[11px] pt-1 text-slate-400 border-t border-cyan-400/15">
             <div>
               <span>{tr('Rama activa:', 'Active branch:', '当前分支：')}</span>{' '}
-              <span className="text-white font-mono font-medium">main</span>
+              <span className="text-[#F1F5F9] font-mono font-medium">main</span>
             </div>
             <div>
               <span>{tr('Workflow CI:', 'CI Workflow:', 'CI 工作流：')}</span>{' '}
-              <span className="text-white font-mono font-medium">.github/workflows/deploy-pages.yml</span>
+              <span className="text-[#F1F5F9] font-mono font-medium">.github/workflows/deploy-pages.yml</span>
             </div>
             <div>
               <span>{tr('Correo Git:', 'Git Email:', 'Git 邮箱：')}</span>{' '}
-              <span className="text-white font-mono font-medium truncate block">{userEmail}</span>
+              <span className="text-[#F1F5F9] font-mono font-medium truncate block">{userEmail}</span>
             </div>
             <div>
               <span>{tr('Serverless Vercel:', 'Vercel Serverless:', 'Vercel 无服务器函数：')}</span>{' '}
-              <span className="text-white font-mono font-medium">vercel.json + /api/*</span>
+              <span className="text-[#F1F5F9] font-mono font-medium">vercel.json + /api/*</span>
             </div>
           </div>
         </div>
 
         {/* Method 1 */}
-        <div className="bg-[#09090b]/70 p-4 rounded-xl border border-amber-500/20 space-y-2">
-          <div className="flex items-center gap-2 text-amber-400 font-bold text-sm">
-            <Sparkles className="w-4 h-4" />
+        <div className="bg-[#0B0F1E]/75 p-4 rounded-xl border border-[#8B5CF6]/30 space-y-2">
+          <div className="flex items-center gap-2 text-[#22D3EE] font-semibold text-sm">
+            <Sparkles className="w-4 h-4 text-[#8B5CF6]" />
             <h4>
               {tr(
                 'Método 1: Exportación Directa (Recomendado)',
@@ -122,13 +122,13 @@ npm run deploy:gh
               )}
             </h4>
           </div>
-          <p className="text-xs text-zinc-300 leading-relaxed">
+          <p className="text-xs text-slate-300 leading-relaxed">
             {tr(
               `Puedes hacer clic en el botón "Export" o "Push to GitHub" para crear el repositorio automáticamente bajo tu cuenta `,
               `Click "Export" or "Push to GitHub" to create the repository automatically under `,
               `点击顶部工具栏的 "Export" 或 "Push to GitHub" 即可自动在您的账号下创建仓库：`
             )}
-            <code className="text-amber-300 font-mono">{userEmail}</code>.
+            <code className="text-cyan-300 font-mono">{userEmail}</code>.
           </p>
         </div>
 
@@ -136,7 +136,7 @@ npm run deploy:gh
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <span className="font-semibold text-white flex items-center gap-1.5 text-xs">
-              <Terminal className="w-4 h-4 text-zinc-400" />
+              <Terminal className="w-4 h-4 text-cyan-400" />
               {tr(
                 'Método 2: Comandos de Vinculación Remota (CLI)',
                 'Method 2: Remote Linking Commands (CLI)',
@@ -145,7 +145,7 @@ npm run deploy:gh
             </span>
             <button
               onClick={() => copyToClipboard(gitCommands, 1)}
-              className="text-amber-400 hover:text-amber-300 flex items-center gap-1 text-[11px] font-medium"
+              className="text-cyan-300 hover:text-cyan-200 flex items-center gap-1 text-[11px] font-medium"
             >
               {copiedStep === 1 ? (
                 <>
@@ -161,18 +161,18 @@ npm run deploy:gh
             </button>
           </div>
 
-          <pre className="p-3 bg-[#09090b] rounded-lg border border-white/[0.08] text-[11px] font-mono text-amber-300/90 overflow-x-auto">
+          <pre className="p-3 bg-[#0B0F1E]/90 rounded-lg border border-cyan-400/20 text-[11px] font-mono text-cyan-200 overflow-x-auto">
             {gitCommands}
           </pre>
         </div>
 
         {/* Actions */}
-        <div className="pt-2 flex items-center justify-between border-t border-white/[0.08]">
+        <div className="pt-2 flex items-center justify-between border-t border-cyan-400/15">
           <a
             href="https://github.com/new"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-xs text-amber-400 hover:text-amber-300 flex items-center gap-1.5 underline underline-offset-4"
+            className="text-xs text-[#22D3EE] hover:text-cyan-200 flex items-center gap-1.5 underline underline-offset-4"
           >
             <span>{tr('Crear nuevo repositorio en GitHub.com', 'Create new repo on GitHub.com', '前往 GitHub.com 新建仓库')}</span>
             <ExternalLink className="w-3.5 h-3.5" />
@@ -180,7 +180,7 @@ npm run deploy:gh
 
           <button
             onClick={onClose}
-            className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold rounded-lg text-xs transition-colors"
+            className="px-4 py-2 aurora-btn-primary rounded-xl text-xs"
           >
             {tr('Entendido', 'Got it', '知道了')}
           </button>

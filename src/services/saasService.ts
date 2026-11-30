@@ -1258,8 +1258,8 @@ export async function registerStoreTenant(
     if (!validity.valid) {
       throw new Error(
         validity.reason === 'reserved'
-          ? `El subdominio "${customSlug}" está reservado por la plataforma. Elige otro.`
-          : 'El enlace/subdominio debe tener entre 2 y 60 caracteres (solo letras minúsculas, números y guiones).'
+          ? `El identificador "/@${customSlug}" está reservado por la plataforma. Elige otro.`
+          : 'El enlace de perfil debe tener entre 2 y 60 caracteres (solo letras minúsculas, números y guiones).'
       );
     }
     const available = await isStoreSlugAvailable(customSlug);
@@ -1373,8 +1373,8 @@ export async function updateStoreTenantByOwner(
       if (!validity.valid) {
         throw new Error(
           validity.reason === 'reserved'
-            ? `El subdominio "${normalized}" está reservado por la plataforma. Elige otro.`
-            : 'El subdominio debe tener entre 2 y 60 caracteres (solo letras minúsculas, números y guiones).'
+            ? `El identificador "/@${normalized}" está reservado por la plataforma. Elige otro.`
+            : 'El enlace de perfil debe tener entre 2 y 60 caracteres (solo letras minúsculas, números y guiones).'
         );
       }
       const available = await isStoreSlugAvailable(normalized, store.id);
@@ -2843,6 +2843,75 @@ export async function updateStoreOrderStatus(
       updatedAt: serverTimestamp(),
     });
 
+    await batch.commit();
+    return didDeduct && !order.stockDeducted;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function updateStoreOrderLogistics(
+  storeId: string,
+  order: StoreOrder,
+  logistics: {
+    status?: StoreOrder['status'];
+    shippingCarrier?: string;
+    trackingNumber?: string;
+    shippingNotes?: string;
+    dispatchedAt?: string;
+  },
+  ownerProducts: StoreProduct[] = []
+): Promise<boolean> {
+  const path = `stores/${storeId}/orders/${order.id}`;
+  const nextStatus = logistics.status || order.status;
+  const shouldDeductStock =
+    !order.stockDeducted &&
+    (nextStatus === 'confirmed' || nextStatus === 'shipped' || nextStatus === 'completed');
+
+  try {
+    const batch = writeBatch(db);
+    let didDeduct = Boolean(order.stockDeducted);
+
+    if (shouldDeductStock) {
+      const items = await fetchStoreOrderItems(storeId, order, order.storeOwnerUid);
+      const qtyByProduct = new Map<string, number>();
+      items.forEach((item) => {
+        qtyByProduct.set(item.productId, (qtyByProduct.get(item.productId) || 0) + Math.max(1, item.quantity));
+      });
+      qtyByProduct.forEach((totalQty, prodId) => {
+        const matchedProd = ownerProducts.find((p) => p.id === prodId);
+        if (matchedProd) {
+          const nextStock = Math.max(0, (Number(matchedProd.stock) || 0) - totalQty);
+          batch.update(doc(db, 'stores', storeId, 'products', matchedProd.id), {
+            stock: nextStock,
+            updatedAt: serverTimestamp(),
+          });
+        }
+      });
+      didDeduct = true;
+    }
+
+    const orderUpdates: Record<string, unknown> = {
+      status: nextStatus,
+      stockDeducted: didDeduct,
+      updatedAt: serverTimestamp(),
+    };
+    if (typeof logistics.shippingCarrier === 'string') {
+      orderUpdates.shippingCarrier = logistics.shippingCarrier.trim().slice(0, 60);
+    }
+    if (typeof logistics.trackingNumber === 'string') {
+      orderUpdates.trackingNumber = logistics.trackingNumber.trim().slice(0, 80);
+    }
+    if (typeof logistics.shippingNotes === 'string') {
+      orderUpdates.shippingNotes = logistics.shippingNotes.trim().slice(0, 300);
+    }
+    if (typeof logistics.dispatchedAt === 'string') {
+      orderUpdates.dispatchedAt = logistics.dispatchedAt.trim().slice(0, 40);
+    } else if (nextStatus === 'shipped' && !order.dispatchedAt) {
+      orderUpdates.dispatchedAt = new Date().toISOString();
+    }
+
+    batch.update(doc(db, 'stores', storeId, 'orders', order.id), orderUpdates);
     await batch.commit();
     return didDeduct && !order.stockDeducted;
   } catch (error) {

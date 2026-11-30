@@ -14,11 +14,14 @@ import {
   History,
   Trash2,
   Search,
+  Store,
+  ExternalLink,
 } from 'lucide-react';
 import { VENEZUELA_LOCALE, VENEZUELA_TIMEZONE } from '../utils/venezuelaTime';
 import { useSubsectionTranslation } from './LanguageSettings';
 import { translateUnitLabel } from '../utils/platformLabelsI18n';
 import { playScannerBeepSound } from '../utils/alertNotifications';
+import { extractStoreTargetFromQrText } from '../utils/socialLinks';
 
 interface BarcodeScannerModalProps {
   isOpen: boolean;
@@ -28,6 +31,7 @@ interface BarcodeScannerModalProps {
   onAddToCart?: (product: Product) => void;
   onUpdateStock?: (productId: string, delta: number) => void;
   onSelectProduct?: (product: Product) => void;
+  onOpenStoreSlug?: (slug: string, catalogOnly?: boolean) => void;
 }
 
 interface RecentScannedItem {
@@ -85,12 +89,17 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
   onAddToCart,
   onUpdateStock,
   onSelectProduct,
+  onOpenStoreSlug,
 }) => {
   const { lang, tr } = useSubsectionTranslation('warehouse');
   const [scannerActive, setScannerActive] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [lastScannedCode, setLastScannedCode] = useState<string | null>(null);
   const [matchedProduct, setMatchedProduct] = useState<Product | null>(null);
+  const [matchedStoreTarget, setMatchedStoreTarget] = useState<{
+    slug: string;
+    catalogOnly: boolean;
+  } | null>(null);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [cameras, setCameras] = useState<{ id: string; label: string }[]>([]);
   const [selectedCameraId, setSelectedCameraId] = useState<string | null>(null);
@@ -156,6 +165,21 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
 
     setLastScannedCode(code);
 
+    const storeTarget = extractStoreTargetFromQrText(code);
+    if (storeTarget) {
+      setMatchedStoreTarget(storeTarget);
+      setMatchedProduct(null);
+      if (scanLockTimerRef.current) {
+        clearTimeout(scanLockTimerRef.current);
+      }
+      scanLockTimerRef.current = setTimeout(() => {
+        scanLockRef.current = false;
+        scanLockTimerRef.current = null;
+      }, 1500);
+      return;
+    }
+
+    setMatchedStoreTarget(null);
     const normalizedCode = code.trim().toLowerCase();
     const found = productsRef.current.find(
       (p) => p.barcode.toLowerCase() === normalizedCode || p.sku.toLowerCase() === normalizedCode
@@ -229,6 +253,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
       setCameraError(null);
       setLastScannedCode(null);
       setMatchedProduct(null);
+      setMatchedStoreTarget(null);
       return;
     }
 
@@ -293,7 +318,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
 
         const scanConfig = {
           fps: 12,
-          qrbox: { width: 250, height: 150 },
+          qrbox: { width: 220, height: 220 },
           aspectRatio: 1.333,
         };
 
@@ -426,20 +451,20 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[70] bg-black/85 backdrop-blur-md flex flex-col justify-end sm:justify-center items-center p-0 sm:p-4 safe-area-bottom">
+    <div className="fixed inset-0 z-[70] bg-[#0B0F1E]/84 backdrop-blur-md flex flex-col justify-end sm:justify-center items-center p-0 sm:p-4 safe-area-bottom">
       {/* Container */}
-      <div className="bg-[#111114] border-t sm:border border-amber-500/30 rounded-t-3xl sm:rounded-2xl max-w-lg w-full max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden animate-in slide-in-from-bottom duration-200">
+      <div className="aurora-glass-deep border-t sm:border border-[#22D3EE]/30 rounded-t-3xl sm:rounded-2xl max-w-lg w-full max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden animate-in slide-in-from-bottom duration-200">
         {/* Top Header */}
-        <div className="p-3.5 sm:p-4 bg-[#09090b] border-b border-white/[0.08] flex items-center justify-between gap-2">
+        <div className="p-3.5 sm:p-4 bg-[#0B0F1E]/85 border-b border-[#22D3EE]/15 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-[#22D3EE]/12 border border-[#22D3EE]/30 flex items-center justify-center text-[#22D3EE] shrink-0">
               <Camera className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <h3 className="font-bold text-white text-sm sm:text-base font-display truncate">
+              <h3 className="font-semibold text-[#F1F5F9] text-sm sm:text-base font-display truncate">
                 {tr('Lector de Códigos de Barra', 'Barcode Scanner', '条形码与二维码扫描')}
               </h3>
-              <p className="text-[11px] text-zinc-400 truncate">
+              <p className="text-[11px] text-[#94A3B8] truncate">
                 {tr(
                   'Apunta la cámara del móvil a la botella o caja',
                   'Point your camera at the product barcode or box',
@@ -454,7 +479,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
               <button
                 type="button"
                 onClick={handleCycleCamera}
-                className="min-w-[44px] min-h-[44px] p-2 text-zinc-400 hover:text-amber-400 rounded-lg hover:bg-zinc-800/80 transition-colors flex items-center justify-center"
+                className="min-w-[44px] min-h-[44px] p-2 text-[#94A3B8] hover:text-[#22D3EE] rounded-xl hover:bg-[#141A33] transition-colors flex items-center justify-center"
                 title={tr('Cambiar lente / cámara', 'Switch camera lens', '切换摄像头')}
               >
                 <RefreshCw className="w-4 h-4" />
@@ -463,7 +488,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
             <button
               type="button"
               onClick={() => setSoundEnabled(!soundEnabled)}
-              className="min-w-[44px] min-h-[44px] p-2 text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-800/80 transition-colors flex items-center justify-center"
+              className="min-w-[44px] min-h-[44px] p-2 text-[#94A3B8] hover:text-[#F1F5F9] rounded-xl hover:bg-[#141A33] transition-colors flex items-center justify-center"
               title={
                 soundEnabled
                   ? tr('Silenciar pitido', 'Mute beep', '静音提示音')
@@ -471,7 +496,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
               }
             >
               {soundEnabled ? (
-                <Volume2 className="w-4 h-4 text-amber-400" />
+                <Volume2 className="w-4 h-4 text-[#22D3EE]" />
               ) : (
                 <VolumeX className="w-4 h-4" />
               )}
@@ -479,7 +504,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="min-w-[44px] min-h-[44px] p-2 text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-800/80 transition-colors flex items-center justify-center"
+              className="min-w-[44px] min-h-[44px] p-2 text-[#94A3B8] hover:text-[#F1F5F9] rounded-xl hover:bg-[#141A33] transition-colors flex items-center justify-center"
               aria-label={tr('Cerrar escáner', 'Close scanner', '关闭扫描器')}
             >
               <X className="w-5 h-5" />
@@ -496,25 +521,25 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
 
           {/* Scanner Overlay */}
           <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center p-6">
-            <div className="w-64 h-36 border-2 border-amber-400/80 rounded-2xl relative shadow-[0_0_0_9999px_rgba(0,0,0,0.5)]">
-              <div className="absolute -top-1 -left-1 w-5 h-5 border-t-4 border-l-4 border-amber-400 rounded-tl-lg" />
-              <div className="absolute -top-1 -right-1 w-5 h-5 border-t-4 border-r-4 border-amber-400 rounded-tr-lg" />
-              <div className="absolute -bottom-1 -left-1 w-5 h-5 border-b-4 border-l-4 border-amber-400 rounded-bl-lg" />
-              <div className="absolute -bottom-1 -right-1 w-5 h-5 border-b-4 border-r-4 border-amber-400 rounded-br-lg" />
+            <div className="w-56 h-56 border-2 border-[#22D3EE]/75 rounded-2xl relative shadow-[0_0_0_9999px_rgba(11,15,30,0.62)]">
+              <div className="absolute -top-1 -left-1 w-5 h-5 border-t-4 border-l-4 border-[#22D3EE] rounded-tl-lg" />
+              <div className="absolute -top-1 -right-1 w-5 h-5 border-t-4 border-r-4 border-[#8B5CF6] rounded-tr-lg" />
+              <div className="absolute -bottom-1 -left-1 w-5 h-5 border-b-4 border-l-4 border-[#8B5CF6] rounded-bl-lg" />
+              <div className="absolute -bottom-1 -right-1 w-5 h-5 border-b-4 border-r-4 border-[#22D3EE] rounded-br-lg" />
 
-              <div className="absolute left-2 right-2 h-0.5 bg-gradient-to-r from-transparent via-amber-400 to-transparent shadow-[0_0_8px_#f59e0b] animate-bounce duration-1000 top-1/2 -translate-y-1/2" />
+              <div className="absolute left-2 right-2 h-0.5 bg-gradient-to-r from-[#22D3EE] via-[#8B5CF6] to-[#22D3EE] shadow-[0_0_10px_#22D3EE] animate-bounce duration-1000 top-1/2 -translate-y-1/2" />
             </div>
 
-            <span className="text-[11px] text-amber-300 font-medium bg-black/70 px-3 py-1 rounded-full mt-4 backdrop-blur-sm border border-amber-500/20">
-              {tr('Enfoca el código de barras aquí', 'Align barcode inside frame', '将条形码对准框内')}
+            <span className="text-[11px] text-[#22D3EE] font-medium bg-[#0B0F1E]/85 px-3 py-1 rounded-full mt-4 backdrop-blur-sm border border-[#22D3EE]/25">
+              {tr('Enfoca el QR de tienda o código de barras', 'Align store QR or barcode inside frame', '将店铺二维码或条码对准框内')}
             </span>
           </div>
 
           {cameraError && (
-            <div className="absolute inset-0 bg-[#09090b]/95 flex flex-col items-center justify-center p-6 text-center space-y-3">
-              <AlertCircle className="w-10 h-10 text-amber-400" />
-              <p className="text-xs text-zinc-300 max-w-xs leading-relaxed">{cameraError}</p>
-              <span className="text-[11px] text-amber-300 font-semibold">
+            <div className="absolute inset-0 bg-[#0B0F1E]/95 flex flex-col items-center justify-center p-6 text-center space-y-3">
+              <AlertCircle className="w-10 h-10 text-[#FBBF24]" />
+              <p className="text-xs text-[#94A3B8] max-w-xs leading-relaxed">{cameraError}</p>
+              <span className="text-[11px] text-[#22D3EE] font-semibold">
                 {tr(
                   '¡Puedes tocar los códigos de muestra abajo para probar!',
                   'Tap any sample barcode below to test!',
@@ -526,7 +551,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
         </div>
 
         {/* Result, Manual/USB Input, Session History (Last 5) & Quick Actions Drawer */}
-        <div className="p-4 bg-[#111114] border-t border-white/[0.08] space-y-3.5 overflow-y-auto max-h-[45dvh]">
+        <div className="p-4 bg-[#0B0F1E]/92 border-t border-[#22D3EE]/15 space-y-3.5 overflow-y-auto max-h-[45dvh]">
           {/* Manual / PC USB Barcode Pistol Input */}
           <form
             onSubmit={(e) => {
@@ -539,7 +564,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
             className="flex items-center gap-2"
           >
             <div className="relative flex-1">
-              <Barcode className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Barcode className="w-4 h-4 text-[#22D3EE]/70 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 inputMode="text"
@@ -550,53 +575,92 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
                   'Type barcode / SKU or scan with USB gun...',
                   '输入条形码 / SKU 或使用 USB 扫码枪...'
                 )}
-                className="w-full min-h-[42px] pl-9 pr-3 py-2 bg-[#09090b] border border-white/[0.08] rounded-xl text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500"
+                className="w-full min-h-[42px] pl-9 pr-3 py-2 aurora-input rounded-xl text-xs"
               />
             </div>
             <button
               type="submit"
-              className="min-h-[42px] px-3.5 py-2 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold rounded-xl text-xs flex items-center gap-1.5 shrink-0 transition-colors"
+              className="min-h-[42px] px-3.5 py-2 aurora-btn-primary rounded-xl text-xs flex items-center gap-1.5 shrink-0"
             >
               <Search className="w-3.5 h-3.5" />
               <span>{tr('Buscar', 'Search', '查找')}</span>
             </button>
           </form>
 
-          {/* Matched product card */}
-          {liveMatchedProduct ? (
-            <div className="p-3.5 bg-[#09090b] rounded-xl border border-emerald-500/40 space-y-2">
+          {/* Matched store QR card OR matched product card */}
+          {matchedStoreTarget ? (
+            <div className="p-3.5 aurora-card rounded-2xl border border-[#22D3EE]/45 space-y-2.5">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 text-emerald-400 text-xs font-bold">
+                  <div className="flex items-center gap-1.5 text-[#22D3EE] text-xs font-semibold">
+                    <Store className="w-4 h-4 shrink-0" />
+                    <span>
+                      {tr(
+                        'QR de tienda reconocido',
+                        'Store QR detected',
+                        '已识别店铺专属二维码'
+                      )}
+                    </span>
+                  </div>
+                  <h4 className="text-[#F1F5F9] font-semibold text-sm mt-0.5 font-mono truncate">
+                    {matchedStoreTarget.catalogOnly
+                      ? `/catalogo/@${matchedStoreTarget.slug}`
+                      : `/@${matchedStoreTarget.slug}`}
+                  </h4>
+                </div>
+                {onOpenStoreSlug && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onOpenStoreSlug(matchedStoreTarget.slug, matchedStoreTarget.catalogOnly);
+                      onClose();
+                    }}
+                    className="min-h-[38px] px-3.5 py-1.5 aurora-btn-primary rounded-xl text-xs inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>
+                      {matchedStoreTarget.catalogOnly
+                        ? tr('Abrir Catálogo', 'Open Catalog', '打开目录')
+                        : tr('Abrir Tienda', 'Open Store', '进入店铺')}
+                    </span>
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : liveMatchedProduct ? (
+            <div className="p-3.5 aurora-card rounded-2xl border border-[#34D399]/40 space-y-2">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-[#34D399] text-xs font-semibold">
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
                     <span>{tr('Producto identificado', 'Product matched', '已识别商品')}</span>
                   </div>
-                  <h4 className="text-white font-bold text-sm mt-0.5 font-display truncate">
+                  <h4 className="text-[#F1F5F9] font-semibold text-sm mt-0.5 font-display truncate">
                     {liveMatchedProduct.name}
                   </h4>
-                  <span className="text-zinc-400 text-[11px] font-mono block truncate">
+                  <span className="text-[#94A3B8] text-[11px] font-mono block truncate">
                     {tr('Código:', 'Barcode:', '条码：')} {liveMatchedProduct.barcode} · SKU:{' '}
                     {liveMatchedProduct.sku}
                   </span>
                 </div>
                 <div className="text-right shrink-0">
-                  <div className="font-mono font-bold text-amber-400 text-base tabular-nums">
+                  <div className="font-mono font-bold text-[#22D3EE] text-base tabular-nums">
                     ${liveMatchedProduct.priceUSD.toFixed(2)}
                   </div>
-                  <span className="text-[10px] font-mono text-zinc-400 block tabular-nums">
+                  <span className="text-[10px] font-mono text-[#94A3B8] block tabular-nums">
                     {(liveMatchedProduct.priceUSD * exchangeRate).toFixed(0)} Bs.
                   </span>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between text-xs text-zinc-300 pt-2 border-t border-white/[0.08]">
-                <span className="text-zinc-400 font-mono tabular-nums">
+              <div className="flex items-center justify-between text-xs text-[#94A3B8] pt-2 border-t border-[#22D3EE]/15">
+                <span className="text-[#94A3B8] font-mono tabular-nums">
                   {tr('Stock actual:', 'Current stock:', '当前库存：')}{' '}
                   <strong
                     className={
                       liveMatchedProduct.stock <= liveMatchedProduct.minStock
-                        ? 'text-amber-400'
-                        : 'text-white'
+                        ? 'text-[#FBBF24]'
+                        : 'text-[#F1F5F9]'
                     }
                   >
                     {liveMatchedProduct.stock} {translateUnitLabel(liveMatchedProduct.unit, lang, liveMatchedProduct.stock !== 1)}
@@ -611,7 +675,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
                         onAddToCart(liveMatchedProduct);
                         onClose();
                       }}
-                      className="px-3 py-1.5 min-h-[36px] bg-gradient-to-r from-amber-400 to-amber-500 text-zinc-950 font-bold rounded-lg text-xs flex items-center gap-1.5 shadow-sm"
+                      className="px-3 py-1.5 min-h-[36px] aurora-btn-primary rounded-xl text-xs flex items-center gap-1.5"
                     >
                       <ShoppingCart className="w-3.5 h-3.5" />
                       <span>{tr('Agregar a Caja', 'Add to POS', '加入收银台')}</span>
@@ -622,7 +686,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
                     <button
                       type="button"
                       onClick={() => onUpdateStock(liveMatchedProduct.id, 1)}
-                      className="px-2.5 py-1.5 min-h-[36px] bg-[#111114] border border-white/[0.08] text-emerald-400 hover:bg-zinc-800/80 rounded-lg font-bold text-xs"
+                      className="px-2.5 py-1.5 min-h-[36px] aurora-btn-secondary text-[#34D399] hover:border-[#34D399]/45 rounded-xl font-semibold text-xs"
                       title={tr('Sumar 1 unidad recibida', 'Add 1 unit in', '入库 +1 件')}
                     >
                       {tr('+1 Entrada', '+1 Stock In', '+1 入库')}
@@ -632,17 +696,17 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
               </div>
             </div>
           ) : lastScannedCode ? (
-            <div className="p-3 bg-[#09090b] rounded-xl border border-amber-500/30 text-xs flex items-center justify-between">
+            <div className="p-3 bg-[#141A33]/75 rounded-xl border border-[#FBBF24]/35 text-xs flex items-center justify-between">
               <div>
-                <span className="text-zinc-400 block">
+                <span className="text-[#94A3B8] block">
                   {tr('Código escaneado:', 'Scanned code:', '已扫描条码：')}
                 </span>
-                <span className="font-mono text-white font-bold">{lastScannedCode}</span>
-                <span className="text-amber-400 block text-[11px]">
+                <span className="font-mono text-[#F1F5F9] font-bold">{lastScannedCode}</span>
+                <span className="text-[#FBBF24] block text-[11px]">
                   {tr(
-                    'No coincide con ningún producto en almacén',
-                    'Does not match any product in warehouse',
-                    '仓库中未找到匹配商品'
+                    'No coincide con ningún producto en almacén ni enlace de tienda',
+                    'Does not match any warehouse product or store QR link',
+                    '未匹配到仓库商品或店铺二维码'
                   )}
                 </span>
               </div>
@@ -650,10 +714,10 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
           ) : null}
 
           {/* Local Session History: Last 5 Scanned Products */}
-          <div className="space-y-2 border-t border-white/[0.08] pt-3">
+          <div className="space-y-2 border-t border-[#22D3EE]/15 pt-3">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-200">
-                <History className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#F1F5F9]">
+                <History className="w-3.5 h-3.5 text-[#22D3EE] shrink-0" />
                 <span>
                   {tr('Últimos escaneos', 'Recent scans', '最近扫描')} ({recentScans.length}/
                   {MAX_RECENT_SCANS})
@@ -664,7 +728,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
                 <button
                   type="button"
                   onClick={handleClearRecentScans}
-                  className="text-[11px] text-zinc-400 hover:text-red-300 flex items-center gap-1 px-2 py-1 rounded-md hover:bg-white/[0.04] transition-colors"
+                  className="text-[11px] text-[#94A3B8] hover:text-[#FB7185] flex items-center gap-1 px-2 py-1 rounded-md hover:bg-[#141A33] transition-colors"
                 >
                   <Trash2 className="w-3 h-3" />
                   <span>{tr('Limpiar', 'Clear', '清空')}</span>
@@ -673,7 +737,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
             </div>
 
             {recentScans.length === 0 ? (
-              <p className="text-[11px] text-zinc-500 py-1">
+              <p className="text-[11px] text-[#94A3B8] py-1">
                 {tr(
                   'Los últimos 5 productos que escanees en esta sesión aparecerán aquí para consulta rápida.',
                   'The last 5 products you scan this session will appear here for quick access.',
@@ -681,7 +745,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
                 )}
               </p>
             ) : (
-              <div className="divide-y divide-white/[0.06] rounded-xl border border-white/[0.08] bg-[#09090b] overflow-hidden">
+              <div className="divide-y divide-[#22D3EE]/10 rounded-xl border border-[#22D3EE]/15 bg-[#141A33]/65 overflow-hidden">
                 {recentScans.map((entry) => {
                   const liveItem = products.find((p) => p.id === entry.productId);
                   const currentStock = liveItem ? liveItem.stock : entry.stock;
@@ -693,7 +757,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
                     <div
                       key={entry.productId}
                       className={`flex items-center justify-between gap-2 px-3 py-2 min-h-[44px] transition-colors ${
-                        isActive ? 'bg-amber-500/10' : 'hover:bg-white/[0.03]'
+                        isActive ? 'bg-[#22D3EE]/12' : 'hover:bg-[#141A33]'
                       }`}
                     >
                       <button
@@ -701,17 +765,17 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
                         onClick={() => handleSelectRecentItem(entry)}
                         className="flex-1 min-w-0 text-left py-0.5"
                       >
-                        <div className="text-xs font-semibold text-white truncate">
+                        <div className="text-xs font-semibold text-[#F1F5F9] truncate">
                           {entry.name}
                         </div>
-                        <div className="text-[11px] text-zinc-400 font-mono tabular-nums truncate">
+                        <div className="text-[11px] text-[#94A3B8] font-mono tabular-nums truncate">
                           <span>{entry.sku}</span>
                           <span aria-hidden="true"> · </span>
                           <span>{entry.scannedAt}</span>
                           <span aria-hidden="true"> · </span>
                           <span
                             className={
-                              currentStock <= currentMinStock ? 'text-amber-400' : 'text-zinc-300'
+                              currentStock <= currentMinStock ? 'text-[#FBBF24]' : 'text-[#94A3B8]'
                             }
                           >
                             {currentStock} {translateUnitLabel(entry.unit, lang, currentStock !== 1)}
@@ -720,7 +784,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
                       </button>
 
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-xs font-mono font-bold text-amber-400 tabular-nums">
+                        <span className="text-xs font-mono font-bold text-[#22D3EE] tabular-nums">
                           ${currentPrice.toFixed(2)}
                         </span>
                         {onAddToCart && liveItem && (
@@ -730,7 +794,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
                               onAddToCart(liveItem);
                               onClose();
                             }}
-                            className="p-2 min-w-[36px] min-h-[36px] rounded-lg bg-[#111114] hover:bg-amber-500 hover:text-zinc-950 border border-white/[0.08] text-amber-400 transition-colors flex items-center justify-center"
+                            className="p-2 min-w-[36px] min-h-[36px] rounded-xl aurora-btn-secondary text-[#22D3EE] hover:bg-gradient-to-r hover:from-[#22D3EE] hover:to-[#8B5CF6] hover:text-[#070B16] transition-all flex items-center justify-center"
                             title={tr(
                               `Agregar ${liveItem.name} a Caja`,
                               `Add ${liveItem.name} to POS`,
@@ -755,8 +819,8 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
 
           {/* Quick Test Barcode Buttons */}
           {products.length > 0 && (
-            <div className="space-y-1.5 border-t border-white/[0.08] pt-3">
-              <span className="text-[11px] text-zinc-400 font-medium block">
+            <div className="space-y-1.5 border-t border-[#22D3EE]/12 pt-3">
+              <span className="text-[11px] text-[#94A3B8] font-medium block">
                 {tr(
                   'Lectura rápida de inventario (1 toque):',
                   'Quick inventory scan (1 tap):',
@@ -769,15 +833,15 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
                     key={p.id}
                     type="button"
                     onClick={() => handleCodeDetected(p.barcode)}
-                    className="p-2 min-h-[44px] rounded-lg bg-[#09090b] hover:bg-zinc-800/80 border border-white/[0.08] hover:border-amber-500/40 text-left transition-colors flex items-center justify-between"
+                    className="p-2 min-h-[44px] rounded-xl bg-[#141A33]/70 hover:bg-[#141A33] border border-[#22D3EE]/15 hover:border-[#22D3EE]/45 text-left transition-colors flex items-center justify-between"
                   >
                     <div className="truncate pr-1">
-                      <span className="text-white text-[11px] font-medium block truncate">
+                      <span className="text-[#F1F5F9] text-[11px] font-medium block truncate">
                         {p.name.split('(')[0]}
                       </span>
-                      <span className="text-[10px] font-mono text-amber-400/80">{p.barcode}</span>
+                      <span className="text-[10px] font-mono text-[#22D3EE]/85">{p.barcode}</span>
                     </div>
-                    <Barcode className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
+                    <Barcode className="w-3.5 h-3.5 text-[#94A3B8] shrink-0" />
                   </button>
                 ))}
               </div>

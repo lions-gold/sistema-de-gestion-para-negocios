@@ -34,11 +34,11 @@ export const ROUTE_SEO_MAP: Record<AppRouteKey, RouteSEOConfig> = {
   landing: {
     path: '/',
     title:
-      'Smith Solutions E-Commerce | Crea tu Tienda Online, Subdominio Propio, Cobros QR Binance/Bybit y POS BCV',
+      'Smith Solutions E-Commerce | Crea tu Tienda Online, Link Directo de Perfil, Cobros QR Binance/Bybit y POS BCV',
     description:
-      'Plataforma Multi-SaaS de comercio electrónico en Venezuela y Latinoamérica: crea tu tienda online con enlace/subdominio propio, redes sociales, pagos QR de Binance Pay y Bybit, inventario y POS tasa BCV.',
+      'Plataforma Multi-SaaS de comercio electrónico en Venezuela y Latinoamérica: crea tu tienda online con link directo de perfil en la web (/@tutienda), redes sociales, pagos QR de Binance Pay y Bybit, inventario y POS tasa BCV.',
     keywords:
-      'crear tienda online Venezuela, tienda con enlace propio, subdominio tienda ecommerce, cobrar con Binance Pay QR, cobrar con Bybit QR, punto de venta tasa BCV, control de inventario, Pago Móvil, Smith Solutions E-Commerce',
+      'crear tienda online Venezuela, link directo tienda ecommerce, perfil tienda en plataforma web, cobrar con Binance Pay QR, cobrar con Bybit QR, punto de venta tasa BCV, control de inventario, Pago Móvil, Smith Solutions E-Commerce',
   },
   marketplace: {
     path: '/tiendas',
@@ -50,11 +50,11 @@ export const ROUTE_SEO_MAP: Record<AppRouteKey, RouteSEOConfig> = {
   },
   merchant: {
     path: '/mi-tienda',
-    title: 'Crea tu Tienda Online ($25/mes) con Subdominio Propio y QR | Smith Solutions',
+    title: 'Crea tu Tienda Online ($25/mes) con Link Directo de Perfil y QR | Smith Solutions',
     description:
-      'Registra tu tienda con enlace tipo subdominio (@tutienda), conecta Instagram/TikTok/WhatsApp, acepta Binance Pay QR, Bybit QR y Pago Móvil, gestiona envíos e importa catálogos.',
+      'Registra tu tienda con link directo de perfil dentro de la plataforma (/@tutienda), conecta Instagram/TikTok/WhatsApp, acepta Binance Pay QR, Bybit QR y Pago Móvil, gestiona envíos e importa catálogos.',
     keywords:
-      'registrar tienda online Venezuela, crear catálogo con subdominio, cobrar con Binance QR, cobrar con Bybit QR, tienda en redes sociales, suscripción ecommerce $25',
+      'registrar tienda online Venezuela, crear catálogo con link directo, perfil tienda online, cobrar con Binance QR, cobrar con Bybit QR, tienda en redes sociales, suscripción ecommerce $25',
   },
   admin: {
     path: '/admin',
@@ -132,9 +132,9 @@ const ROUTE_SEO_LANG_OVERRIDES: Partial<
 > = {
   en: {
     landing: {
-      title: 'Smith Solutions E-Commerce | Online Store Builder, Subdomain Links, Binance/Bybit QR & POS',
+      title: 'Smith Solutions E-Commerce | Online Store Builder, Direct Profile Links, Binance/Bybit QR & POS',
       description:
-        'Multi-SaaS commerce platform: launch your online store for $25/mo with a shareable subdomain link, social profiles, Binance Pay & Bybit QR checkout, inventory, and multi-currency BCV POS.',
+        'Multi-SaaS commerce platform: launch your online store for $25/mo with a direct shareable storefront profile link (/@yourstore), social profiles, Binance Pay & Bybit QR checkout, inventory, and multi-currency BCV POS.',
     },
     marketplace: {
       title: 'Verified Stores Directory & Online Catalogs | Smith Solutions E-Commerce',
@@ -142,9 +142,9 @@ const ROUTE_SEO_LANG_OVERRIDES: Partial<
         'Browse verified stores on Smith Solutions E-Commerce with custom storefront links, social links, Binance Pay & Bybit QR payments, shipping, and dual PDF invoices.',
     },
     merchant: {
-      title: 'Merchant SaaS Portal ($25/mo) · Custom Subdomain & QR | Smith Solutions',
+      title: 'Merchant SaaS Portal ($25/mo) · Direct Storefront Link & QR | Smith Solutions',
       description:
-        'Register your store with logo, custom @subdomain link, Instagram/TikTok profiles, Binance/Bybit QR payment methods, bulk catalog import, and order management.',
+        'Register your store with logo, direct /@yourstore profile link, Instagram/TikTok profiles, Binance/Bybit QR payment methods, bulk catalog import, and order management.',
     },
     admin: {
       title: 'Exclusive Super Admin Console | Smith Solutions E-Commerce',
@@ -195,7 +195,7 @@ const ROUTE_SEO_LANG_OVERRIDES: Partial<
     merchant: {
       title: '商户 SaaS 管理中心 ($25/月) · 专属链接与二维码收款 | Smith Solutions',
       description:
-        '注册店铺并设置 @专属短链与子域名、绑定社交账号、上传 Binance/Bybit 收款二维码，批量管理商品与物流配送。',
+        '注册店铺并设置 @专属平台主页直链、绑定社交账号、上传 Binance/Bybit 收款二维码，批量管理商品与物流配送。',
     },
     admin: {
       title: '总管理员专属控制台 | Smith Solutions E-Commerce',
@@ -414,9 +414,10 @@ export function applyRouteMetaTags(
 export function applyStorefrontMetaTags(
   store: StoreTenant | null,
   products: StoreProduct[] = [],
-  lang: 'es' | 'en' | 'zh' = 'es'
+  lang: 'es' | 'en' | 'zh' = 'es',
+  catalogOnly: boolean = false
 ): void {
-  if (typeof document === 'undefined') return;
+  if (typeof document === 'undefined' || typeof window === 'undefined') return;
   const existingJsonLd = document.getElementById('dynamic-store-jsonld');
 
   if (!store) {
@@ -428,11 +429,16 @@ export function applyStorefrontMetaTags(
 
   const origin = window.location.origin;
   const cleanSlug = normalizeStoreSubdomainSlug(store.slug || store.id) || store.id;
-  const storeUrl = `${origin}/@${cleanSlug}`;
+  const storeUrl = catalogOnly ? `${origin}/catalogo/@${cleanSlug}` : `${origin}/@${cleanSlug}`;
   const cat = store.category || 'Comercio';
 
-  const title =
-    lang === 'en'
+  const title = catalogOnly
+    ? lang === 'en'
+      ? `${store.storeName} · Online Buying Catalog`
+      : lang === 'zh'
+        ? `${store.storeName} · 在线选购目录`
+        : `${store.storeName} · Catálogo Online de Compra`
+    : lang === 'en'
       ? `${store.storeName} (@${cleanSlug}) · Official Store | Smith Solutions`
       : lang === 'zh'
         ? `${store.storeName} (@${cleanSlug}) · 官方网店 | Smith Solutions`
@@ -654,9 +660,15 @@ export function resolvePathToRoute(
   tab: 'inventory' | 'pos' | 'debtors' | 'cashier' | 'sales';
   routeKey: AppRouteKey;
   storeSlug?: string;
+  catalogOnly?: boolean;
 } {
   const baseUrl = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '');
   let normalized = pathname || '/';
+  try {
+    normalized = decodeURIComponent(normalized);
+  } catch {
+    normalized = pathname || '/';
+  }
   if (baseUrl && baseUrl !== '.' && normalized.startsWith(baseUrl)) {
     normalized = normalized.slice(baseUrl.length) || '/';
   }
@@ -702,7 +714,25 @@ export function resolvePathToRoute(
     }
   }
 
-  // 3. Path-based handle/subdomain-style storefront URLs: /@slug, /tienda/slug, /s/slug
+  // 3a. Standalone Catalog-Only Buying Web URL: /catalogo/@slug or /catalogo/slug
+  if (clean.startsWith('/catalogo/')) {
+    const raw = clean.slice('/catalogo/'.length).replace(/^@+/, '').trim();
+    if (raw && !raw.includes('/')) {
+      const cleanSlug = normalizeStoreSubdomainSlug(raw) || raw;
+      if (cleanSlug) {
+        return {
+          is404: false,
+          view: 'marketplace',
+          tab: 'inventory',
+          routeKey: 'marketplace',
+          storeSlug: cleanSlug,
+          catalogOnly: true,
+        };
+      }
+    }
+  }
+
+  // 3b. Path-based handle/subdomain-style storefront URLs: /@slug, /tienda/slug, /s/slug
   if (clean.startsWith('/@')) {
     const raw = clean.slice(2).trim();
     if (raw && !raw.includes('/')) {

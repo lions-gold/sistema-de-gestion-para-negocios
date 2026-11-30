@@ -14,7 +14,6 @@ import {
   FileText,
   MessageCircle,
   CheckCircle2,
-  Share2,
   ShieldCheck,
   UserCheck,
   Package,
@@ -29,7 +28,6 @@ import {
   Video,
   QrCode,
   Maximize2,
-  Link2,
   ExternalLink,
 } from 'lucide-react';
 import { onAuthStateChanged, User } from 'firebase/auth';
@@ -51,6 +49,14 @@ import {
   subscribePublicStorePaymentMethods,
   subscribePublicStoreProducts,
 } from '../services/saasService';
+import {
+  createCustomerRequest,
+  markPendingCheckoutUserCompleted,
+  markPendingNotificationCompleted,
+  normalizeSafeNotificationId,
+  upsertPendingCheckoutUser,
+} from '../services/operationsControlService';
+import { CustomerRequestType } from '../types';
 import { mapGoogleAuthError } from '../services/authService';
 import { GoogleAuthButton } from './GoogleAuthButton';
 import { QrZoomModal } from './QrCodeModalAndField';
@@ -64,7 +70,7 @@ import {
   normalizeSizeList,
 } from '../utils/clothingSizes';
 import {
-  buildSocialShareIntents,
+  copyTextToClipboard,
   getSocialPlatformEntries,
   getStoreUrlBundle,
   normalizeStoreSubdomainSlug,
@@ -103,9 +109,14 @@ import {
 interface MarketplaceDirectoryProps {
   exchangeRate: number;
   initialStoreSlug?: string;
+  catalogOnly?: boolean;
   onNavigateMerchant: () => void;
   onOpenVideoGuides?: (audience?: GuideVideoAudience) => void;
-  onActiveStoreChange?: (store: StoreTenant | null, products: StoreProduct[]) => void;
+  onActiveStoreChange?: (
+    store: StoreTenant | null,
+    products: StoreProduct[],
+    forceResetUrl?: boolean
+  ) => void;
   onVectorContextChange?: (ctx: {
     store: StoreTenant | null;
     products: StoreProduct[];
@@ -121,17 +132,19 @@ const EMPTY_STORE_CART: StoreCartItem[] = [];
 export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
   exchangeRate,
   initialStoreSlug,
+  catalogOnly = false,
   onNavigateMerchant,
   onOpenVideoGuides,
   onActiveStoreChange,
   onVectorContextChange,
 }) => {
-  const { lang, t, tr } = useLanguage();
+  const { lang, setLang, t, tr } = useLanguage();
   const [stores, setStores] = useState<StoreTenant[]>([]);
   const [selectedStore, setSelectedStore] = useState<StoreTenant | null>(null);
   const [products, setProducts] = useState<StoreProduct[]>([]);
   const [storePaymentMethods, setStorePaymentMethods] = useState<StorePaymentMethod[]>([]);
   const [copiedPaymentDetails, setCopiedPaymentDetails] = useState(false);
+  const [catalogLinkCopied, setCatalogLinkCopied] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [storeCategoryFilter, setStoreCategoryFilter] = useState<string>('all');
   const [productQuery, setProductQuery] = useState('');
@@ -141,8 +154,6 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
   const [quickViewProduct, setQuickViewProduct] = useState<StoreProduct | null>(null);
   const [failedImageKeys, setFailedImageKeys] = useState<Record<string, boolean>>({});
   const [user, setUser] = useState<User | null>(auth.currentUser);
-  const [copiedSlug, setCopiedSlug] = useState(false);
-  const [copiedSubdomainSlug, setCopiedSubdomainSlug] = useState(false);
   const [zoomQrData, setZoomQrData] = useState<{
     qrUrl: string;
     title: string;
@@ -176,6 +187,7 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
   const [botTrapWebsite, setBotTrapWebsite] = useState('');
   const checkoutMountedAtRef = useRef<number>(Date.now());
   const prevInitialSlugRef = useRef<string | undefined>(initialStoreSlug);
+  const prevSelectedStoreRef = useRef<StoreTenant | null>(null);
   const [storesLoaded, setStoresLoaded] = useState(false);
   const [resolvingSlugTarget, setResolvingSlugTarget] = useState<string | null>(null);
   const [slugNotFoundTarget, setSlugNotFoundTarget] = useState<string | null>(null);
@@ -191,6 +203,21 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
       checkoutMountedAtRef.current = Date.now();
     }
   }, [isCartOpen]);
+
+  // Buyer Customer Request Modal State (Solicitudes / Consultas a la Tienda)
+  const [isRequestModalOpen, setIsRequestModalOpen] = useState(false);
+  const [reqType, setReqType] = useState<CustomerRequestType>('consulta_producto');
+  const [reqSubject, setReqSubject] = useState('');
+  const [reqMessage, setReqMessage] = useState('');
+  const [reqPhone, setReqPhone] = useState('');
+  const [reqEmail, setReqEmail] = useState('');
+  const [reqProductName, setReqProductName] = useState('');
+  const [reqOrderRef, setReqOrderRef] = useState('');
+  const [isSendingRequest, setIsSendingRequest] = useState(false);
+  const [requestFeedback, setRequestFeedback] = useState<{
+    ok: boolean;
+    text: string;
+  } | null>(null);
 
   const storeReputation = useMemo(() => {
     const rated = products.filter((p) => typeof p.rating === 'number' && p.rating > 0);
@@ -294,7 +321,7 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [initialStoreSlug, stores, storesLoaded]);
+  }, [initialStoreSlug, stores, storesLoaded, user?.uid]);
 
   // Subscribe to selected store's active products and configured payment methods (with offline cache)
   useEffect(() => {
@@ -449,6 +476,52 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
   const totalUSD = cartSubtotalUSD + shippingFeeUSD;
   const totalBs = totalUSD * exchangeRate;
 
+  // Track verified buyers who start checkout with items in cart so Store Admin sees pending users
+  useEffect(() => {
+    if (
+      !isCartOpen ||
+      !selectedStore ||
+      activeCart.length === 0 ||
+      !user ||
+      !user.emailVerified ||
+      isAppEffectivelyOffline()
+    ) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      const itemsSummary = activeCart
+        .map((i) => `${i.quantity}x ${i.product.name}`)
+        .join(', ')
+        .slice(0, 900);
+      upsertPendingCheckoutUser(user, selectedStore, {
+        source: 'checkout_cart',
+        userName: customerName.trim() || user.displayName || 'Comprador',
+        userEmail: customerEmail.trim() || user.email || '',
+        userPhone: customerPhone.trim() || undefined,
+        stageLabel: paymentMethod
+          ? `Checkout abierto · Pago elegido: ${paymentMethod}`
+          : 'En carrito de compra pendiente por confirmar',
+        itemsCount: cartItemCount,
+        subtotalUSD: cartSubtotalUSD,
+        itemsSummary,
+      }).catch(() => {});
+    }, 900);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    isCartOpen,
+    selectedStore,
+    activeCart,
+    cartItemCount,
+    cartSubtotalUSD,
+    user,
+    customerName,
+    customerEmail,
+    customerPhone,
+    paymentMethod,
+  ]);
+
   const getProductQtyInCart = (productId: string, cart: StoreCartItem[]) =>
     cart.reduce((sum, item) => (item.product.id === productId ? sum + item.quantity : sum), 0);
 
@@ -581,7 +654,14 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
   const stableOpenCart = React.useCallback(() => setIsCartOpen(true), []);
 
   useEffect(() => {
-    onActiveStoreChangeRef.current?.(selectedStore, products);
+    const prevStore = prevSelectedStoreRef.current;
+    prevSelectedStoreRef.current = selectedStore;
+
+    if (selectedStore) {
+      onActiveStoreChangeRef.current?.(selectedStore, products, false);
+    } else if (prevStore) {
+      onActiveStoreChangeRef.current?.(null, [], true);
+    }
   }, [selectedStore, products]);
 
   useEffect(() => {
@@ -775,6 +855,13 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
           registeredInCloud: true,
         });
 
+        // Clear any pending checkout user & reminder once order is created cleanly
+        markPendingCheckoutUserCompleted(selectedStore.id, activeUser.uid).catch(() => {});
+        markPendingNotificationCompleted(
+          selectedStore.id,
+          normalizeSafeNotificationId('pending_checkout', `chk_${activeUser.uid}`)
+        ).catch(() => {});
+
         // Genera el PDF Dual: Página 1 Factura Original Cliente + Página 2 Factura Copia Dueño de Tienda
         exportStoreOrderInvoicePDF(selectedStore, savedOrder, snapshotItems, 'dual', lang);
         clearStoreCart();
@@ -835,122 +922,208 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
   // Storefront Detail View (Selected Store)
   // ---------------------------------------------------------------------------
   if (selectedStore) {
+    const storeCatalogUrl = getStoreUrlBundle(selectedStore.slug || selectedStore.id).catalogUrl;
     return (
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 w-full min-w-0">
-        {/* Back & Share Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 min-w-0">
-          <button
-            onClick={() => {
-              setSelectedStore(null);
-              setIsCartOpen(false);
-              setCompletedOrder(null);
-              setSlugNotFoundTarget(null);
-              setResolvingSlugTarget(null);
-            }}
-            className="px-3.5 py-2 rounded-lg bg-[#111114] border border-white/[0.08] hover:border-amber-500/40 text-zinc-300 hover:text-white text-xs sm:text-sm font-medium flex items-center gap-2 transition-colors min-h-[44px]"
-          >
-            <ArrowLeft className="w-4 h-4 shrink-0" />
-            <span>{t.marketplace.backToDir}</span>
-          </button>
+        {catalogOnly ? (
+          /* Standalone Catalog-Only Top Bar (focused solely on browsing & buying from this store) */
+          <header className="aurora-glass-deep aurora-enter border border-[#22D3EE]/25 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-3 z-30 shadow-2xl">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-[#0B0F1E]/85 border border-[#22D3EE]/30 overflow-hidden shrink-0 flex items-center justify-center">
+                {selectedStore.logoUrl && !failedImageKeys[`mini-logo-${selectedStore.id}`] ? (
+                  <img
+                    src={selectedStore.logoUrl}
+                    alt={selectedStore.storeName}
+                    referrerPolicy="no-referrer"
+                    onError={() =>
+                      setFailedImageKeys((prev) => ({
+                        ...prev,
+                        [`mini-logo-${selectedStore.id}`]: true,
+                      }))
+                    }
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <Store className="w-5 h-5 text-[#22D3EE]" />
+                )}
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm sm:text-base font-bold text-[#F1F5F9] font-display truncate">
+                  {selectedStore.storeName}
+                </div>
+                <div className="text-[11px] text-slate-400 truncate">
+                  {tr(
+                    'Catálogo Online · Compra Directa',
+                    'Online Catalog · Direct Checkout',
+                    '在线购物目录 · 直接下单'
+                  )}
+                </div>
+              </div>
+            </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {(() => {
-              const urlBundle = getStoreUrlBundle(selectedStore.slug);
-              const shareUrl = urlBundle.canonicalUrl;
-              const shareIntents = buildSocialShareIntents(shareUrl, selectedStore.storeName);
-              return (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard?.writeText(shareUrl);
-                      setCopiedSlug(true);
-                      setTimeout(() => setCopiedSlug(false), 2000);
-                    }}
-                    className="px-3 py-2 rounded-lg bg-[#111114] border border-white/[0.08] hover:border-amber-500/40 text-xs text-zinc-200 flex items-center gap-1.5 min-h-[44px] cursor-pointer"
-                  >
-                    {copiedSlug ? (
-                      <Check className="w-3.5 h-3.5 text-emerald-400" />
-                    ) : (
-                      <Share2 className="w-3.5 h-3.5 text-amber-400" />
-                    )}
-                    <span>{copiedSlug ? t.marketplace.linkCopied : t.marketplace.copyStoreLink}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setQrShareStore(selectedStore)}
-                    className="px-3 py-2 rounded-lg bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/40 text-xs font-bold text-amber-300 flex items-center gap-1.5 min-h-[44px] cursor-pointer"
-                    title={tr('Generar QR personalizado para redes sociales', 'Generate custom QR for social sharing', '生成店铺社交分享二维码')}
-                  >
-                    <QrCode className="w-3.5 h-3.5 shrink-0" />
-                    <span>{tr('QR Tienda', 'Store QR', '店铺二维码')}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard?.writeText(urlBundle.alternateUrl);
-                      setCopiedSubdomainSlug(true);
-                      setTimeout(() => setCopiedSubdomainSlug(false), 2000);
-                    }}
-                    className="hidden sm:inline-flex px-3 py-2 rounded-lg bg-[#111114] border border-emerald-500/25 hover:border-emerald-400/50 text-xs text-emerald-300 font-mono items-center gap-1.5 min-h-[44px] cursor-pointer"
-                    title={tr('Copiar enlace HTTPS directo de tienda', 'Copy certified HTTPS store URL', '复制已认证的 HTTPS 店铺直达链接')}
-                  >
-                    <ShieldCheck className="w-3.5 h-3.5 shrink-0 text-emerald-400" />
-                    <span className="truncate max-w-[180px]">
-                      {copiedSubdomainSlug
-                        ? tr('¡Enlace HTTPS copiado!', 'HTTPS link copied!', 'HTTPS 链接已复制!')
-                        : `/@${urlBundle.slug}`}
-                    </span>
-                  </button>
-
-                  <a
-                    href={shareIntents.whatsapp}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-2.5 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 hover:bg-emerald-500/20 text-emerald-300 text-xs font-semibold inline-flex items-center gap-1 min-h-[44px]"
-                    title={tr('Compartir en WhatsApp', 'Share on WhatsApp', '分享到 WhatsApp')}
-                  >
-                    <MessageCircle className="w-3.5 h-3.5" />
-                    <span className="hidden md:inline">WA</span>
-                  </a>
-                  <a
-                    href={shareIntents.facebook}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-2.5 py-2 rounded-lg bg-[#111114] border border-white/[0.08] hover:border-sky-400/40 text-zinc-300 hover:text-sky-300 text-xs font-semibold inline-flex items-center gap-1 min-h-[44px]"
-                    title={tr('Compartir en Facebook', 'Share on Facebook', '分享到 Facebook')}
-                  >
-                    <span>FB</span>
-                  </a>
-                  <a
-                    href={shareIntents.x}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-2.5 py-2 rounded-lg bg-[#111114] border border-white/[0.08] hover:border-zinc-400 text-zinc-300 hover:text-white text-xs font-semibold inline-flex items-center gap-1 min-h-[44px]"
-                    title={tr('Compartir en X', 'Share on X', '分享到 X')}
-                  >
-                    <span>X</span>
-                  </a>
-                </>
-              );
-            })()}
-
-            <button
-              onClick={() => setIsCartOpen(true)}
-              className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs sm:text-sm flex items-center gap-2 shadow-lg shadow-amber-500/20 min-h-[44px] cursor-pointer"
-            >
-              <ShoppingCart className="w-4 h-4" />
-              <span>{t.marketplace.cartBtn} ({cartItemCount})</span>
-              {cartItemCount > 0 && (
-                <span className="font-mono bg-[#09090b]/20 px-1.5 py-0.5 rounded text-xs">
-                  ${cartSubtotalUSD.toFixed(2)}
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <div className="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#0B0F1E]/75 border border-[#22D3EE]/20 text-xs font-mono text-slate-200 tabular-nums whitespace-nowrap">
+                <span className="text-slate-400">BCV</span>
+                <span className="text-[#22D3EE] font-semibold">
+                  {exchangeRate.toFixed(2)} Bs.
                 </span>
-              )}
+              </div>
+
+              <div className="flex items-center bg-[#0B0F1E]/75 border border-[#22D3EE]/20 rounded-xl p-0.5">
+                {(['es', 'en', 'zh'] as const).map((code) => (
+                  <button
+                    key={code}
+                    type="button"
+                    onClick={() => setLang(code)}
+                    className={`min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                      lang === code
+                        ? 'aurora-btn-primary font-bold'
+                        : 'text-slate-300 hover:text-white'
+                    }`}
+                  >
+                    {code === 'zh' ? '中文' : code.toUpperCase()}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setRequestFeedback(null);
+                  setReqEmail((prev) => prev || customerEmail || user?.email || '');
+                  setReqPhone((prev) => prev || customerPhone || '');
+                  setIsRequestModalOpen(true);
+                }}
+                className="min-h-[40px] px-3 py-2 rounded-xl aurora-btn-secondary text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+                title={tr(
+                  'Enviar solicitud, cotización o pregunta a esta tienda',
+                  'Send request, quote or question to this store',
+                  '向该店铺发送咨询或报价请求'
+                )}
+              >
+                <MessageCircle className="w-4 h-4 text-[#22D3EE] shrink-0" />
+                <span className="hidden sm:inline">{tr('Solicitud', 'Request', '咨询')}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setQrShareStore(selectedStore)}
+                className="min-h-[40px] px-3 py-2 rounded-xl aurora-btn-secondary text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+                title={tr(
+                  'Compartir QR o enlace de este catálogo',
+                  'Share QR or link for this catalog',
+                  '分享此店铺购物目录二维码或链接'
+                )}
+              >
+                <QrCode className="w-4 h-4 text-[#8B5CF6] shrink-0" />
+                <span className="hidden sm:inline">{tr('QR', 'QR', '二维码')}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsCartOpen(true)}
+                className="min-h-[40px] px-4 py-2 rounded-xl aurora-btn-primary font-bold text-xs sm:text-sm flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <ShoppingCart className="w-4 h-4 shrink-0" />
+                <span>{t.marketplace.cartBtn} ({cartItemCount})</span>
+                {cartItemCount > 0 && (
+                  <span className="font-mono bg-[#0B0F1E]/25 px-1.5 py-0.5 rounded text-xs tabular-nums">
+                    ${cartSubtotalUSD.toFixed(2)}
+                  </span>
+                )}
+              </button>
+            </div>
+          </header>
+        ) : (
+          /* Standard Platform Directory Storefront Bar (preserves all existing buttons + adds Copy Catalog Link) */
+          <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 min-w-0">
+            <button
+              onClick={() => {
+                setSelectedStore(null);
+                setIsCartOpen(false);
+                setCompletedOrder(null);
+                setSlugNotFoundTarget(null);
+                setResolvingSlugTarget(null);
+              }}
+              className="px-3.5 py-2 rounded-xl aurora-btn-secondary text-xs sm:text-sm font-medium flex items-center gap-2 min-h-[44px] cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4 shrink-0" />
+              <span>{t.marketplace.backToDir}</span>
             </button>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  void copyTextToClipboard(storeCatalogUrl).then((ok) => {
+                    if (ok) {
+                      setCatalogLinkCopied(true);
+                      window.setTimeout(() => setCatalogLinkCopied(false), 1800);
+                    }
+                  });
+                }}
+                className="px-3.5 py-2 rounded-xl bg-[#34D399]/15 hover:bg-[#34D399]/25 border border-[#34D399]/40 text-xs sm:text-sm font-bold text-[#34D399] flex items-center gap-1.5 min-h-[44px] cursor-pointer whitespace-nowrap"
+                title={tr(
+                  'Copiar enlace web tipo catálogo (solo compra) para redes sociales',
+                  'Copy catalog-only buying link for social networks',
+                  '复制可分享至社交媒体的纯购物目录链接'
+                )}
+              >
+                {catalogLinkCopied ? (
+                  <Check className="w-4 h-4 shrink-0" />
+                ) : (
+                  <Copy className="w-4 h-4 shrink-0" />
+                )}
+                <span>
+                  {catalogLinkCopied
+                    ? tr('Catálogo Copiado', 'Catalog Copied', '已复制目录链接')
+                    : tr('Link Catálogo', 'Catalog Link', '目录链接')}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setRequestFeedback(null);
+                  setReqEmail((prev) => prev || customerEmail || user?.email || '');
+                  setReqPhone((prev) => prev || customerPhone || '');
+                  setIsRequestModalOpen(true);
+                }}
+                className="px-3.5 py-2 rounded-xl aurora-btn-secondary text-xs sm:text-sm font-bold text-[#22D3EE] flex items-center gap-1.5 min-h-[44px] cursor-pointer whitespace-nowrap"
+              >
+                <MessageCircle className="w-4 h-4 shrink-0" />
+                <span>{tr('Enviar Solicitud', 'Send Request', '发送咨询请求')}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setQrShareStore(selectedStore)}
+                className="px-3.5 py-2 rounded-xl aurora-btn-secondary text-xs sm:text-sm font-bold text-[#8B5CF6] border-[#8B5CF6]/40 flex items-center gap-1.5 min-h-[44px] cursor-pointer whitespace-nowrap"
+                title={tr(
+                  'Escanea o descarga el QR para entrar directo a esta tienda',
+                  'Scan or download the QR to open this store directly',
+                  '扫码或下载二维码直接访问此店铺'
+                )}
+              >
+                <QrCode className="w-4 h-4 shrink-0" />
+                <span>{tr('QR Tienda', 'Store QR', '店铺二维码')}</span>
+              </button>
+
+              <button
+                onClick={() => setIsCartOpen(true)}
+                className="px-4 py-2 rounded-xl aurora-btn-primary font-bold text-xs sm:text-sm flex items-center gap-2 min-h-[44px] cursor-pointer whitespace-nowrap"
+              >
+                <ShoppingCart className="w-4 h-4" />
+                <span>{t.marketplace.cartBtn} ({cartItemCount})</span>
+                {cartItemCount > 0 && (
+                  <span className="font-mono bg-[#0B0F1E]/25 px-1.5 py-0.5 rounded text-xs tabular-nums">
+                    ${cartSubtotalUSD.toFixed(2)}
+                  </span>
+                )}
+              </button>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Store Editorial Cover Hero Header */}
         {(() => {
@@ -960,8 +1133,8 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
             availableStoreSizes.length > 0;
           const heroBackdrop = isApparelStore ? fashionBoutiqueImg : editorialStorefrontImg;
           return (
-            <div className="relative overflow-hidden bg-[#111114] border border-white/[0.08] rounded-2xl min-w-0 shadow-2xl shadow-black/60">
-              <div className="relative h-36 sm:h-44 w-full overflow-hidden bg-[#09090b]">
+            <div className="relative overflow-hidden aurora-glass-deep aurora-enter rounded-2xl min-w-0 shadow-2xl">
+              <div className="relative h-36 sm:h-44 w-full overflow-hidden bg-[#0B0F1E]">
                 {!failedImageKeys[`store-hero-${selectedStore.id}`] ? (
                   <img
                     src={heroBackdrop}
@@ -973,22 +1146,22 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                         [`store-hero-${selectedStore.id}`]: true,
                       }))
                     }
-                    className="w-full h-full object-cover object-center opacity-55"
+                    className="w-full h-full object-cover object-center opacity-50"
                   />
                 ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-zinc-900 via-[#111114] to-[#09090b]" />
+                  <div className="w-full h-full bg-gradient-to-br from-[#141A33] via-[#0B0F1E] to-[#141A33]" />
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-[#111114] via-[#111114]/65 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0B0F1E] via-[#0B0F1E]/65 to-transparent" />
                 <div className="absolute top-3.5 left-4 right-4 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
-                  <span className="text-amber-400 font-semibold uppercase tracking-wider">
+                  <span className="text-[#22D3EE] font-semibold uppercase tracking-wider">
                     {translateCategoryLabel(selectedStore.category, lang) || tr('Tienda Verificada', 'Verified Store', '认证店铺')}
                     {isApparelStore && availableStoreSizes.length > 0 && (
-                      <span className="text-zinc-300">
+                      <span className="text-slate-300">
                         {' '}· {tr(`${availableStoreSizes.length} tallas disponibles`, `${availableStoreSizes.length} sizes available`, `${availableStoreSizes.length} 种尺码可选`)}
                       </span>
                     )}
                   </span>
-                  <span className="text-zinc-300 tabular-nums">
+                  <span className="text-slate-300 tabular-nums">
                     {products.length} {tr('productos en catálogo', 'products in catalog', '件在售商品')}
                   </span>
                 </div>
@@ -996,7 +1169,7 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
 
               <div className="relative px-4 sm:px-6 pb-5 sm:pb-6 -mt-10 sm:-mt-12 flex flex-col md:flex-row md:items-end justify-between gap-5 min-w-0">
                 <div className="flex flex-col sm:flex-row sm:items-end gap-4 min-w-0 flex-1">
-                  <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-[#09090b] border-2 border-[#111114] ring-1 ring-amber-400/40 overflow-hidden shrink-0 flex items-center justify-center shadow-xl">
+                  <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-[#0B0F1E] border-2 border-[#0B0F1E] ring-1 ring-[#22D3EE]/45 overflow-hidden shrink-0 flex items-center justify-center shadow-xl">
                     {selectedStore.logoUrl && !failedImageKeys[`store-logo-${selectedStore.id}`] ? (
                       <img
                         src={selectedStore.logoUrl}
@@ -1011,27 +1184,27 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <Store className="w-9 h-9 text-amber-400" />
+                      <Store className="w-9 h-9 text-[#22D3EE]" />
                     )}
                   </div>
 
                   <div className="space-y-1.5 min-w-0 flex-1 pt-1">
                     <div className="flex flex-wrap items-center gap-2.5">
-                      <h1 className="text-2xl sm:text-3xl font-bold text-zinc-50 font-display tracking-tight break-words">
+                      <h1 className="text-2xl sm:text-3xl font-bold text-[#F1F5F9] font-display tracking-tight break-words">
                         {selectedStore.storeName}
                       </h1>
-                      <span className="inline-flex items-center gap-1 text-emerald-400 text-xs font-semibold">
+                      <span className="inline-flex items-center gap-1 text-[#34D399] text-xs font-semibold">
                         <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                         <span>{t.marketplace.verifiedBadge}</span>
                       </span>
                       {storeReputation && (
-                        <span className="inline-flex items-center gap-1 text-amber-300 text-xs font-mono tabular-nums">
+                        <span className="inline-flex items-center gap-1 text-[#FBBF24] text-xs font-mono tabular-nums">
                           <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400 shrink-0" />
                           <span>{storeReputation.avg}</span>
-                          <span className="text-zinc-400 font-sans">({storeReputation.count})</span>
+                          <span className="text-slate-400 font-sans">({storeReputation.count})</span>
                         </span>
                       )}
-                      <span className="inline-flex items-center gap-1 text-sky-400 text-xs font-medium">
+                      <span className="inline-flex items-center gap-1 text-[#22D3EE] text-xs font-medium">
                         <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                         <span>
                           {tr('Checkout seguro', 'Verified checkout', '安全结账')}
@@ -1039,63 +1212,61 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                       </span>
                     </div>
 
-                    <p className="text-xs sm:text-sm text-zinc-300">
+                    <p className="text-xs sm:text-sm text-slate-300">
                       {t.marketplace.registeredTo}{' '}
-                      <strong className="text-white">{selectedStore.registeredOwnerName}</strong>
+                      <strong className="text-[#F1F5F9]">{selectedStore.registeredOwnerName}</strong>
                       {selectedStore.rif && (
-                        <span className="ml-2 font-mono text-amber-300">· RIF {selectedStore.rif}</span>
+                        <span className="ml-2 font-mono text-[#22D3EE]">· RIF {selectedStore.rif}</span>
                       )}
                     </p>
 
                     {selectedStore.description && (
-                      <p className="text-xs sm:text-sm text-zinc-400 max-w-2xl leading-relaxed">
+                      <p className="text-xs sm:text-sm text-slate-400 max-w-2xl leading-relaxed">
                         {selectedStore.description}
                       </p>
                     )}
 
-                    <div className="flex flex-wrap items-center gap-2 pt-1">
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/25 text-amber-300 font-mono text-[11px]">
-                        <Link2 className="w-3 h-3 shrink-0" />
-                        <span>/@{selectedStore.slug}</span>
-                      </span>
-                      {getSocialPlatformEntries(selectedStore.socialLinks).map((entry) => (
-                        <a
-                          key={entry.meta.key}
-                          href={entry.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#09090b] border border-white/[0.1] hover:border-amber-400/50 text-[11px] font-semibold text-zinc-200 hover:text-amber-300 transition-colors"
-                          title={entry.displayHandle}
-                        >
-                          <span className="font-mono text-amber-400">{entry.meta.badgeText}</span>
-                          <span>{entry.meta.label}</span>
-                          <ExternalLink className="w-3 h-3 opacity-70" />
-                        </a>
-                      ))}
-                    </div>
+                    {getSocialPlatformEntries(selectedStore.socialLinks).length > 0 && (
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        {getSocialPlatformEntries(selectedStore.socialLinks).map((entry) => (
+                          <a
+                            key={entry.meta.key}
+                            href={entry.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl aurora-btn-secondary text-[11px] font-semibold"
+                            title={entry.displayHandle}
+                          >
+                            <span className="font-mono text-[#22D3EE]">{entry.meta.badgeText}</span>
+                            <span>{entry.meta.label}</span>
+                            <ExternalLink className="w-3 h-3 opacity-70" />
+                          </a>
+                        ))}
+                      </div>
+                    )}
 
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-xs text-zinc-400">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-xs text-slate-400">
                       {selectedStore.nationalShippingEnabled && (
-                        <span className="inline-flex items-center gap-1.5 text-zinc-300">
-                          <Truck className="w-3.5 h-3.5 text-amber-400" />
+                        <span className="inline-flex items-center gap-1.5 text-slate-300">
+                          <Truck className="w-3.5 h-3.5 text-[#22D3EE]" />
                           {t.marketplace.nationalShipping} ({selectedStore.nationalCouriers || 'MRW / Zoom / Tealca'})
                         </span>
                       )}
                       {selectedStore.localDeliveryEnabled && (
-                        <span className="inline-flex items-center gap-1.5 text-zinc-300 tabular-nums">
+                        <span className="inline-flex items-center gap-1.5 text-slate-300 tabular-nums">
                           {selectedStore.nationalShippingEnabled && (
-                            <span className="text-zinc-600" aria-hidden="true">·</span>
+                            <span className="text-slate-600" aria-hidden="true">·</span>
                           )}
-                          <Bike className="w-3.5 h-3.5 text-emerald-400" />
+                          <Bike className="w-3.5 h-3.5 text-[#34D399]" />
                           {t.marketplace.localDelivery} (${(selectedStore.localDeliveryFeeUSD || 0).toFixed(2)} USD)
                         </span>
                       )}
                       {selectedStore.pickupEnabled && (
-                        <span className="inline-flex items-center gap-1.5 text-zinc-300">
+                        <span className="inline-flex items-center gap-1.5 text-slate-300">
                           {(selectedStore.nationalShippingEnabled || selectedStore.localDeliveryEnabled) && (
-                            <span className="text-zinc-600" aria-hidden="true">·</span>
+                            <span className="text-slate-600" aria-hidden="true">·</span>
                           )}
-                          <MapPin className="w-3.5 h-3.5 text-sky-400" />
+                          <MapPin className="w-3.5 h-3.5 text-[#8B5CF6]" />
                           {t.marketplace.localPickup}
                         </span>
                       )}
@@ -1107,7 +1278,7 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                   href={`https://wa.me/${normalizeVenezuelanPhone(selectedStore.businessWhatsapp)}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 shrink-0 min-h-[44px] transition-colors"
+                  className="px-4 py-2.5 rounded-xl bg-[#34D399]/18 hover:bg-[#34D399]/28 text-[#34D399] border border-[#34D399]/40 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 shrink-0 min-h-[44px] transition-colors"
                 >
                   <MessageCircle className="w-4 h-4" />
                   <span>{t.marketplace.storeWhatsapp}</span>
@@ -1118,14 +1289,14 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
         })()}
 
         {/* Storefront Buyer Clarity Bar (Payment Accounts + Rate + Quick How-To) */}
-        <div className="bg-[#111114] border border-white/[0.08] rounded-2xl p-4 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs min-w-0">
+        <div className="aurora-card rounded-2xl p-4 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs min-w-0">
           <div className="flex items-start gap-2.5 min-w-0">
-            <Wallet className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+            <Wallet className="w-4 h-4 text-[#34D399] shrink-0 mt-0.5" />
             <div className="min-w-0">
-              <div className="font-semibold text-zinc-100">
+              <div className="font-semibold text-[#F1F5F9]">
                 {tr('Métodos de pago aceptados', 'Accepted payment methods', '本店支持的付款方式')}
               </div>
-              <p className="text-[11px] text-zinc-400 truncate">
+              <p className="text-[11px] text-slate-400 truncate">
                 {storePaymentMethods.length > 0
                   ? storePaymentMethods
                       .map(
@@ -1143,12 +1314,12 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
           </div>
 
           <div className="flex items-start gap-2.5 min-w-0">
-            <ShoppingCart className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <ShoppingCart className="w-4 h-4 text-[#22D3EE] shrink-0 mt-0.5" />
             <div className="min-w-0">
-              <div className="font-semibold text-zinc-100">
+              <div className="font-semibold text-[#F1F5F9]">
                 {tr('Cómo comprar aquí', 'How to buy here', '如何在此店下单购买')}
               </div>
-              <p className="text-[11px] text-zinc-400 leading-snug">
+              <p className="text-[11px] text-slate-400 leading-snug">
                 {tr(
                   'Elige artículo y talla, abre tu Carrito, selecciona entrega y descarga tu factura PDF.',
                   'Pick item & size, open Cart, choose delivery & payment, and get your PDF receipt.',
@@ -1159,12 +1330,12 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
           </div>
 
           <div className="flex items-start gap-2.5 min-w-0">
-            <Globe className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+            <Globe className="w-4 h-4 text-[#8B5CF6] shrink-0 mt-0.5" />
             <div className="min-w-0">
-              <div className="font-semibold text-zinc-100 tabular-nums">
+              <div className="font-semibold text-[#F1F5F9] tabular-nums">
                 {tr('Tasa BCV:', 'Live BCV Rate:', 'BCV 实时汇率：')} {exchangeRate.toFixed(2)} Bs./USD
               </div>
-              <p className="text-[11px] text-zinc-400 leading-snug">
+              <p className="text-[11px] text-slate-400 leading-snug">
                 {tr(
                   'Navegas esta tienda en tu idioma elegido sin alterar la vista de otros compradores.',
                   'Browsing in your personal language without affecting other customers.',
@@ -1177,23 +1348,23 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
 
         {/* Completed Order Banner (Dual Invoice + Store Sales System Confirmation) */}
         {completedOrder && (
-          <div className="bg-emerald-950/50 border border-emerald-500/40 rounded-2xl p-5 space-y-4">
+          <div className="aurora-card bg-[#34D399]/[0.08] border border-[#34D399]/40 rounded-2xl p-5 space-y-4">
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
               <div className="space-y-1">
-                <div className="flex items-center gap-2 text-emerald-300 font-bold text-sm">
+                <div className="flex items-center gap-2 text-[#34D399] font-bold text-sm">
                   <CheckCircle2 className="w-5 h-5 shrink-0" />
                   <span>
                     {t.marketplace.invoiceWord} #{completedOrder.order.invoiceNumber} {t.marketplace.orderBannerTitle} {completedOrder.store.storeName}
                   </span>
                 </div>
-                <p className="text-xs text-zinc-300">
+                <p className="text-xs text-slate-300">
                   {t.common.total}: ${completedOrder.order.totalUSD.toFixed(2)} USD (
                   {completedOrder.order.totalBs.toLocaleString('es-VE', { minimumFractionDigits: 2 })}{' '}
                   Bs.) · {getShippingTypeLabel(completedOrder.order.shippingType)} ·{' '}
                   {translatePaymentMethodLabel(completedOrder.order.paymentMethod, lang)}
                 </p>
                 {!completedOrder.registeredInCloud && (
-                  <p className="text-[11px] font-mono text-amber-300">
+                  <p className="text-[11px] font-mono text-[#FBBF24]">
                     {tr(
                       'Modo Offline: Factura PDF generada localmente y pedido guardado en cola para sincronizar automáticamente al volver internet.',
                       'Offline Mode: Dual PDF invoice generated locally and order queued for automatic cloud sync when internet returns.',
@@ -1213,7 +1384,7 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                       lang
                     )
                   }
-                  className="px-3.5 py-2 rounded-lg bg-[#111114] border border-amber-500/40 hover:border-amber-400 text-xs font-semibold text-amber-300 flex items-center gap-1.5 min-h-[40px]"
+                  className="px-3.5 py-2 rounded-xl aurora-btn-secondary text-xs font-semibold text-[#22D3EE] flex items-center gap-1.5 min-h-[40px] cursor-pointer"
                 >
                   <FileText className="w-4 h-4" />
                   <span>{t.marketplace.clientPdfBtn}</span>
@@ -1228,7 +1399,7 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                       lang
                     )
                   }
-                  className="px-3.5 py-2 rounded-lg bg-[#111114] border border-emerald-500/40 hover:border-emerald-400 text-xs font-semibold text-emerald-300 flex items-center gap-1.5 min-h-[40px]"
+                  className="px-3.5 py-2 rounded-xl aurora-btn-secondary border-[#34D399]/40 text-xs font-semibold text-[#34D399] flex items-center gap-1.5 min-h-[40px] cursor-pointer"
                 >
                   <FileText className="w-4 h-4" />
                   <span>{t.marketplace.ownerPdfBtn}</span>
@@ -1243,9 +1414,9 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                       lang
                     )
                   }
-                  className="px-3.5 py-2 rounded-lg bg-zinc-900 border border-white/[0.1] hover:border-white text-xs font-semibold text-white flex items-center gap-1.5 min-h-[40px]"
+                  className="px-3.5 py-2 rounded-xl aurora-btn-secondary text-xs font-semibold flex items-center gap-1.5 min-h-[40px] cursor-pointer"
                 >
-                  <FileText className="w-4 h-4 text-zinc-300" />
+                  <FileText className="w-4 h-4 text-slate-300" />
                   <span>{t.marketplace.dualPdfBtn}</span>
                 </button>
                 <a
@@ -1256,7 +1427,7 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white flex items-center gap-1.5 min-h-[40px]"
+                  className="px-4 py-2 rounded-xl bg-[#34D399]/18 hover:bg-[#34D399]/28 text-[#34D399] border border-[#34D399]/40 text-xs font-bold flex items-center gap-1.5 min-h-[40px]"
                 >
                   <MessageCircle className="w-4 h-4" />
                   <span>{t.marketplace.waOrderBtn}</span>
@@ -1267,20 +1438,20 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
         )}
 
         {/* Product Search, Category Tabs & Size Filters */}
-        <div className="space-y-3 bg-[#111114] border border-white/[0.08] rounded-2xl p-4 min-w-0">
+        <div className="space-y-3 aurora-card rounded-2xl p-4 min-w-0">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div className="relative flex-1 max-w-md">
-              <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#22D3EE] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={productQuery}
                 onChange={(e) => setProductQuery(e.target.value)}
                 placeholder={t.marketplace.searchProductsPlaceholder}
-                className="w-full pl-10 pr-4 py-2.5 bg-[#09090b] border border-white/[0.08] rounded-xl text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
+                className="w-full pl-10 pr-4 py-2.5 aurora-input rounded-xl text-sm placeholder:text-slate-400"
               />
             </div>
 
-            <div className="text-xs font-mono text-zinc-400 tabular-nums">
+            <div className="text-xs font-mono text-slate-400 tabular-nums">
               {filteredProducts.length}{' '}
               {tr(
                 filteredProducts.length === 1 ? 'producto encontrado' : 'productos encontrados',
@@ -1292,17 +1463,17 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
 
           {productCategories.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5 pt-1">
-              <span className="text-[11px] font-medium text-zinc-500 mr-1 inline-flex items-center gap-1">
+              <span className="text-[11px] font-medium text-slate-500 mr-1 inline-flex items-center gap-1">
                 <Tag className="w-3 h-3" />
                 {tr('Categoría:', 'Category:', '分类:')}
               </span>
               <button
                 type="button"
                 onClick={() => setProductCategoryFilter('all')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors min-h-[34px] ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors min-h-[34px] cursor-pointer ${
                   productCategoryFilter === 'all'
-                    ? 'bg-amber-400 text-zinc-950'
-                    : 'bg-[#09090b] border border-white/[0.08] text-zinc-300 hover:border-white/[0.2]'
+                    ? 'aurora-btn-primary'
+                    : 'aurora-btn-secondary'
                 }`}
               >
                 {t.common.all}
@@ -1312,10 +1483,10 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                   key={cat}
                   type="button"
                   onClick={() => setProductCategoryFilter(cat)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors min-h-[34px] ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-colors min-h-[34px] cursor-pointer ${
                     productCategoryFilter.toLowerCase() === cat.toLowerCase()
-                      ? 'bg-amber-400 text-zinc-950 font-semibold'
-                      : 'bg-[#09090b] border border-white/[0.08] text-zinc-300 hover:border-white/[0.2]'
+                      ? 'aurora-btn-primary font-semibold'
+                      : 'aurora-btn-secondary'
                   }`}
                 >
                   {translateCategoryLabel(cat, lang)}
@@ -1326,17 +1497,17 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
 
           {availableStoreSizes.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-white/[0.06]">
-              <span className="text-[11px] font-medium text-amber-400 mr-1 inline-flex items-center gap-1">
+              <span className="text-[11px] font-medium text-[#22D3EE] mr-1 inline-flex items-center gap-1">
                 <Ruler className="w-3.5 h-3.5" />
                 {tr('Filtrar por Talla:', 'Filter by Size:', '按尺码筛选:')}
               </span>
               <button
                 type="button"
                 onClick={() => setProductSizeFilter('all')}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold transition-colors min-h-[32px] ${
+                className={`px-2.5 py-1 rounded-xl text-[11px] font-mono font-semibold transition-colors min-h-[32px] cursor-pointer ${
                   productSizeFilter === 'all'
-                    ? 'bg-amber-400 text-zinc-950'
-                    : 'bg-[#09090b] border border-white/[0.08] text-zinc-300 hover:border-amber-400/40'
+                    ? 'aurora-btn-primary'
+                    : 'aurora-btn-secondary'
                 }`}
               >
                 {t.common.all}
@@ -1346,10 +1517,10 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                   key={size}
                   type="button"
                   onClick={() => setProductSizeFilter(size)}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold transition-colors min-h-[32px] min-w-[36px] ${
+                  className={`px-2.5 py-1 rounded-xl text-[11px] font-mono font-semibold transition-colors min-h-[32px] min-w-[36px] cursor-pointer ${
                     productSizeFilter.toLowerCase() === size.toLowerCase()
-                      ? 'bg-amber-400 text-zinc-950'
-                      : 'bg-[#09090b] border border-white/[0.08] text-zinc-200 hover:border-amber-400/50'
+                      ? 'aurora-btn-primary'
+                      : 'aurora-btn-secondary'
                   }`}
                 >
                   {size}
@@ -1361,12 +1532,12 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
 
         {/* Store Product Grid */}
         {filteredProducts.length === 0 ? (
-          <div className="bg-[#111114] border border-white/[0.08] rounded-2xl p-10 text-center space-y-2">
-            <Package className="w-10 h-10 text-zinc-500 mx-auto" />
-            <p className="text-sm font-semibold text-zinc-300">
+          <div className="aurora-card rounded-2xl p-10 text-center space-y-2">
+            <Package className="w-10 h-10 text-[#22D3EE]/60 mx-auto" />
+            <p className="text-sm font-semibold text-slate-200">
               {t.marketplace.emptyProductsTitle}
             </p>
-            <p className="text-xs text-zinc-500">
+            <p className="text-xs text-slate-400">
               {t.marketplace.emptyProductsDesc}
             </p>
           </div>
@@ -1383,11 +1554,11 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
               return (
                 <div
                   key={product.id}
-                  className="bg-[#111114] border border-white/[0.08] hover:border-amber-400/45 rounded-2xl overflow-hidden flex flex-col transition-all duration-200 group"
+                  className="aurora-card aurora-enter rounded-2xl overflow-hidden flex flex-col transition-all duration-200 group"
                 >
                   <div
                     onClick={() => setQuickViewProduct(product)}
-                    className="aspect-[4/3] bg-[#09090b] relative overflow-hidden flex items-center justify-center cursor-pointer"
+                    className="aspect-[4/3] bg-[#0B0F1E]/75 relative overflow-hidden flex items-center justify-center cursor-pointer"
                   >
                     {product.imageUrl && !failedImageKeys[`prod-${product.id}`] ? (
                       <img
@@ -1403,15 +1574,15 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                         className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500"
                       />
                     ) : (
-                      <div className="flex flex-col items-center justify-center gap-1.5 text-zinc-600">
-                        <Package className="w-11 h-11 text-amber-400/40" />
-                        <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
+                      <div className="flex flex-col items-center justify-center gap-1.5 text-slate-500">
+                        <Package className="w-11 h-11 text-[#22D3EE]/45" />
+                        <span className="text-[10px] font-mono uppercase tracking-wider text-slate-500">
                           {translateCategoryLabel(product.category, lang) || tr('Artículo', 'Item', '商品')}
                         </span>
                       </div>
                     )}
                     {product.category && (
-                      <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-[#09090b]/85 border border-white/[0.12] text-[10px] font-semibold text-amber-300">
+                      <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-md bg-[#0B0F1E]/85 backdrop-blur-md border border-[#22D3EE]/25 text-[10px] font-semibold text-[#22D3EE]">
                         {translateCategoryLabel(product.category, lang)}
                       </span>
                     )}
@@ -1421,7 +1592,7 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                         e.stopPropagation();
                         setQuickViewProduct(product);
                       }}
-                      className="absolute top-2.5 right-2.5 w-8 h-8 rounded-lg bg-[#09090b]/85 border border-white/[0.12] hover:border-amber-400/60 text-zinc-200 hover:text-amber-300 flex items-center justify-center transition-colors"
+                      className="absolute top-2.5 right-2.5 w-8 h-8 rounded-xl bg-[#0B0F1E]/85 backdrop-blur-md border border-[#22D3EE]/25 hover:border-[#22D3EE]/60 text-slate-200 hover:text-[#22D3EE] flex items-center justify-center transition-colors cursor-pointer"
                       title={tr('Vista rápida y tallas', 'Quick view & sizes', '快速查看与尺码')}
                       aria-label={tr('Vista rápida y tallas', 'Quick view & sizes', '快速查看与尺码')}
                     >
@@ -1434,26 +1605,26 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                       {renderStars(product.rating)}
                       <h3
                         onClick={() => setQuickViewProduct(product)}
-                        className="text-sm font-bold text-white group-hover:text-amber-300 transition-colors line-clamp-2 font-display cursor-pointer"
+                        className="text-sm font-bold text-[#F1F5F9] group-hover:text-[#22D3EE] transition-colors line-clamp-2 font-display cursor-pointer"
                       >
                         {product.name}
                       </h3>
-                      <p className="text-xs text-zinc-400 line-clamp-2">{product.description}</p>
+                      <p className="text-xs text-slate-400 line-clamp-2">{product.description}</p>
                     </div>
 
                     {pSizes.length > 0 && (
                       <div className="pt-2 border-t border-white/[0.06] space-y-1.5">
                         <div className="flex items-center justify-between text-[11px]">
-                          <span className="text-zinc-400 font-medium inline-flex items-center gap-1">
-                            <Ruler className="w-3 h-3 text-amber-400" />
+                          <span className="text-slate-400 font-medium inline-flex items-center gap-1">
+                            <Ruler className="w-3 h-3 text-[#22D3EE]" />
                             {tr('Talla:', 'Size:', '尺码:')}{' '}
-                            <strong className="text-amber-300 font-mono">{activeSize}</strong>
+                            <strong className="text-[#22D3EE] font-mono">{activeSize}</strong>
                           </span>
                           {product.sizeGuide && (
                             <button
                               type="button"
                               onClick={() => setQuickViewProduct(product)}
-                              className="text-[10px] text-amber-400 hover:text-amber-300 underline underline-offset-2"
+                              className="text-[10px] text-[#22D3EE] hover:text-[#8B5CF6] underline underline-offset-2 cursor-pointer"
                             >
                               {tr('Guía de tallas', 'Size guide', '尺码表')}
                             </button>
@@ -1472,10 +1643,10 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                                     [product.id]: sz,
                                   }))
                                 }
-                                className={`min-w-[34px] min-h-[30px] px-2 rounded-md text-[11px] font-mono font-semibold transition-all ${
+                                className={`min-w-[34px] min-h-[30px] px-2 rounded-lg text-[11px] font-mono font-semibold transition-all cursor-pointer ${
                                   isSelected
-                                    ? 'bg-amber-400 text-zinc-950 shadow-sm'
-                                    : 'bg-[#09090b] border border-white/[0.1] text-zinc-200 hover:border-amber-400/50'
+                                    ? 'aurora-btn-primary'
+                                    : 'aurora-btn-secondary'
                                 }`}
                               >
                                 {translateSizeTokenLabel(sz, lang)}
@@ -1489,17 +1660,17 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                     <div className="pt-2 border-t border-white/[0.08] space-y-2.5">
                       <div className="flex items-baseline justify-between gap-2">
                         <div className="min-w-0">
-                          <span className="text-lg font-extrabold text-amber-400 font-mono tabular-nums">
+                          <span className="text-lg font-extrabold text-[#22D3EE] font-mono tabular-nums">
                             ${product.priceUSD.toFixed(2)}
                           </span>
-                          <span className="block text-[11px] text-zinc-400 font-mono tabular-nums">
+                          <span className="block text-[11px] text-slate-400 font-mono tabular-nums">
                             {(product.priceUSD * exchangeRate).toLocaleString('es-VE', {
                               minimumFractionDigits: 2,
                             })}{' '}
                             Bs.
                           </span>
                         </div>
-                        <span className="text-[11px] font-mono text-zinc-400 tabular-nums shrink-0">
+                        <span className="text-[11px] font-mono text-slate-400 tabular-nums shrink-0">
                           {t.common.stock}: {product.stock} {translateUnitLabel(product.unit || 'und', lang, product.stock !== 1)}
                         </span>
                       </div>
@@ -1510,7 +1681,7 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                           setIsCartOpen(true);
                         }}
                         disabled={product.stock <= 0 || remainingStock <= 0}
-                        className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.98] disabled:bg-zinc-900 disabled:text-zinc-500 text-zinc-950 font-bold text-xs flex items-center justify-center gap-1.5 transition-all min-h-[44px]"
+                        className="w-full py-2.5 rounded-xl aurora-btn-primary disabled:opacity-40 disabled:cursor-not-allowed text-xs flex items-center justify-center gap-1.5 min-h-[44px] cursor-pointer"
                       >
                         <ShoppingCart className="w-3.5 h-3.5" />
                         <span>
@@ -1534,15 +1705,15 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
         {/* Quick View PDP Modal */}
         {quickViewProduct && (
           <div
-            className="fixed inset-0 z-[75] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+            className="fixed inset-0 z-[75] bg-[#0B0F1E]/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
             onClick={() => setQuickViewProduct(null)}
           >
             <div
-              className="w-full max-w-3xl bg-[#111114] border border-white/[0.12] rounded-2xl overflow-hidden shadow-2xl my-auto"
+              className="w-full max-w-3xl aurora-glass-deep aurora-enter border border-[#22D3EE]/30 rounded-2xl overflow-hidden shadow-2xl my-auto"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="grid grid-cols-1 md:grid-cols-12">
-                <div className="md:col-span-5 bg-[#09090b] relative aspect-[4/3] md:aspect-auto md:min-h-[340px] flex items-center justify-center">
+                <div className="md:col-span-5 bg-[#0B0F1E]/80 relative aspect-[4/3] md:aspect-auto md:min-h-[340px] flex items-center justify-center">
                   {quickViewProduct.imageUrl && !failedImageKeys[`prod-${quickViewProduct.id}`] ? (
                     <img
                       src={quickViewProduct.imageUrl}
@@ -1557,7 +1728,7 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <Package className="w-14 h-14 text-amber-400/40" />
+                    <Package className="w-14 h-14 text-[#22D3EE]/45" />
                   )}
                 </div>
 
@@ -1565,20 +1736,20 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-3">
                       <div className="space-y-1 min-w-0">
-                        <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-amber-400">
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-[#22D3EE]">
                           <span>{translateCategoryLabel(quickViewProduct.category, lang) || tr('Catálogo', 'Catalog', '目录')}</span>
                           {quickViewProduct.sku && (
-                            <span className="text-zinc-500">· SKU: {quickViewProduct.sku}</span>
+                            <span className="text-slate-500">· SKU: {quickViewProduct.sku}</span>
                           )}
                         </div>
-                        <h2 className="text-xl sm:text-2xl font-bold text-white font-display">
+                        <h2 className="text-xl sm:text-2xl font-bold text-[#F1F5F9] font-display">
                           {quickViewProduct.name}
                         </h2>
                       </div>
                       <button
                         type="button"
                         onClick={() => setQuickViewProduct(null)}
-                        className="w-9 h-9 rounded-lg bg-[#09090b] border border-white/[0.1] text-zinc-400 hover:text-white flex items-center justify-center shrink-0"
+                        className="w-9 h-9 rounded-xl aurora-btn-secondary flex items-center justify-center shrink-0 cursor-pointer"
                         aria-label={t.common.close}
                       >
                         <X className="w-4 h-4" />
@@ -1587,23 +1758,23 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
 
                     {renderStars(quickViewProduct.rating)}
 
-                    <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
+                    <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
                       {quickViewProduct.description}
                     </p>
 
-                    <div className="p-3.5 rounded-xl bg-[#09090b] border border-white/[0.08] flex flex-wrap items-baseline justify-between gap-3">
+                    <div className="p-3.5 rounded-xl bg-[#0B0F1E]/75 border border-[#22D3EE]/20 flex flex-wrap items-baseline justify-between gap-3">
                       <div>
-                        <span className="text-2xl font-extrabold text-amber-400 font-mono tabular-nums">
+                        <span className="text-2xl font-extrabold text-[#22D3EE] font-mono tabular-nums">
                           ${quickViewProduct.priceUSD.toFixed(2)} USD
                         </span>
-                        <span className="block text-xs text-zinc-400 font-mono tabular-nums">
+                        <span className="block text-xs text-slate-400 font-mono tabular-nums">
                           {(quickViewProduct.priceUSD * exchangeRate).toLocaleString('es-VE', {
                             minimumFractionDigits: 2,
                           })}{' '}
                           Bs. BCV
                         </span>
                       </div>
-                      <div className="text-right text-xs font-mono text-zinc-300 tabular-nums">
+                      <div className="text-right text-xs font-mono text-slate-300 tabular-nums">
                         {t.common.stock}: {quickViewProduct.stock} {translateUnitLabel(quickViewProduct.unit || 'und', lang, quickViewProduct.stock !== 1)}
                       </div>
                     </div>
@@ -1614,11 +1785,11 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                       const picked = resolveChosenSize(quickViewProduct);
                       return (
                         <div className="space-y-2 pt-1">
-                          <div className="text-xs font-semibold text-zinc-200 flex items-center gap-1.5">
-                            <Ruler className="w-3.5 h-3.5 text-amber-400" />
+                          <div className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+                            <Ruler className="w-3.5 h-3.5 text-[#22D3EE]" />
                             <span>
                               {tr('Selecciona tu talla:', 'Select your size:', '选择尺码:')}{' '}
-                              <span className="text-amber-400 font-mono">{translateSizeTokenLabel(picked, lang)}</span>
+                              <span className="text-[#22D3EE] font-mono">{translateSizeTokenLabel(picked, lang)}</span>
                             </span>
                           </div>
                           <div className="flex flex-wrap gap-2">
@@ -1634,10 +1805,10 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                                       [quickViewProduct.id]: sz,
                                     }))
                                   }
-                                  className={`min-w-[44px] min-h-[38px] px-3 rounded-lg text-xs font-mono font-bold transition-all ${
+                                  className={`min-w-[44px] min-h-[38px] px-3 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer ${
                                     active
-                                      ? 'bg-amber-400 text-zinc-950 shadow-md shadow-amber-500/20'
-                                      : 'bg-[#09090b] border border-white/[0.12] text-zinc-200 hover:border-amber-400/50'
+                                      ? 'aurora-btn-primary'
+                                      : 'aurora-btn-secondary'
                                   }`}
                                 >
                                   {translateSizeTokenLabel(sz, lang)}
@@ -1650,12 +1821,12 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                     })()}
 
                     {quickViewProduct.sizeGuide && (
-                      <div className="p-3 rounded-xl bg-amber-500/[0.06] border border-amber-400/25 text-xs text-zinc-200 space-y-1">
-                        <div className="font-semibold text-amber-300 flex items-center gap-1.5">
+                      <div className="p-3 rounded-xl bg-[#22D3EE]/[0.06] border border-[#22D3EE]/25 text-xs text-slate-200 space-y-1">
+                        <div className="font-semibold text-[#22D3EE] flex items-center gap-1.5">
                           <Ruler className="w-3.5 h-3.5" />
                           <span>{tr('Guía de tallas / Medidas', 'Size guide / Fit notes', '尺码对照与版型说明')}</span>
                         </div>
-                        <p className="text-zinc-300 leading-relaxed whitespace-pre-line">
+                        <p className="text-slate-300 leading-relaxed whitespace-pre-line">
                           {quickViewProduct.sizeGuide}
                         </p>
                       </div>
@@ -1677,7 +1848,7 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                             setQuickViewProduct(null);
                             setIsCartOpen(true);
                           }}
-                          className="flex-1 py-3 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:bg-zinc-900 disabled:text-zinc-500 text-zinc-950 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 min-h-[46px]"
+                          className="flex-1 py-3 px-4 rounded-xl aurora-btn-primary disabled:opacity-40 text-xs sm:text-sm flex items-center justify-center gap-2 min-h-[46px] cursor-pointer"
                         >
                           <ShoppingCart className="w-4 h-4" />
                           <span>
@@ -1701,29 +1872,29 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
 
         {/* Per-Store Shopping Cart & Custom Invoice Checkout Modal/Drawer */}
         {isCartOpen && (
-          <div className="fixed inset-0 z-[70] bg-black/75 backdrop-blur-sm flex justify-end">
-            <div className="w-full max-w-lg bg-[#09090b] border-l border-white/[0.08] h-[100dvh] safe-area-top safe-area-bottom overflow-y-auto p-4 sm:p-6 space-y-5">
-              <div className="flex items-center justify-between border-b border-white/[0.08] pb-4 gap-2">
+          <div className="fixed inset-0 z-[70] bg-[#0B0F1E]/85 backdrop-blur-md flex justify-end">
+            <div className="w-full max-w-lg aurora-glass-deep border-l border-cyan-400/25 h-[100dvh] safe-area-top safe-area-bottom overflow-y-auto p-4 sm:p-6 space-y-5 shadow-2xl">
+              <div className="flex items-center justify-between border-b border-cyan-400/15 pb-4 gap-2">
                 <div className="min-w-0">
-                  <h2 className="text-base sm:text-lg font-bold text-white font-display flex items-center gap-2 truncate">
-                    <ShoppingCart className="w-5 h-5 text-amber-400 shrink-0" />
+                  <h2 className="text-base sm:text-lg font-semibold text-slate-100 font-display flex items-center gap-2 truncate">
+                    <ShoppingCart className="w-5 h-5 text-cyan-400 shrink-0" />
                     <span className="truncate">{t.marketplace.cartDrawerTitle} · {selectedStore.storeName}</span>
                   </h2>
-                  <p className="text-[11px] text-zinc-400">
+                  <p className="text-[11px] text-slate-400">
                     {t.marketplace.cartDrawerSub}
                   </p>
                 </div>
                 <button
                   onClick={() => setIsCartOpen(false)}
-                  className="px-3.5 py-2 min-h-[44px] rounded-lg bg-[#111114] border border-white/[0.1] text-xs font-semibold text-zinc-300 hover:text-white shrink-0"
+                  className="aurora-btn-secondary px-3.5 py-2 min-h-[44px] rounded-xl text-xs font-semibold shrink-0"
                 >
                   {t.common.close}
                 </button>
               </div>
 
               {activeCart.length === 0 ? (
-                <div className="py-12 text-center text-zinc-400 text-sm space-y-2">
-                  <ShoppingCart className="w-10 h-10 text-slate-700 mx-auto" />
+                <div className="py-12 text-center text-slate-400 text-sm space-y-2">
+                  <ShoppingCart className="w-10 h-10 text-slate-600 mx-auto" />
                   <p>{t.marketplace.cartEmpty}</p>
                 </div>
               ) : (
@@ -1736,21 +1907,21 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                       return (
                         <div
                           key={lineKey}
-                          className="bg-[#111114] border border-white/[0.08] rounded-xl p-3 flex items-center justify-between gap-2.5"
+                          className="aurora-card rounded-2xl p-3.5 flex items-center justify-between gap-2.5"
                         >
                           <div className="min-w-0 flex-1 space-y-1">
-                            <div className="text-xs font-bold text-white truncate">
+                            <div className="text-xs font-semibold text-slate-100 truncate">
                               {item.product.name}
                             </div>
                             {itemSizes.length > 0 ? (
-                              <div className="flex items-center gap-1.5 text-[11px] text-zinc-300">
-                                <span className="text-zinc-400">{tr('Talla:', 'Size:', '尺码:')}</span>
+                              <div className="flex items-center gap-1.5 text-[11px] text-slate-300">
+                                <span className="text-slate-400">{tr('Talla:', 'Size:', '尺码:')}</span>
                                 <select
                                   value={item.selectedSize || itemSizes[0]}
                                   onChange={(e) =>
                                     changeCartItemSize(item.product.id, item.selectedSize, e.target.value)
                                   }
-                                  className="px-1.5 py-0.5 rounded bg-[#09090b] border border-amber-400/35 text-[11px] font-mono text-amber-300"
+                                  className="aurora-input px-2 py-0.5 rounded-lg text-[11px] font-mono text-cyan-300"
                                 >
                                   {itemSizes.map((sz) => (
                                     <option key={sz} value={sz}>
@@ -1760,11 +1931,11 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                                 </select>
                               </div>
                             ) : item.selectedSize ? (
-                              <div className="text-[11px] font-mono text-amber-300">
+                              <div className="text-[11px] font-mono text-cyan-300">
                                 {tr('Talla:', 'Size:', '尺码:')} {translateSizeTokenLabel(item.selectedSize, lang)}
                               </div>
                             ) : null}
-                            <div className="text-[11px] text-amber-400 font-mono tabular-nums">
+                            <div className="text-[11px] text-cyan-300 font-mono tabular-nums">
                               ${item.product.priceUSD.toFixed(2)} {t.marketplace.eachUnit} · {t.common.subtotal}: $
                               {(item.product.priceUSD * item.quantity).toFixed(2)}
                             </div>
@@ -1773,17 +1944,17 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                             <button
                               type="button"
                               onClick={() => updateCartQty(item.product.id, -1, item.selectedSize)}
-                              className="w-10 h-10 rounded-lg bg-zinc-900 hover:bg-zinc-800 active:scale-95 flex items-center justify-center text-white"
+                              className="w-10 h-10 rounded-xl bg-[#141A33]/90 border border-cyan-400/20 hover:border-cyan-400/45 active:scale-95 flex items-center justify-center text-slate-100 transition-colors"
                             >
                               <Minus className="w-4 h-4" />
                             </button>
-                            <span className="w-7 text-center text-xs font-mono font-bold text-white tabular-nums">
+                            <span className="w-7 text-center text-xs font-mono font-bold text-slate-100 tabular-nums">
                               {item.quantity}
                             </span>
                             <button
                               type="button"
                               onClick={() => updateCartQty(item.product.id, 1, item.selectedSize)}
-                              className="w-10 h-10 rounded-lg bg-zinc-900 hover:bg-zinc-800 active:scale-95 flex items-center justify-center text-white"
+                              className="w-10 h-10 rounded-xl bg-[#141A33]/90 border border-cyan-400/20 hover:border-cyan-400/45 active:scale-95 flex items-center justify-center text-slate-100 transition-colors"
                             >
                               <Plus className="w-4 h-4" />
                             </button>
@@ -1792,7 +1963,7 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                               onClick={() =>
                                 updateCartQty(item.product.id, -item.quantity, item.selectedSize)
                               }
-                              className="w-10 h-10 rounded-lg bg-red-950/50 hover:bg-red-900/60 active:scale-95 flex items-center justify-center text-red-400 ml-0.5"
+                              className="w-10 h-10 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 active:scale-95 flex items-center justify-center text-rose-300 ml-0.5 transition-colors"
                               title={tr('Quitar', 'Remove', '移除')}
                               aria-label={tr('Quitar', 'Remove', '移除')}
                             >
@@ -1806,8 +1977,8 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
 
                   {/* Google sign-in option for cloud persistence */}
                   {!user && (
-                    <div className="bg-[#111114] border border-amber-500/30 rounded-xl p-3 space-y-2.5">
-                      <div className="text-[11px] text-zinc-300">
+                    <div className="aurora-card rounded-2xl p-3.5 space-y-2.5 border border-cyan-400/25">
+                      <div className="text-[11px] text-slate-300">
                         {t.marketplace.googlePrompt}
                       </div>
                       <GoogleAuthButton
@@ -1823,7 +1994,7 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                   )}
 
                   {user && (
-                    <div className="flex items-center gap-2 text-[11px] text-emerald-300 bg-emerald-950/30 border border-emerald-500/30 rounded-lg px-3 py-2">
+                    <div className="flex items-center gap-2 text-[11px] text-emerald-300 bg-emerald-500/10 border border-emerald-400/30 rounded-xl px-3 py-2">
                       <UserCheck className="w-4 h-4 shrink-0" />
                       <span className="truncate">
                         {t.marketplace.cloudLinked} {user.email}
@@ -1846,13 +2017,13 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                         onChange={(e) => setBotTrapWebsite(e.target.value)}
                       />
                     </div>
-                    <div className="text-xs font-bold uppercase tracking-wider text-amber-400">
+                    <div className="text-xs font-semibold uppercase tracking-wider text-cyan-400">
                       {t.marketplace.checkoutSection}
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <div>
-                        <label className="text-[11px] text-zinc-400 block mb-1">
+                        <label className="text-[11px] text-slate-400 block mb-1">
                           {t.marketplace.buyerNameLabel}
                         </label>
                         <input
@@ -1861,11 +2032,11 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                           value={customerName}
                           onChange={(e) => setCustomerName(e.target.value)}
                           placeholder={t.marketplace.buyerNamePlaceholder}
-                          className="w-full px-3 py-2 bg-[#111114] border border-white/[0.1] rounded-lg text-xs text-white"
+                          className="aurora-input w-full px-3 py-2 rounded-xl text-sm sm:text-xs"
                         />
                       </div>
                       <div>
-                        <label className="text-[11px] text-zinc-400 block mb-1">
+                        <label className="text-[11px] text-slate-400 block mb-1">
                           {t.marketplace.buyerRifLabel}
                         </label>
                         <input
@@ -1873,11 +2044,11 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                           value={customerRif}
                           onChange={(e) => setCustomerRif(e.target.value)}
                           placeholder="V-12345678"
-                          className="w-full px-3 py-2 bg-[#111114] border border-white/[0.1] rounded-lg text-xs text-white"
+                          className="aurora-input w-full px-3 py-2 rounded-xl text-sm sm:text-xs"
                         />
                       </div>
                       <div>
-                        <label className="text-[11px] text-zinc-400 block mb-1">
+                        <label className="text-[11px] text-slate-400 block mb-1">
                           {t.marketplace.buyerPhoneLabel}
                         </label>
                         <input
@@ -1886,17 +2057,17 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                           value={customerPhone}
                           onChange={(e) => setCustomerPhone(e.target.value)}
                           placeholder="+58 414 0000000"
-                          className="w-full px-3 py-2 bg-[#111114] border border-white/[0.1] rounded-lg text-xs text-white"
+                          className="aurora-input w-full px-3 py-2 rounded-xl text-sm sm:text-xs"
                         />
                       </div>
                       <div>
-                        <label className="text-[11px] text-zinc-400 block mb-1">
+                        <label className="text-[11px] text-slate-400 block mb-1">
                           {t.marketplace.paymentMethodLabel}
                         </label>
                         <select
                           value={paymentMethod}
                           onChange={(e) => setPaymentMethod(e.target.value)}
-                          className="w-full px-3 py-2 bg-[#111114] border border-white/[0.1] rounded-lg text-xs text-white"
+                          className="aurora-input w-full px-3 py-2 rounded-xl text-sm sm:text-xs"
                         >
                           {storePaymentMethods.length > 0 ? (
                             storePaymentMethods.map((m) => (
@@ -1942,9 +2113,9 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                         .filter(Boolean)
                         .join('\n');
                       return (
-                        <div className="p-3 rounded-xl bg-[#111114] border border-emerald-500/30 space-y-2 text-xs">
+                        <div className="p-3.5 rounded-2xl aurora-card border border-emerald-400/30 space-y-2 text-xs">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-bold text-emerald-300">
+                            <span className="font-semibold text-emerald-300">
                               {tr('Datos de Cobro', 'Payment Details', '收款账户信息')} · {translatedName} ({activeMethodInfo.currency})
                             </span>
                             <button
@@ -1954,7 +2125,7 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                                 setCopiedPaymentDetails(true);
                                 setTimeout(() => setCopiedPaymentDetails(false), 2000);
                               }}
-                              className="px-2 py-1 rounded bg-[#09090b] border border-white/[0.1] text-[11px] text-zinc-200 hover:border-emerald-400 flex items-center gap-1 shrink-0"
+                              className="aurora-btn-secondary px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1 shrink-0"
                             >
                               {copiedPaymentDetails ? (
                                 <Check className="w-3 h-3 text-emerald-400" />
@@ -1969,18 +2140,18 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                             </button>
                           </div>
                           {activeMethodInfo.accountHolder && (
-                            <div className="text-[11px] text-zinc-400">
+                            <div className="text-[11px] text-slate-400">
                               {tr('Titular:', 'Holder:', '户名：')}{' '}
-                              <span className="text-zinc-200">
+                              <span className="text-slate-200">
                                 {activeMethodInfo.accountHolder}
                               </span>
                             </div>
                           )}
-                          <div className="text-[11px] font-mono text-zinc-100 whitespace-pre-line">
+                          <div className="text-[11px] font-mono text-slate-100 whitespace-pre-line">
                             {activeMethodInfo.accountDetails}
                           </div>
                           {activeMethodInfo.instructions && (
-                            <div className="text-[11px] text-amber-200/90">
+                            <div className="text-[11px] text-cyan-200/90">
                               {translateCommonPaymentInstruction(activeMethodInfo.instructions, lang)}
                             </div>
                           )}
@@ -2007,13 +2178,13 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                                 />
                               </button>
                               <div className="space-y-1.5 min-w-0">
-                                <div className="text-[11px] font-semibold text-amber-300 flex items-center gap-1">
+                                <div className="text-[11px] font-semibold text-cyan-300 flex items-center gap-1">
                                   <QrCode className="w-3.5 h-3.5 shrink-0" />
                                   <span>
                                     {tr('Código QR para Pagar Directo', 'Direct Scan Payment QR', '支持直接扫码付款')}
                                   </span>
                                 </div>
-                                <p className="text-[10px] text-zinc-400 leading-snug">
+                                <p className="text-[10px] text-slate-400 leading-snug">
                                   {tr(
                                     'Escanea desde Binance, Bybit o tu billetera y luego finaliza tu pedido.',
                                     'Scan from Binance, Bybit, or your wallet app, then confirm your order.',
@@ -2030,7 +2201,7 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                                       accountDetails: activeMethodInfo.accountDetails,
                                     })
                                   }
-                                  className="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                                  className="aurora-btn-secondary px-2.5 py-1.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
                                 >
                                   <Maximize2 className="w-3 h-3" />
                                   <span>{tr('Ampliar / Escanear QR', 'Zoom / Scan QR', '放大 / 扫码')}</span>
@@ -2043,7 +2214,7 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                     })()}
 
                     <div>
-                      <label className="text-[11px] text-zinc-400 block mb-1">
+                      <label className="text-[11px] text-slate-400 block mb-1">
                         {t.marketplace.deliveryMethodLabel}
                       </label>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -2051,10 +2222,10 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                           <button
                             type="button"
                             onClick={() => setShippingType('Envío Nacional')}
-                            className={`p-2 rounded-lg border text-xs font-semibold text-left ${
+                            className={`p-2.5 rounded-xl border text-xs font-semibold text-left transition-colors ${
                               shippingType === 'Envío Nacional'
-                                ? 'bg-amber-500/15 border-amber-400 text-amber-300'
-                                : 'bg-[#111114] border-white/[0.1] text-zinc-300'
+                                ? 'bg-cyan-400/15 border-cyan-400 text-cyan-300'
+                                : 'bg-[#141A33]/75 border-cyan-400/20 text-slate-300 hover:border-cyan-400/45'
                             }`}
                           >
                             {t.marketplace.nationalShipping}
@@ -2064,10 +2235,10 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                           <button
                             type="button"
                             onClick={() => setShippingType('Delivery Local')}
-                            className={`p-2 rounded-lg border text-xs font-semibold text-left ${
+                            className={`p-2.5 rounded-xl border text-xs font-semibold text-left transition-colors ${
                               shippingType === 'Delivery Local'
-                                ? 'bg-emerald-500/15 border-emerald-400 text-emerald-300'
-                                : 'bg-[#111114] border-white/[0.1] text-zinc-300'
+                                ? 'bg-emerald-400/15 border-emerald-400 text-emerald-300'
+                                : 'bg-[#141A33]/75 border-cyan-400/20 text-slate-300 hover:border-cyan-400/45'
                             }`}
                           >
                             {t.marketplace.localDelivery} (${(selectedStore.localDeliveryFeeUSD || 0).toFixed(2)})
@@ -2077,10 +2248,10 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                           <button
                             type="button"
                             onClick={() => setShippingType('Retiro en Tienda')}
-                            className={`p-2 rounded-lg border text-xs font-semibold text-left ${
+                            className={`p-2.5 rounded-xl border text-xs font-semibold text-left transition-colors ${
                               shippingType === 'Retiro en Tienda'
-                                ? 'bg-sky-500/15 border-sky-400 text-sky-300'
-                                : 'bg-[#111114] border-white/[0.1] text-zinc-300'
+                                ? 'bg-violet-400/15 border-violet-400 text-violet-300'
+                                : 'bg-[#141A33]/75 border-cyan-400/20 text-slate-300 hover:border-cyan-400/45'
                             }`}
                           >
                             {t.marketplace.localPickup}
@@ -2091,7 +2262,7 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
 
                     {shippingType !== 'Retiro en Tienda' && (
                       <div>
-                        <label className="text-[11px] text-zinc-400 block mb-1">
+                        <label className="text-[11px] text-slate-400 block mb-1">
                           {shippingType === 'Envío Nacional'
                             ? `${t.marketplace.deliveryDetailNational} (${selectedStore.nationalCouriers || 'MRW, Zoom, Tealca'})`
                             : `${t.marketplace.deliveryDetailLocal} (${translateDeliveryZoneLabel(selectedStore.localDeliveryZone || 'Local', lang)})`}
@@ -2101,28 +2272,28 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                           value={shippingDetails}
                           onChange={(e) => setShippingDetails(e.target.value)}
                           placeholder={t.marketplace.deliveryDetailPlaceholder}
-                          className="w-full px-3 py-2 bg-[#111114] border border-white/[0.1] rounded-lg text-xs text-white"
+                          className="aurora-input w-full px-3 py-2 rounded-xl text-sm sm:text-xs"
                         />
                       </div>
                     )}
 
                     {/* Totals Summary */}
-                    <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-3.5 space-y-1.5 text-xs">
-                      <div className="flex justify-between text-zinc-400">
+                    <div className="aurora-card rounded-2xl p-3.5 space-y-1.5 text-xs">
+                      <div className="flex justify-between text-slate-400">
                         <span>{t.marketplace.itemsSummaryLabel} ({cartItemCount}):</span>
-                        <span className="font-mono">${cartSubtotalUSD.toFixed(2)} USD</span>
+                        <span className="font-mono tabular-nums">${cartSubtotalUSD.toFixed(2)} USD</span>
                       </div>
-                      <div className="flex justify-between text-zinc-400">
+                      <div className="flex justify-between text-slate-400">
                         <span>{t.marketplace.shippingCostLabel} ({getShippingTypeLabel(shippingType)}):</span>
-                        <span className="font-mono">${shippingFeeUSD.toFixed(2)} USD</span>
+                        <span className="font-mono tabular-nums">${shippingFeeUSD.toFixed(2)} USD</span>
                       </div>
-                      <div className="flex justify-between text-sm font-bold text-white pt-1.5 border-t border-white/[0.08]">
+                      <div className="flex justify-between text-sm font-semibold text-slate-100 pt-1.5 border-t border-white/[0.08]">
                         <span>{t.marketplace.totalInvoiceLabel}</span>
-                        <span className="font-mono text-amber-400">${totalUSD.toFixed(2)} USD</span>
+                        <span className="font-mono text-cyan-300 tabular-nums">${totalUSD.toFixed(2)} USD</span>
                       </div>
-                      <div className="flex justify-between text-xs text-zinc-300">
+                      <div className="flex justify-between text-xs text-slate-300">
                         <span>{t.marketplace.bcvEquivLabel} ({exchangeRate.toFixed(2)}):</span>
-                        <span className="font-mono">
+                        <span className="font-mono tabular-nums">
                           {totalBs.toLocaleString('es-VE', { minimumFractionDigits: 2 })} Bs.
                         </span>
                       </div>
@@ -2132,7 +2303,7 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                     </div>
 
                     {orderError && (
-                      <div className="p-3 rounded-xl bg-red-950/60 border border-red-500/40 text-xs text-red-200">
+                      <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-400/35 text-xs text-rose-200">
                         {orderError}
                       </div>
                     )}
@@ -2140,7 +2311,7 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                     <button
                       type="submit"
                       disabled={isSubmittingOrder}
-                      className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-zinc-950 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 min-h-[46px]"
+                      className="aurora-btn-primary w-full py-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 min-h-[46px]"
                     >
                       <FileText className="w-4 h-4" />
                       <span>
@@ -2170,9 +2341,291 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
         <StoreQrShareModal
           isOpen={Boolean(qrShareStore)}
           store={qrShareStore}
+          defaultDestination="catalog"
           onClose={() => setQrShareStore(null)}
-          onVisitStore={(st) => setSelectedStore(st)}
+          onVisitStore={(st, dest) => {
+            const slug = normalizeStoreSubdomainSlug(st.slug || st.id) || st.id;
+            setSelectedStore(st);
+            if (typeof window !== 'undefined') {
+              const target = dest === 'catalog' ? `/catalogo/@${slug}` : `/@${slug}`;
+              if (window.location.pathname !== target) {
+                window.history.pushState({}, '', target);
+                window.dispatchEvent(new PopStateEvent('popstate'));
+              }
+            }
+          }}
         />
+
+        {/* Customer Request / Inquiry Modal */}
+        {isRequestModalOpen && selectedStore && (
+          <div className="fixed inset-0 z-50 bg-[#0B0F1E]/85 backdrop-blur-md flex items-center justify-center p-4">
+            <div className="w-full max-w-lg aurora-glass-deep border border-cyan-400/25 rounded-2xl p-5 sm:p-6 space-y-4 shadow-2xl">
+              <div className="flex items-start justify-between gap-3 border-b border-white/[0.08] pb-3">
+                <div>
+                  <h3 className="text-base font-semibold text-slate-100 font-display">
+                    {tr(
+                      `Enviar Solicitud a ${selectedStore.storeName}`,
+                      `Send Request to ${selectedStore.storeName}`,
+                      `向 ${selectedStore.storeName} 发送请求`
+                    )}
+                  </h3>
+                  <p className="text-[11px] text-slate-400 mt-0.5">
+                    {tr(
+                      'Tu solicitud llegará directo al panel del administrador de la tienda para seguimiento.',
+                      'Your request goes directly to the store administrator panel for follow-up.',
+                      '您的请求将直接送达商家管理后台跟进处理。'
+                    )}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsRequestModalOpen(false)}
+                  className="aurora-btn-secondary p-2 rounded-xl text-slate-300 hover:text-white"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  setRequestFeedback(null);
+                  setIsSendingRequest(true);
+                  try {
+                    let activeUser = user;
+                    if (!activeUser || !activeUser.emailVerified) {
+                      activeUser = await signInWithGoogleAccount();
+                      setUser(activeUser);
+                    }
+                    if (!activeUser || !activeUser.emailVerified) {
+                      setRequestFeedback({
+                        ok: false,
+                        text: tr('Inicia sesión con Google verificado para enviar tu solicitud.', 'Verified Google sign-in required.', '请先使用 Google 账号登录。'),
+                      });
+                      setIsSendingRequest(false);
+                      return;
+                    }
+                    await createCustomerRequest(activeUser, selectedStore, {
+                      requestType: reqType,
+                      subject: reqSubject,
+                      message: reqMessage,
+                      customerName: customerName.trim() || activeUser.displayName || 'Cliente',
+                      customerEmail: reqEmail.trim() || activeUser.email || undefined,
+                      customerPhone: reqPhone.trim() || customerPhone.trim() || undefined,
+                      productName: reqProductName.trim() || undefined,
+                      orderRef: reqOrderRef.trim() || undefined,
+                    });
+                    setReqSubject('');
+                    setReqMessage('');
+                    setReqProductName('');
+                    setReqOrderRef('');
+                    setRequestFeedback({
+                      ok: true,
+                      text: tr(
+                        'Solicitud enviada al administrador de la tienda.',
+                        'Request sent to store administrator.',
+                        '请求已发送给店铺管理员。'
+                      ),
+                    });
+                  } catch (err) {
+                    setRequestFeedback({
+                      ok: false,
+                      text: err instanceof Error ? err.message : tr('Error enviando solicitud.', 'Error sending request.', '发送请求失败。'),
+                    });
+                  } finally {
+                    setIsSendingRequest(false);
+                  }
+                }}
+                className="space-y-3 text-xs"
+              >
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-slate-300 block mb-1">
+                      {tr('Tipo de Solicitud *', 'Request Type *', '请求类型 *')}
+                    </label>
+                    <select
+                      value={reqType}
+                      onChange={(e) => setReqType(e.target.value as CustomerRequestType)}
+                      className="aurora-input w-full px-3 py-2 rounded-xl text-sm sm:text-xs"
+                    >
+                      <option value="consulta_producto">{tr('Consulta de Producto', 'Product Inquiry', '商品咨询')}</option>
+                      <option value="cotizacion">{tr('Solicitar Cotización / Mayor', 'Request Quote / Wholesale', '请求报价/批发')}</option>
+                      <option value="pedido_especial">{tr('Pedido Especial / Talla', 'Special Order / Size', '定制/特殊尺码')}</option>
+                      <option value="soporte_envio">{tr('Soporte de Envío / Guía', 'Shipping Support', '物流支持')}</option>
+                      <option value="reclamo">{tr('Reclamo / Garantía', 'Claim / Warranty', '售后申诉')}</option>
+                      <option value="otro">{tr('Otro', 'Other', '其他')}</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-slate-300 block mb-1">
+                      {tr('Teléfono / WhatsApp', 'Phone / WhatsApp', '联系电话')}
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={30}
+                      value={reqPhone}
+                      onChange={(e) => setReqPhone(e.target.value)}
+                      placeholder="+58 412 0000000"
+                      className="aurora-input w-full px-3 py-2 rounded-xl text-sm sm:text-xs"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-slate-300 block mb-1">
+                    {tr('Asunto *', 'Subject *', '主题 *')}
+                  </label>
+                  <input
+                    required
+                    type="text"
+                    maxLength={140}
+                    value={reqSubject}
+                    onChange={(e) => setReqSubject(e.target.value)}
+                    placeholder={tr('Ej: Disponibilidad al mayor o envío a Valencia', 'Ex: Stock question or shipping to Valencia', '例如：咨询批发价格或配送时间')}
+                    className="aurora-input w-full px-3 py-2 rounded-xl text-sm sm:text-xs"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-slate-300 block mb-1">
+                      {tr('Producto (opcional)', 'Product (optional)', '相关商品（可选）')}
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={140}
+                      value={reqProductName}
+                      onChange={(e) => setReqProductName(e.target.value)}
+                      placeholder={tr('Nombre del producto', 'Product name', '商品名称')}
+                      className="aurora-input w-full px-3 py-2 rounded-xl text-sm sm:text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-slate-300 block mb-1">
+                      {tr('Correo Electrónico (respuesta)', 'Email Address (for follow-up)', '联系邮箱')}
+                    </label>
+                    <input
+                      type="email"
+                      maxLength={160}
+                      value={reqEmail}
+                      onChange={(e) => setReqEmail(e.target.value)}
+                      placeholder={user?.email || 'tucorreo@ejemplo.com'}
+                      className="aurora-input w-full px-3 py-2 rounded-xl text-sm sm:text-xs"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-slate-300 block mb-1">
+                    {tr('Detalle de tu solicitud *', 'Request details *', '详细说明 *')}
+                  </label>
+                  <textarea
+                    required
+                    rows={3}
+                    maxLength={1500}
+                    value={reqMessage}
+                    onChange={(e) => setReqMessage(e.target.value)}
+                    placeholder={tr('Describe tu consulta, pedido especial o número de orden...', 'Describe your inquiry, special request or order number...', '请详细描述您的需求、定制要求或订单号...')}
+                    className="aurora-input w-full px-3 py-2 rounded-xl text-sm sm:text-xs"
+                  />
+                </div>
+
+                {requestFeedback && (
+                  <div
+                    className={`p-3 rounded-xl border text-xs ${
+                      requestFeedback.ok
+                        ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300'
+                        : 'bg-rose-500/15 border-rose-400/35 text-rose-200'
+                    }`}
+                  >
+                    {requestFeedback.text}
+                  </div>
+                )}
+
+                <div className="flex justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setIsRequestModalOpen(false)}
+                    className="aurora-btn-secondary px-4 py-2 rounded-xl font-semibold min-h-[44px]"
+                  >
+                    {t.common.close}
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSendingRequest}
+                    className="aurora-btn-primary px-5 py-2 rounded-xl font-bold min-h-[44px] disabled:opacity-50"
+                  >
+                    {isSendingRequest
+                      ? tr('Enviando...', 'Sending...', '发送中...')
+                      : !user
+                        ? tr('Entrar con Google y Enviar', 'Sign in & Send', 'Google 登录并发送')
+                        : tr('Enviar Solicitud', 'Send Request', '提交请求')}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {catalogOnly && (
+          <footer className="pt-4 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+            <span>
+              © {new Date().getFullYear()} {selectedStore.storeName} ·{' '}
+              {tr('Catálogo Online de Compra', 'Online Buying Catalog', '在线选购目录')}
+            </span>
+            <span className="font-mono tabular-nums">
+              {tr('Tasa BCV', 'BCV Rate', 'BCV 汇率')}: {exchangeRate.toFixed(2)} Bs./USD
+            </span>
+          </footer>
+        )}
+      </section>
+    );
+  }
+
+  if (initialStoreSlug && !slugNotFoundTarget && (resolvingSlugTarget || !storesLoaded)) {
+    const cleanTargetLabel =
+      normalizeStoreSubdomainSlug(initialStoreSlug.replace(/^@+/, '')) || initialStoreSlug;
+    return (
+      <section className="max-w-3xl mx-auto px-4 sm:px-6 py-16 sm:py-24 w-full min-w-0">
+        <div className="aurora-glass-deep rounded-2xl p-8 sm:p-10 text-center space-y-4 shadow-2xl">
+          <div className="w-10 h-10 rounded-full border-2 border-cyan-400/25 border-t-cyan-400 animate-spin mx-auto" />
+          <div className="space-y-1.5">
+            <h1 className="text-lg sm:text-xl font-semibold text-slate-100 font-display">
+              {catalogOnly
+                ? tr(
+                    `Abriendo catálogo de compra /@${cleanTargetLabel}`,
+                    `Opening buying catalog /@${cleanTargetLabel}`,
+                    `正在打开在线购物目录 /@${cleanTargetLabel}`
+                  )
+                : tr(
+                    `Abriendo perfil oficial /@${cleanTargetLabel}`,
+                    `Opening storefront /@${cleanTargetLabel}`,
+                    `正在进入官方店铺主页 /@${cleanTargetLabel}`
+                  )}
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-400">
+              {tr(
+                'Cargando catálogo, precios y métodos de pago QR de la tienda...',
+                'Loading store catalog, prices and QR payment methods...',
+                '正在加载商品目录、价格与二维码收款方式...'
+              )}
+            </p>
+          </div>
+          {!catalogOnly && (
+            <button
+              type="button"
+              onClick={() => {
+                setResolvingSlugTarget(null);
+                setSlugNotFoundTarget(null);
+                onActiveStoreChangeRef.current?.(null, [], true);
+              }}
+              className="aurora-btn-secondary inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer min-h-[40px]"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>{t.marketplace.backToDir}</span>
+            </button>
+          )}
+        </div>
       </section>
     );
   }
@@ -2183,21 +2636,21 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8 w-full min-w-0">
       {/* Editorial Directory Hero Banner */}
-      <div className="obsidian-surface rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-w-0 shadow-2xl shadow-black/60">
+      <div className="aurora-card rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-w-0 shadow-2xl">
         <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-6 min-w-0">
           <div className="space-y-3 min-w-0">
-            <div className="inline-flex items-center gap-2 text-amber-400 text-xs font-semibold">
+            <div className="inline-flex items-center gap-2 text-cyan-400 text-xs font-semibold">
               <ShieldCheck className="w-4 h-4 shrink-0" />
               <span>{t.marketplace.badge}</span>
             </div>
-            <h1 className="text-2xl sm:text-4xl font-bold text-zinc-50 font-display tracking-tight text-balance">
+            <h1 className="text-2xl sm:text-4xl font-semibold text-slate-100 font-display tracking-tight text-balance">
               {t.marketplace.title}
             </h1>
-            <p className="text-sm sm:text-base text-zinc-400 leading-relaxed max-w-2xl">
+            <p className="text-sm sm:text-base text-slate-400 leading-relaxed max-w-2xl">
               {t.marketplace.subtitle}
             </p>
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-mono text-zinc-400 pt-1">
-              <span className="text-amber-400 font-semibold">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-mono text-slate-400 pt-1">
+              <span className="text-cyan-300 font-semibold">
                 {tr('Moda y Tallas', 'Apparel & Sizes', '服饰尺码支持')}
               </span>
               <span aria-hidden="true">·</span>
@@ -2210,7 +2663,7 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
           <div className="flex flex-wrap items-center gap-3">
             <button
               onClick={onNavigateMerchant}
-              className="px-5 py-3 rounded-lg bg-amber-400 hover:bg-amber-300 text-zinc-950 font-semibold text-sm flex items-center justify-center gap-2 shadow-[0_6px_24px_-6px_rgba(245,158,11,0.4)] transition-colors shrink-0 min-h-[44px]"
+              className="aurora-btn-primary px-5 py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 shrink-0 min-h-[44px]"
             >
               <Store className="w-4 h-4" />
               <span>{t.marketplace.registerBtn}</span>
@@ -2219,16 +2672,16 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenVideoGuides('buyers')}
-                className="px-4 py-3 rounded-lg bg-[#09090b] hover:bg-zinc-900 border border-white/[0.12] hover:border-amber-400/40 text-zinc-100 font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors shrink-0 min-h-[44px]"
+                className="aurora-btn-secondary px-4 py-3 rounded-xl font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 shrink-0 min-h-[44px]"
               >
-                <Video className="w-4 h-4 text-amber-400 shrink-0" />
+                <Video className="w-4 h-4 text-cyan-400 shrink-0" />
                 <span>{tr('Ver Video Guías', 'Watch Video Guides', '观看视频指南')}</span>
               </button>
             )}
           </div>
         </div>
 
-        <div className="lg:col-span-5 relative min-h-[200px] lg:min-h-[260px] bg-[#09090b] overflow-hidden border-t lg:border-t-0 lg:border-l border-white/[0.08]">
+        <div className="lg:col-span-5 relative min-h-[200px] lg:min-h-[260px] bg-[#0B0F1E] overflow-hidden border-t lg:border-t-0 lg:border-l border-cyan-400/15">
           {!failedImageKeys['dir-hero'] ? (
             <img
               src={editorialStorefrontImg}
@@ -2238,14 +2691,14 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
               className="w-full h-full object-cover object-center opacity-80"
             />
           ) : (
-            <div className="w-full h-full bg-gradient-to-br from-zinc-900 to-[#09090b]" />
+            <div className="w-full h-full bg-gradient-to-br from-[#141A33] to-[#0B0F1E]" />
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#09090b] via-[#09090b]/45 to-transparent flex items-end p-5">
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0B0F1E] via-[#0B0F1E]/45 to-transparent flex items-end p-5">
             <div className="w-full flex items-center justify-between gap-3 text-xs">
-              <span className="text-zinc-200 font-semibold">
+              <span className="text-slate-200 font-semibold">
                 {tr('Boutiques, Bodegones & Comercios', 'Boutiques, Retail & Multi-Store', '精品服饰店、百货与多商户商城')}
               </span>
-              <span className="font-mono text-amber-400 font-bold tabular-nums shrink-0">
+              <span className="font-mono text-cyan-300 font-bold tabular-nums shrink-0">
                 {stores.length} {stores.length === 1 ? t.marketplace.activeStoreSingular : t.marketplace.activeStorePlural}
               </span>
             </div>
@@ -2254,16 +2707,16 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
       </div>
 
       {/* Buyer 3-Step Purchase Clarity Strip (Personal Language View) */}
-      <div className="bg-[#111114] border border-white/[0.08] rounded-2xl p-4 grid grid-cols-1 md:grid-cols-3 gap-3.5 text-xs min-w-0">
+      <div className="aurora-card rounded-2xl p-4 grid grid-cols-1 md:grid-cols-3 gap-3.5 text-xs min-w-0">
         <div className="flex items-start gap-2.5 min-w-0">
-          <span className="w-6 h-6 rounded-lg bg-amber-400/15 border border-amber-400/35 text-amber-300 font-mono font-bold flex items-center justify-center shrink-0">
+          <span className="w-6 h-6 rounded-lg bg-cyan-400/15 border border-cyan-400/35 text-cyan-300 font-mono font-bold flex items-center justify-center shrink-0">
             1
           </span>
           <div className="min-w-0">
-            <div className="font-bold text-zinc-100">
+            <div className="font-semibold text-slate-100">
               {tr('Elige tienda, rubro o talla', 'Choose store, category or size', '1. 按品类或尺码挑选认证店铺')}
             </div>
-            <p className="text-[11px] text-zinc-400 leading-snug">
+            <p className="text-[11px] text-slate-400 leading-snug">
               {tr(
                 'Explora tiendas verificadas por categoría, ropa con selector de tallas o buscador.',
                 'Browse verified stores by localized category, apparel sizing, or product search.',
@@ -2274,14 +2727,14 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
         </div>
 
         <div className="flex items-start gap-2.5 min-w-0">
-          <span className="w-6 h-6 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-mono font-bold flex items-center justify-center shrink-0">
+          <span className="w-6 h-6 rounded-lg bg-emerald-400/15 border border-emerald-400/35 text-emerald-300 font-mono font-bold flex items-center justify-center shrink-0">
             2
           </span>
           <div className="min-w-0">
-            <div className="font-bold text-zinc-100">
+            <div className="font-semibold text-slate-100">
               {tr('Precios claros USD + Bs. BCV', 'Clear USD + Live BCV Bs. Pricing', '2. 美元与 BCV 玻利瓦尔透明标价')}
             </div>
-            <p className="text-[11px] text-zinc-400 leading-snug tabular-nums">
+            <p className="text-[11px] text-slate-400 leading-snug tabular-nums">
               {tr(
                 `Tasa del día ${exchangeRate.toFixed(2)} Bs./USD. Verás métodos de cobro y envío antes de confirmar.`,
                 `Live rate ${exchangeRate.toFixed(2)} Bs./USD. See store payment accounts & delivery fees upfront.`,
@@ -2292,14 +2745,14 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
         </div>
 
         <div className="flex items-start gap-2.5 min-w-0">
-          <span className="w-6 h-6 rounded-lg bg-sky-500/15 border border-sky-500/35 text-sky-300 font-mono font-bold flex items-center justify-center shrink-0">
+          <span className="w-6 h-6 rounded-lg bg-violet-400/15 border border-violet-400/35 text-violet-300 font-mono font-bold flex items-center justify-center shrink-0">
             3
           </span>
           <div className="min-w-0">
-            <div className="font-bold text-zinc-100">
+            <div className="font-semibold text-slate-100">
               {tr('Pedido seguro + Factura PDF', 'Order + Instant Dual PDF Receipt', '3. 一键下单生成双联发票')}
             </div>
-            <p className="text-[11px] text-zinc-400 leading-snug">
+            <p className="text-[11px] text-slate-400 leading-snug">
               {tr(
                 'Descarga tu recibo PDF al instante y coordina el despacho directo por WhatsApp en tu idioma.',
                 'Download your PDF invoice instantly and confirm delivery directly on WhatsApp.',
@@ -2314,16 +2767,16 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
       <div className="space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t.marketplace.searchStoresPlaceholder}
-              className="w-full pl-10 pr-4 py-2.5 bg-[#111114] border border-white/[0.08] rounded-xl text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
+              className="aurora-input w-full pl-10 pr-4 py-2.5 rounded-xl text-base sm:text-sm"
             />
           </div>
-          <div className="text-xs text-zinc-400 font-mono tabular-nums">
+          <div className="text-xs text-slate-400 font-mono tabular-nums">
             {filteredStores.length}{' '}
             {filteredStores.length === 1
               ? t.marketplace.activeStoreSingular
@@ -2336,10 +2789,10 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
             <button
               type="button"
               onClick={() => setStoreCategoryFilter('all')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors min-h-[36px] ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all min-h-[38px] ${
                 storeCategoryFilter === 'all'
-                  ? 'bg-amber-400 text-zinc-950'
-                  : 'bg-[#111114] border border-white/[0.08] text-zinc-300 hover:border-white/[0.2]'
+                  ? 'aurora-btn-primary font-bold'
+                  : 'aurora-card text-slate-200 hover:border-cyan-400/45'
               }`}
             >
               {t.common.all}
@@ -2349,10 +2802,10 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                 key={cat}
                 type="button"
                 onClick={() => setStoreCategoryFilter(cat)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors min-h-[36px] ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all min-h-[38px] ${
                   storeCategoryFilter.toLowerCase() === cat.toLowerCase()
-                    ? 'bg-amber-400 text-zinc-950 font-semibold'
-                    : 'bg-[#111114] border border-white/[0.08] text-zinc-300 hover:border-white/[0.2]'
+                    ? 'aurora-btn-primary font-semibold'
+                    : 'aurora-card text-slate-200 hover:border-cyan-400/45'
                 }`}
               >
                 {translateCategoryLabel(cat, lang)}
@@ -2364,8 +2817,8 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
 
       {/* Direct Storefront Link Resolution Feedback */}
       {resolvingSlugTarget && (
-        <div className="bg-[#111114] border border-amber-400/30 rounded-xl p-4 flex items-center gap-3 text-xs sm:text-sm text-zinc-200">
-          <div className="w-5 h-5 rounded-full border-2 border-amber-400/30 border-t-amber-400 animate-spin shrink-0" />
+        <div className="aurora-card border border-cyan-400/35 rounded-xl p-4 flex items-center gap-3 text-xs sm:text-sm text-slate-200">
+          <div className="w-5 h-5 rounded-full border-2 border-cyan-400/25 border-t-cyan-400 animate-spin shrink-0" />
           <span>
             {tr(
               `Cargando tienda verificada /@${resolvingSlugTarget}...`,
@@ -2377,8 +2830,8 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
       )}
 
       {!resolvingSlugTarget && slugNotFoundTarget && (
-        <div className="bg-[#111114] border border-amber-500/35 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
-          <div className="space-y-0.5 text-zinc-300">
+        <div className="aurora-card border border-amber-400/35 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+          <div className="space-y-0.5 text-slate-300">
             <div className="font-semibold text-amber-300">
               {tr(
                 `No pudimos abrir /@${slugNotFoundTarget}`,
@@ -2386,7 +2839,7 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                 `无法打开 /@${slugNotFoundTarget}`
               )}
             </div>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-slate-400">
               {tr(
                 'El enlace no coincide con una tienda activa o aún está pendiente de activación.',
                 'The link does not match an active store or is still pending activation.',
@@ -2396,8 +2849,11 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
           </div>
           <button
             type="button"
-            onClick={() => setSlugNotFoundTarget(null)}
-            className="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/[0.1] text-xs font-semibold text-zinc-200 cursor-pointer"
+            onClick={() => {
+              setSlugNotFoundTarget(null);
+              onActiveStoreChangeRef.current?.(null, [], true);
+            }}
+            className="aurora-btn-secondary px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer"
           >
             {tr('Ver directorio completo', 'View full directory', '浏览全部认证店铺')}
           </button>
@@ -2406,19 +2862,19 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
 
       {/* Active Stores Grid */}
       {filteredStores.length === 0 ? (
-        <div className="bg-[#111114] border border-white/[0.08] rounded-2xl p-10 text-center space-y-4">
-          <Store className="w-12 h-12 text-amber-400/60 mx-auto" />
+        <div className="aurora-card rounded-2xl p-10 text-center space-y-4">
+          <Store className="w-12 h-12 text-cyan-400/70 mx-auto" />
           <div className="space-y-1">
-            <h2 className="text-lg font-bold text-white font-display">
+            <h2 className="text-lg font-semibold text-slate-100 font-display">
               {t.marketplace.emptyDirTitle}
             </h2>
-            <p className="text-xs sm:text-sm text-zinc-400 max-w-lg mx-auto">
+            <p className="text-xs sm:text-sm text-slate-400 max-w-lg mx-auto">
               {t.marketplace.emptyDirDesc}
             </p>
           </div>
           <button
             onClick={onNavigateMerchant}
-            className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs sm:text-sm"
+            className="aurora-btn-primary px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm min-h-[44px]"
           >
             {t.marketplace.emptyDirBtn}
           </button>
@@ -2433,11 +2889,11 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
               <div
                 key={store.id}
                 onClick={() => setSelectedStore(store)}
-                className="cursor-pointer bg-[#111114] border border-white/[0.08] hover:border-amber-400/50 hover:-translate-y-0.5 rounded-2xl overflow-hidden flex flex-col justify-between transition-all duration-200 group shadow-lg shadow-black/40"
+                className="cursor-pointer aurora-card hover:-translate-y-0.5 rounded-2xl overflow-hidden flex flex-col justify-between transition-all duration-200 group shadow-lg"
               >
                 <div>
                   {/* Boutique Cover Strip */}
-                  <div className="h-28 bg-[#09090b] relative overflow-hidden">
+                  <div className="h-28 bg-[#0B0F1E] relative overflow-hidden">
                     {!failedImageKeys[`card-cover-${store.id}`] ? (
                       <img
                         src={coverImg}
@@ -2452,10 +2908,10 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                         className="w-full h-full object-cover object-center opacity-55 group-hover:scale-[1.04] transition-transform duration-500"
                       />
                     ) : (
-                      <div className="w-full h-full bg-gradient-to-br from-zinc-900 to-[#09090b]" />
+                      <div className="w-full h-full bg-gradient-to-br from-[#141A33] to-[#0B0F1E]" />
                     )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#111114] via-[#111114]/45 to-transparent" />
-                    <div className="absolute top-2.5 right-3 text-[11px] font-mono text-amber-300 font-semibold">
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0B0F1E] via-[#0B0F1E]/45 to-transparent" />
+                    <div className="absolute top-2.5 right-3 text-[11px] font-mono text-cyan-300 font-semibold">
                       {translateCategoryLabel(store.category, lang) || tr('Comercio Verificado', 'Verified Store', '认证店铺')}
                     </div>
                   </div>
@@ -2463,7 +2919,7 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                   {/* Card Body */}
                   <div className="px-5 pb-4 -mt-7 relative space-y-3">
                     <div className="flex items-end gap-3.5">
-                      <div className="w-14 h-14 rounded-xl bg-[#09090b] border-2 border-[#111114] ring-1 ring-white/[0.14] overflow-hidden shrink-0 flex items-center justify-center shadow-lg">
+                      <div className="w-14 h-14 rounded-xl bg-[#0B0F1E] border-2 border-[#0B0F1E] ring-1 ring-cyan-400/35 overflow-hidden shrink-0 flex items-center justify-center shadow-lg">
                         {store.logoUrl && !failedImageKeys[`card-logo-${store.id}`] ? (
                           <img
                             src={store.logoUrl}
@@ -2478,52 +2934,56 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                             className="w-full h-full object-cover"
                           />
                         ) : (
-                          <Store className="w-6 h-6 text-amber-400" />
+                          <Store className="w-6 h-6 text-cyan-400" />
                         )}
                       </div>
                       <div className="min-w-0 pb-0.5 flex-1">
-                        <h3 className="text-base font-bold text-white group-hover:text-amber-300 truncate font-display transition-colors">
+                        <h3 className="text-base font-semibold text-slate-100 group-hover:text-cyan-300 truncate font-display transition-colors">
                           {store.storeName}
                         </h3>
-                        <p className="text-xs text-zinc-400 truncate">
+                        <p className="text-xs text-slate-400 truncate">
                           {t.marketplace.ownerPrefix} {store.registeredOwnerName}
                           {store.rif && (
-                            <span className="font-mono text-amber-400"> · {store.rif}</span>
+                            <span className="font-mono text-cyan-300"> · {store.rif}</span>
                           )}
                         </p>
                       </div>
                     </div>
 
                     {store.description && (
-                      <p className="text-xs text-zinc-300 line-clamp-2 leading-relaxed">
+                      <p className="text-xs text-slate-300 line-clamp-2 leading-relaxed">
                         {store.description}
                       </p>
                     )}
 
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-zinc-400">
-                      <span className="font-mono text-amber-300/90">/@{store.slug}</span>
-                      {isApparel && (
-                        <span className="text-amber-300 font-medium inline-flex items-center gap-1">
-                          · <Ruler className="w-3 h-3" />
-                          {tr('Tallas', 'Sizes', '多尺码')}
-                        </span>
-                      )}
-                      {store.nationalShippingEnabled && (
-                        <span className="text-zinc-300">
-                          · {t.marketplace.nationalShipping}
-                        </span>
-                      )}
-                      {store.localDeliveryEnabled && (
-                        <span className="text-emerald-400">
-                          · {t.marketplace.localDelivery}
-                        </span>
-                      )}
-                      {store.pickupEnabled && (
-                        <span className="text-sky-400">
-                          · {t.marketplace.localPickup}
-                        </span>
-                      )}
-                    </div>
+                    {(isApparel ||
+                      store.nationalShippingEnabled ||
+                      store.localDeliveryEnabled ||
+                      store.pickupEnabled) && (
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-400">
+                        {isApparel && (
+                          <span className="text-cyan-300 font-medium inline-flex items-center gap-1">
+                            <Ruler className="w-3 h-3" />
+                            {tr('Tallas', 'Sizes', '多尺码')}
+                          </span>
+                        )}
+                        {store.nationalShippingEnabled && (
+                          <span className="text-slate-300">
+                            {isApparel ? '· ' : ''}{t.marketplace.nationalShipping}
+                          </span>
+                        )}
+                        {store.localDeliveryEnabled && (
+                          <span className="text-emerald-400">
+                            {(isApparel || store.nationalShippingEnabled) ? '· ' : ''}{t.marketplace.localDelivery}
+                          </span>
+                        )}
+                        {store.pickupEnabled && (
+                          <span className="text-violet-300">
+                            {(isApparel || store.nationalShippingEnabled || store.localDeliveryEnabled) ? '· ' : ''}{t.marketplace.localPickup}
+                          </span>
+                        )}
+                      </div>
+                    )}
 
                     {getSocialPlatformEntries(store.socialLinks).length > 0 && (
                       <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
@@ -2537,7 +2997,7 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                               rel="noopener noreferrer"
                               onClick={(e) => e.stopPropagation()}
                               title={entry.displayHandle}
-                              className="px-2 py-0.5 rounded-md bg-[#09090b] border border-white/[0.1] hover:border-amber-400/50 text-[10px] font-mono font-semibold text-zinc-300 hover:text-amber-300 inline-flex items-center gap-1 transition-colors"
+                              className="px-2 py-0.5 rounded-md bg-[#0B0F1E]/75 border border-cyan-400/20 hover:border-cyan-400/50 text-[10px] font-mono font-semibold text-slate-300 hover:text-cyan-300 inline-flex items-center gap-1 transition-colors"
                             >
                               <span>{entry.meta.badgeText}</span>
                             </a>
@@ -2547,7 +3007,7 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                   </div>
                 </div>
 
-                <div className="px-5 py-3.5 bg-[#09090b]/45 border-t border-white/[0.08] flex items-center justify-between gap-2 text-xs font-bold text-amber-400 group-hover:text-amber-300">
+                <div className="px-5 py-3.5 bg-[#0B0F1E]/60 border-t border-cyan-400/15 flex items-center justify-between gap-2 text-xs font-semibold text-cyan-300 group-hover:text-cyan-200">
                   <span className="inline-flex items-center gap-1.5">
                     <span>{t.marketplace.visitCatalogBtn}</span>
                     <ShoppingCart className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
@@ -2558,10 +3018,10 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                       e.stopPropagation();
                       setQrShareStore(store);
                     }}
-                    title={tr('Compartir QR de esta tienda', 'Share this store QR', '分享此店铺二维码')}
-                    className="px-2.5 py-1.5 rounded-lg bg-[#111114] border border-white/[0.12] hover:border-amber-400/50 text-zinc-200 hover:text-amber-300 text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                    title={tr('Abrir QR directo de esta tienda', 'Open direct QR for this store', '打开此店铺直达二维码')}
+                    className="aurora-btn-secondary px-2.5 py-1.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 cursor-pointer"
                   >
-                    <QrCode className="w-3.5 h-3.5 text-amber-400" />
+                    <QrCode className="w-3.5 h-3.5 text-cyan-400" />
                     <span>QR</span>
                   </button>
                 </div>
@@ -2574,8 +3034,19 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
       <StoreQrShareModal
         isOpen={Boolean(qrShareStore)}
         store={qrShareStore}
+        defaultDestination="catalog"
         onClose={() => setQrShareStore(null)}
-        onVisitStore={(st) => setSelectedStore(st)}
+        onVisitStore={(st, dest) => {
+          const slug = normalizeStoreSubdomainSlug(st.slug || st.id) || st.id;
+          setSelectedStore(st);
+          if (typeof window !== 'undefined') {
+            const target = dest === 'catalog' ? `/catalogo/@${slug}` : `/@${slug}`;
+            if (window.location.pathname !== target) {
+              window.history.pushState({}, '', target);
+              window.dispatchEvent(new PopStateEvent('popstate'));
+            }
+          }
+        }}
       />
     </section>
   );

@@ -41,19 +41,22 @@ import {
   QrCode,
   Share2,
   Link2,
-  ShieldCheck,
   Lock,
+  ClipboardList,
 } from 'lucide-react';
 import { MerchantVectorTab } from './MerchantVectorTab';
 import { EmailProviderConfigPanel } from './EmailProviderConfigPanel';
+import { StoreOperationsControlPanel } from './StoreOperationsControlPanel';
 import { SizeTagBuilder } from './SizeTagBuilder';
 import { LanguageSettings } from './LanguageSettings';
 import { QrUploadField, QrZoomModal } from './QrCodeModalAndField';
 import { StoreQrShareModal } from './StoreQrShareModal';
+import { StoreQrGeneratorCard } from './StoreQrGeneratorCard';
+import { AnimatedNumber } from './AnimatedNumber';
 import { normalizeSizeList, buildCartLineKey } from '../utils/clothingSizes';
 import {
   buildSocialShareIntents,
-  getStoreSubdomainDisplay,
+  copyTextToClipboard,
   getStoreUrlBundle,
   isValidStoreSubdomainSlug,
   normalizeStoreSubdomainSlug,
@@ -83,6 +86,11 @@ import {
   SubscriptionPayment,
   SubscriptionPaymentMethod,
   GuideVideoAudience,
+  CustomerRequest,
+  PendingCheckoutUser,
+  StorePendingNotification,
+  StoreEmailConfig,
+  VectorTicket,
 } from '../types';
 import {
   buildPaymentVoucherLinks,
@@ -127,6 +135,16 @@ import {
   updateStoreOrderStatus,
   updateStoreTenantByOwner,
 } from '../services/saasService';
+import { fetchStoreEmailConfigFromCloud } from '../services/emailDeliveryService';
+import {
+  dispatchPendingNotificationEmail,
+  markNotificationsCompletedByReference,
+  subscribeStoreCustomerRequests,
+  subscribeStorePendingNotifications,
+  subscribeStorePendingUsers,
+  syncServerPendingReminders,
+} from '../services/operationsControlService';
+import { subscribeOwnerVectorTickets } from '../services/vectorService';
 import { GoogleAuthButton } from './GoogleAuthButton';
 import {
   exportStoreOrderInvoicePDF,
@@ -173,6 +191,7 @@ interface MerchantPortalProps {
   initialReferralCode?: string;
   onClearCapturedReferral?: () => void;
   onOpenStorefront: (slug: string) => void;
+  onOpenCatalogWeb?: (slug: string) => void;
   onOpenWarehouseApp?: (storeId?: string) => void;
   onNavigateMarketplace?: () => void;
   onOpenVectorSellerGuide?: (autoPrompt?: string) => void;
@@ -185,6 +204,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
   initialReferralCode = '',
   onClearCapturedReferral,
   onOpenStorefront,
+  onOpenCatalogWeb,
   onOpenWarehouseApp,
   onNavigateMarketplace,
   onOpenVectorSellerGuide,
@@ -216,12 +236,18 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
   const [referrals, setReferrals] = useState<StoreReferral[]>([]);
   const [coupons, setCoupons] = useState<ReferralCoupon[]>([]);
   const [inboxMessages, setInboxMessages] = useState<StoreInboxMessage[]>([]);
+  const [customerRequests, setCustomerRequests] = useState<CustomerRequest[]>([]);
+  const [pendingUsers, setPendingUsers] = useState<PendingCheckoutUser[]>([]);
+  const [pendingNotifications, setPendingNotifications] = useState<StorePendingNotification[]>([]);
+  const [vectorTickets, setVectorTickets] = useState<VectorTicket[]>([]);
+  const [storeEmailConfig, setStoreEmailConfig] = useState<StoreEmailConfig | null>(null);
 
   const [activeTab, setActiveTab] = useState<
     | 'catalog'
     | 'billing'
     | 'payment_methods'
     | 'orders'
+    | 'operations'
     | 'referrals'
     | 'inbox'
     | 'vector'
@@ -327,7 +353,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
     subtitle?: string;
     accountDetails?: string;
   } | null>(null);
-  const [linkCopiedKey, setLinkCopiedKey] = useState<'at' | 'subdomain' | null>(null);
+  const [linkCopiedKey, setLinkCopiedKey] = useState<'catalog' | 'at' | 'subdomain' | null>(null);
 
   useEffect(() => {
     getPlatformBillingSettings().then((b) => {
@@ -426,6 +452,11 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
       setProducts([]);
       setOrders([]);
       setInboxMessages([]);
+      setCustomerRequests([]);
+      setPendingUsers([]);
+      setPendingNotifications([]);
+      setVectorTickets([]);
+      setStoreEmailConfig(null);
       setStorePaymentMethods([]);
       setStoreSubscriptionMethods([]);
       return;
@@ -451,6 +482,20 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
       saveCachedOwnerStoreOrders(activeStore.id, list);
     });
     const unsubInbox = subscribeStoreInbox(activeStore.id, user.uid, setInboxMessages);
+    const unsubReqs = subscribeStoreCustomerRequests(activeStore.id, user.uid, setCustomerRequests);
+    const unsubPendingUsers = subscribeStorePendingUsers(activeStore.id, user.uid, setPendingUsers);
+    const unsubPendingNtfs = subscribeStorePendingNotifications(
+      activeStore.id,
+      user.uid,
+      setPendingNotifications
+    );
+    const unsubVecTickets = subscribeOwnerVectorTickets(user.uid, (allTickets) => {
+      setVectorTickets(allTickets.filter((t) => t.storeId === activeStore.id));
+    });
+    fetchStoreEmailConfigFromCloud(activeStore.id, user.uid)
+      .then((cfg) => setStoreEmailConfig(cfg))
+      .catch(() => {});
+
     const unsubStorePm = subscribeAllStorePaymentMethodsForOwner(activeStore.id, user.uid, (list) => {
       setStorePaymentMethods(list);
       saveCachedStorePaymentMethods(activeStore.id, list);
@@ -472,10 +517,85 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
       unsubProds();
       unsubOrds();
       unsubInbox();
+      unsubReqs();
+      unsubPendingUsers();
+      unsubPendingNtfs();
+      unsubVecTickets();
       unsubStorePm();
       unsubStoreSubPm();
     };
   }, [activeStore, user, effectiveUid]);
+
+  // Persistent Email Reminder Server Sync & Automatic Auto-Completion Watcher
+  const autoDispatchLockRef = React.useRef(false);
+  useEffect(() => {
+    if (!user || !user.emailVerified || !activeStore || isAppEffectivelyOffline()) return;
+
+    // 1. Auto-stop reminders if linked order, request, or checkout user is completed/resolved
+    const completedRefIds = new Set<string>();
+    orders.forEach((o) => {
+      if (o.status === 'completed' || o.status === 'cancelled') completedRefIds.add(o.id);
+    });
+    customerRequests.forEach((r) => {
+      if (r.status === 'resolved' || r.status === 'cancelled') completedRefIds.add(r.id);
+    });
+    pendingUsers.forEach((pu) => {
+      if (pu.status === 'completed' || pu.status === 'cancelled') completedRefIds.add(pu.id);
+    });
+
+    pendingNotifications.forEach((ntf) => {
+      if (ntf.status !== 'completed' && completedRefIds.has(ntf.referenceId)) {
+        markNotificationsCompletedByReference(
+          activeStore.id,
+          pendingNotifications,
+          ntf.referenceId,
+          user
+        ).catch(() => {});
+      }
+    });
+
+    // 2. Keep server runtime interval scheduler synchronized with active notifications
+    syncServerPendingReminders(user, activeStore, pendingNotifications, storeEmailConfig).catch(
+      () => {}
+    );
+
+    // 3. Client catch-up runner so due alerts dispatch cleanly while portal is active
+    const runDueReminders = async () => {
+      if (autoDispatchLockRef.current) return;
+      const now = Date.now();
+      const due = pendingNotifications.filter(
+        (n) =>
+          n.status === 'pending' &&
+          n.attemptsCount < n.maxAttempts &&
+          now >= (n.nextAttemptAtMs || 0)
+      );
+      if (due.length === 0) return;
+      autoDispatchLockRef.current = true;
+      try {
+        for (const ntf of due.slice(0, 3)) {
+          await dispatchPendingNotificationEmail(user, activeStore, ntf, storeEmailConfig);
+        }
+      } catch {
+        // ignore transient mail dispatch errors inside background tick
+      } finally {
+        autoDispatchLockRef.current = false;
+      }
+    };
+
+    const timer = window.setInterval(() => {
+      void runDueReminders();
+    }, 45_000);
+
+    return () => window.clearInterval(timer);
+  }, [
+    user,
+    activeStore,
+    orders,
+    customerRequests,
+    pendingUsers,
+    pendingNotifications,
+    storeEmailConfig,
+  ]);
 
   const onActiveBrandContextRef = React.useRef(onActiveBrandContext);
   onActiveBrandContextRef.current = onActiveBrandContext;
@@ -674,7 +794,13 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
         clothingSizesEnabled: regClothingSizesEnabled,
         defaultClothingSizes: normalizeSizeList(regDefaultClothingSizes),
       });
-      notify(tr('Datos, enlace subdominio, redes sociales y envíos actualizados.', 'Store details, subdomain link, social profiles, and shipping updated.', '店铺资料、子域名链接、社交主页与配送设置已更新。'));
+      notify(
+        tr(
+          'Datos, enlace directo del perfil, redes sociales y envíos actualizados.',
+          'Store details, direct profile link, social profiles, and shipping updated.',
+          '店铺资料、平台直达链接、社交主页与配送设置已更新。'
+        )
+      );
     } catch (err) {
       notifyError(err instanceof Error ? err.message : tr('Error actualizando tienda.', 'Error updating store.', '更新店铺资料时出错。'));
     } finally {
@@ -1146,6 +1272,14 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
         nextStatus,
         products
       );
+      if (nextStatus === 'completed' || nextStatus === 'cancelled') {
+        await markNotificationsCompletedByReference(
+          activeStore.id,
+          pendingNotifications,
+          ord.id,
+          user
+        );
+      }
       const nextStatusLabel = translateOrderStatusLabel(nextStatus, lang);
       notify(
         stockDiscountedNow
@@ -1388,17 +1522,17 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
   // ---------------------------------------------------------------------------
   if (!user && !effectiveUid) {
     return (
-      <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-5">
+      <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-5 aurora-enter">
         {/* Clear Seller Space Role Header + Private Language Reassurance */}
-        <div className="bg-[#111114] border border-white/[0.08] rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="aurora-card px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3">
-            <div className="flex items-center gap-2 text-amber-400 font-semibold">
+            <div className="flex items-center gap-2 text-cyan-300 font-semibold">
               <Store className="w-4 h-4 shrink-0" />
               <span>{t.merchant.roleBanner}</span>
             </div>
-            <span className="text-zinc-500 hidden sm:inline" aria-hidden="true">·</span>
-            <span className="inline-flex items-center gap-1.5 text-zinc-400 text-[11px]">
-              <Globe className="w-3.5 h-3.5 text-amber-400/80 shrink-0" />
+            <span className="text-slate-600 hidden sm:inline" aria-hidden="true">·</span>
+            <span className="inline-flex items-center gap-1.5 text-slate-300 text-[11px]">
+              <Globe className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
               <span>
                 {tr(
                   'Tu idioma es privado (Español por defecto). Tus compradores eligen el suyo aparte.',
@@ -1412,17 +1546,17 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
             <button
               type="button"
               onClick={onNavigateMarketplace}
-              className="text-zinc-300 hover:text-white font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap"
+              className="text-slate-200 hover:text-cyan-300 font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap"
             >
-              <ShoppingBag className="w-3.5 h-3.5 text-zinc-400" />
+              <ShoppingBag className="w-3.5 h-3.5 text-cyan-400" />
               <span>{t.merchant.switchToBuyer}</span>
             </button>
           )}
         </div>
 
         {/* 4-Step Guided Onboarding Tracker */}
-        <div className="bg-[#111114] border border-white/[0.08] rounded-2xl p-5 space-y-3">
-          <div className="text-xs font-bold uppercase tracking-wider text-zinc-400">
+        <div className="aurora-card p-5 space-y-3">
+          <div className="text-xs font-bold uppercase tracking-wider text-cyan-300">
             {t.merchant.stepsTitle}
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
@@ -1436,28 +1570,28 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                 key={step.title}
                 className={`p-3 rounded-xl border ${
                   step.active
-                    ? 'bg-amber-400/10 border-amber-400/40 text-zinc-100'
-                    : 'bg-[#09090b] border-white/[0.06] text-zinc-400'
+                    ? 'bg-cyan-500/15 border-cyan-400/50 text-slate-100 neon-glow-cyan'
+                    : 'aurora-glass-deep text-slate-400'
                 }`}
               >
-                <div className={`font-bold ${step.active ? 'text-amber-300' : 'text-zinc-200'}`}>
+                <div className={`font-bold ${step.active ? 'text-cyan-300' : 'text-slate-200'}`}>
                   {step.title}
                 </div>
-                <div className="text-[11px] mt-0.5 text-zinc-400">{step.desc}</div>
+                <div className="text-[11px] mt-0.5 text-slate-400">{step.desc}</div>
               </div>
             ))}
           </div>
         </div>
 
-        <div className="bg-[#111114] border border-amber-500/30 rounded-2xl p-8 text-center space-y-6">
-          <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center mx-auto">
-            <Store className="w-8 h-8 text-amber-400" />
+        <div className="aurora-glass-deep border border-cyan-400/30 rounded-2xl p-8 text-center space-y-6 shadow-2xl">
+          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-violet-500/20 border border-cyan-400/40 flex items-center justify-center mx-auto neon-glow-cyan">
+            <Store className="w-8 h-8 text-cyan-300" />
           </div>
           <div className="space-y-2">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white font-display">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-100 font-display">
               {t.merchant.gateTitle}
             </h1>
-            <p className="text-sm text-zinc-300 max-w-xl mx-auto">
+            <p className="text-sm text-slate-300 max-w-xl mx-auto">
               {t.merchant.gateDesc}
             </p>
           </div>
@@ -1467,9 +1601,9 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenVectorSellerGuide(tr('Guía para registrar mi tienda paso a paso', 'Step-by-step guide to register my store', '分步注册店铺指南'))}
-                className="px-4 py-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-amber-400/35 text-xs sm:text-sm font-semibold text-amber-300 flex items-center gap-2 min-h-[44px]"
+                className="aurora-btn-secondary px-4 py-3 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 min-h-[44px]"
               >
-                <Compass className="w-4 h-4 text-amber-400" />
+                <Compass className="w-4 h-4 text-cyan-300" />
                 <span>{t.merchant.askVectorGuide}</span>
               </button>
             )}
@@ -1477,27 +1611,27 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenVideoGuides('sellers')}
-                className="px-4 py-3 rounded-xl bg-[#09090b] hover:bg-zinc-900 border border-white/[0.12] hover:border-amber-400/35 text-xs sm:text-sm font-semibold text-zinc-100 flex items-center gap-2 min-h-[44px]"
+                className="aurora-btn-secondary px-4 py-3 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 min-h-[44px]"
               >
-                <Video className="w-4 h-4 text-amber-400" />
+                <Video className="w-4 h-4 text-violet-300" />
                 <span>{tr('Video Guías para Dueños', 'Owner Video Guides', '商家视频教程')}</span>
               </button>
             )}
           </div>
-          <p className="text-[11px] text-zinc-400">
+          <p className="text-[11px] text-slate-400">
             {t.merchant.gateFooter}
           </p>
         </div>
 
         {/* Public Preview of Subscription Payment Methods Configured by Admin */}
-        <div className="bg-[#111114] border border-white/[0.08] rounded-2xl p-5 space-y-3">
+        <div className="aurora-card p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm font-bold text-white font-display flex items-center gap-2">
-                <CreditCard className="w-4 h-4 text-amber-400 shrink-0" />
+              <h2 className="text-sm font-bold text-slate-100 font-display flex items-center gap-2">
+                <CreditCard className="w-4 h-4 text-cyan-400 shrink-0" />
                 <span>{tr('Métodos Disponibles para Comprar tu Suscripción', 'Available Methods to Pay Your Subscription', '可用的订阅付款方式')}</span>
               </h2>
-              <p className="text-[11px] text-zinc-400 mt-0.5">
+              <p className="text-[11px] text-slate-400 mt-0.5">
                 {tr(
                   'Inicia sesión con Google, registra tu tienda y reporta tu pago con cualquiera de estas opciones habilitadas.',
                   'Sign in with Google, register your store, and report your payment using any of these enabled options.',
@@ -1506,16 +1640,16 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               </p>
             </div>
             <div className="text-right font-mono tabular-nums text-xs">
-              <span className="font-bold text-amber-300">${baseSubscriptionUSD} USD/{tr('mes', 'mo', '月')}</span>
-              <span className="text-zinc-500 mx-1.5">·</span>
-              <span className="text-zinc-400">
+              <span className="font-bold text-cyan-300">${baseSubscriptionUSD} USD/{tr('mes', 'mo', '月')}</span>
+              <span className="text-slate-600 mx-1.5">·</span>
+              <span className="text-slate-400">
                 ≈ {(baseSubscriptionUSD * exchangeRate).toLocaleString('es-VE', { minimumFractionDigits: 2 })} Bs.
               </span>
             </div>
           </div>
 
           {subscriptionCheckoutOptions.length === 0 ? (
-            <div className="p-4 rounded-xl bg-[#09090b] border border-amber-500/25 text-xs text-zinc-300">
+            <div className="p-4 rounded-xl aurora-glass-deep text-xs text-slate-300">
               {tr(
                 `El Administrador está configurando los métodos de cobro de suscripción. Puedes solicitar las cuentas actualizadas por WhatsApp (${billing.supportWhatsapp}).`,
                 `The Administrator is configuring subscription payment methods. You can request updated accounts via WhatsApp (${billing.supportWhatsapp}).`,
@@ -1527,18 +1661,18 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               {subscriptionCheckoutOptions.map((opt) => (
                 <div
                   key={`preview-${opt.value}`}
-                  className="p-3 rounded-xl bg-[#09090b] border border-white/[0.08] space-y-1"
+                  className="p-3 rounded-xl aurora-glass-deep space-y-1"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-zinc-100 truncate">{opt.value}</span>
-                    <span className="font-mono text-[11px] text-amber-300 shrink-0">
+                    <span className="font-bold text-slate-100 truncate">{opt.value}</span>
+                    <span className="font-mono text-[11px] text-cyan-300 shrink-0">
                       {opt.currency}
                     </span>
                   </div>
                   {opt.accountHolder && (
-                    <p className="text-[11px] text-zinc-400 truncate">{tr('Titular:', 'Holder:', '持有人:')} {opt.accountHolder}</p>
+                    <p className="text-[11px] text-slate-400 truncate">{tr('Titular:', 'Holder:', '持有人:')} {opt.accountHolder}</p>
                   )}
-                  <p className="text-[11px] text-zinc-300 font-mono line-clamp-2 whitespace-pre-line">
+                  <p className="text-[11px] text-slate-300 font-mono line-clamp-2 whitespace-pre-line">
                     {opt.accountDetails}
                   </p>
                 </div>
@@ -1555,10 +1689,10 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
   // ---------------------------------------------------------------------------
   if (!activeStore || isCreatingNewStore) {
     return (
-      <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 aurora-enter">
         {/* Clear Seller Space Header */}
-        <div className="bg-[#111114] border border-white/[0.08] rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-2 text-amber-400 font-semibold">
+        <div className="aurora-card px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2 text-cyan-300 font-semibold">
             <Store className="w-4 h-4 shrink-0" />
             <span>{t.merchant.roleBanner}</span>
           </div>
@@ -1567,7 +1701,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenVectorSellerGuide(tr('Paso 2: Cómo llenar los datos y RIF de mi tienda', 'Step 2: How to fill in my store details and RIF tax ID', '第2步：如何填写店铺信息及税号'))}
-                className="text-amber-300 hover:text-amber-200 font-semibold flex items-center gap-1.5"
+                className="text-cyan-300 hover:text-cyan-200 font-semibold flex items-center gap-1.5"
               >
                 <Compass className="w-3.5 h-3.5" />
                 <span>{t.merchant.askVectorGuide}</span>
@@ -1577,9 +1711,9 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               <button
                 type="button"
                 onClick={onNavigateMarketplace}
-                className="text-zinc-300 hover:text-white font-medium flex items-center gap-1.5"
+                className="text-slate-300 hover:text-white font-medium flex items-center gap-1.5"
               >
-                <ShoppingBag className="w-3.5 h-3.5 text-zinc-400" />
+                <ShoppingBag className="w-3.5 h-3.5 text-cyan-400" />
                 <span>{t.merchant.switchToBuyer}</span>
               </button>
             )}
@@ -1595,47 +1729,47 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
             </div>
             <div className="text-[11px] mt-0.5 text-emerald-200/75">{t.merchant.step1Desc}</div>
           </div>
-          <div className="p-3 rounded-xl bg-amber-400/10 border border-amber-400/45 text-zinc-100">
-            <div className="font-bold text-amber-300">{t.merchant.step2Title}</div>
-            <div className="text-[11px] mt-0.5 text-zinc-300">{t.merchant.step2Desc}</div>
+          <div className="p-3 rounded-xl bg-cyan-500/15 border border-cyan-400/50 text-slate-100 neon-glow-cyan">
+            <div className="font-bold text-cyan-300">{t.merchant.step2Title}</div>
+            <div className="text-[11px] mt-0.5 text-slate-300">{t.merchant.step2Desc}</div>
           </div>
-          <div className="p-3 rounded-xl bg-[#111114] border border-white/[0.08] text-zinc-400">
-            <div className="font-bold text-zinc-200">{t.merchant.step3Title}</div>
+          <div className="p-3 rounded-xl aurora-glass-deep text-slate-400">
+            <div className="font-bold text-slate-200">{t.merchant.step3Title}</div>
             <div className="text-[11px] mt-0.5">{t.merchant.step3Desc}</div>
           </div>
-          <div className="p-3 rounded-xl bg-[#111114] border border-white/[0.08] text-zinc-400">
-            <div className="font-bold text-zinc-200">{t.merchant.step4Title}</div>
+          <div className="p-3 rounded-xl aurora-glass-deep text-slate-400">
+            <div className="font-bold text-slate-200">{t.merchant.step4Title}</div>
             <div className="text-[11px] mt-0.5">{t.merchant.step4Desc}</div>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-4 bg-[#111114] border border-white/[0.08] rounded-2xl p-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 aurora-card p-4">
           <div className="flex items-center gap-3">
             {effectivePhotoURL && (
               <img
                 src={effectivePhotoURL}
                 alt={effectiveDisplayName || ''}
-                className="w-10 h-10 rounded-full object-cover shrink-0"
+                className="w-10 h-10 rounded-full object-cover shrink-0 border border-cyan-400/30"
                 referrerPolicy="no-referrer"
               />
             )}
             <div>
-              <div className="text-sm font-bold text-white">{effectiveDisplayName || effectiveEmail}</div>
-              <div className="text-xs text-zinc-400">{effectiveEmail}</div>
+              <div className="text-sm font-bold text-slate-100">{effectiveDisplayName || effectiveEmail}</div>
+              <div className="text-xs text-slate-400">{effectiveEmail}</div>
             </div>
           </div>
           <div className="flex items-center gap-2">
             {activeStore && (
               <button
                 onClick={() => setIsCreatingNewStore(false)}
-                className="px-3.5 py-2 min-h-[44px] rounded-lg bg-zinc-900 hover:bg-zinc-800 text-xs text-white"
+                className="aurora-btn-secondary px-3.5 py-2 min-h-[44px] rounded-xl text-xs font-semibold"
               >
                 {t.common.cancel}
               </button>
             )}
             <button
               onClick={() => signOutAccount()}
-              className="px-3.5 py-2 min-h-[44px] rounded-lg bg-[#09090b] hover:bg-zinc-900 border border-white/[0.1] text-xs text-zinc-300 flex items-center gap-1.5"
+              className="aurora-btn-secondary px-3.5 py-2 min-h-[44px] rounded-xl text-xs flex items-center gap-1.5"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>{t.common.signOut}</span>
@@ -1645,26 +1779,26 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
 
         <form
           onSubmit={handleRegisterStore}
-          className="bg-[#111114] border border-amber-500/25 rounded-2xl p-6 sm:p-8 space-y-6"
+          className="aurora-card p-6 sm:p-8 space-y-6"
         >
           <div className="space-y-1">
-            <h1 className="text-xl sm:text-2xl font-extrabold text-white font-display">
+            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-100 font-display">
               {t.merchant.regTitle}
             </h1>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-slate-400">
               {t.merchant.regSub}
             </p>
           </div>
 
           {errorMessage && (
-            <div className="p-3 rounded-xl bg-red-950/60 border border-red-500/40 text-xs text-red-200">
+            <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 text-xs text-rose-200">
               {errorMessage}
             </div>
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="text-xs text-zinc-300 block mb-1">
+              <label className="text-xs text-slate-300 block mb-1">
                 {t.merchant.storeNameLabel}
               </label>
               <input
@@ -1673,12 +1807,12 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                 value={regStoreName}
                 onChange={(e) => setRegStoreName(e.target.value)}
                 placeholder={tr('Ej: Inversiones Caracas Tech', 'Ex: Caracas Tech Store', '例：Caracas 科技贸易行')}
-                className="w-full px-3.5 py-2.5 bg-[#09090b] border border-white/[0.1] rounded-xl text-sm text-white"
+                className="aurora-input w-full px-3.5 py-2.5 rounded-xl text-sm"
               />
             </div>
 
             <div>
-              <label className="text-xs text-zinc-300 block mb-1">
+              <label className="text-xs text-slate-300 block mb-1">
                 {t.merchant.ownerNameLabel}
               </label>
               <input
@@ -1687,12 +1821,12 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                 value={regOwnerName}
                 onChange={(e) => setRegOwnerName(e.target.value)}
                 placeholder={tr('Ej: María Rodríguez / Inversiones C.A.', 'Ex: Maria Rodriguez / Corp LLC', '例：李华 / 某某贸易有限公司')}
-                className="w-full px-3.5 py-2.5 bg-[#09090b] border border-white/[0.1] rounded-xl text-sm text-white"
+                className="aurora-input w-full px-3.5 py-2.5 rounded-xl text-sm"
               />
             </div>
 
             <div>
-              <label className="text-xs text-zinc-300 block mb-1">
+              <label className="text-xs text-slate-300 block mb-1">
                 {t.merchant.rifLabel}
               </label>
               <input
@@ -1700,12 +1834,12 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                 value={regRif}
                 onChange={(e) => setRegRif(e.target.value)}
                 placeholder={tr('Ej: J-50129384-7', 'Ex: J-50129384-7', '例：J-50129384-7')}
-                className="w-full px-3.5 py-2.5 bg-[#09090b] border border-white/[0.1] rounded-xl text-sm text-white"
+                className="aurora-input w-full px-3.5 py-2.5 rounded-xl text-sm"
               />
             </div>
 
             <div>
-              <label className="text-xs text-zinc-300 block mb-1">
+              <label className="text-xs text-slate-300 block mb-1">
                 {t.merchant.waLabel}
               </label>
               <input
@@ -1714,18 +1848,18 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                 value={regWhatsapp}
                 onChange={(e) => setRegWhatsapp(e.target.value)}
                 placeholder="+58 414 1234567"
-                className="w-full px-3.5 py-2.5 bg-[#09090b] border border-white/[0.1] rounded-xl text-sm text-white"
+                className="aurora-input w-full px-3.5 py-2.5 rounded-xl text-sm"
               />
             </div>
 
             <div>
-              <label className="text-xs text-zinc-300 block mb-1">{t.merchant.categoryLabel}</label>
+              <label className="text-xs text-slate-300 block mb-1">{t.merchant.categoryLabel}</label>
               <input
                 type="text"
                 value={regCategory}
                 onChange={(e) => setRegCategory(e.target.value)}
                 placeholder={tr('Moda y Ropa, Bodegón, Tech...', 'Apparel & Fashion, Retail, Tech...', '服装时尚、百货、数码...')}
-                className="w-full px-3.5 py-2.5 bg-[#09090b] border border-white/[0.1] rounded-xl text-sm text-white"
+                className="aurora-input w-full px-3.5 py-2.5 rounded-xl text-sm"
               />
               <div className="flex flex-wrap gap-1.5 mt-1.5">
                 {[
@@ -1746,8 +1880,8 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                     }}
                     className={`px-2 py-0.5 rounded text-[10px] border transition-colors ${
                       regCategory === catSug
-                        ? 'bg-amber-400/15 border-amber-400/50 text-amber-300 font-semibold'
-                        : 'bg-[#09090b] border-white/[0.08] text-zinc-400 hover:text-zinc-200'
+                        ? 'bg-cyan-500/15 border-cyan-400/50 text-cyan-200 font-semibold'
+                        : 'aurora-glass-deep text-slate-400 hover:text-slate-200'
                     }`}
                   >
                     {translateCategoryLabel(catSug, lang)}
@@ -1757,11 +1891,11 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
             </div>
 
             <div>
-              <label className="text-xs text-zinc-300 block mb-1">
+              <label className="text-xs text-slate-300 block mb-1">
                 {t.merchant.logoLabel}
               </label>
               <div className="flex items-center gap-2">
-                <label className="px-3 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-xs text-white cursor-pointer shrink-0">
+                <label className="aurora-btn-secondary px-3 py-2.5 rounded-xl text-xs font-semibold cursor-pointer shrink-0">
                   {t.merchant.uploadLogoBtn}
                   <input type="file" accept="image/*" onChange={handleUploadLogo} className="hidden" />
                 </label>
@@ -1770,38 +1904,38 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   value={regLogoUrl.startsWith('data:') ? tr('Imagen cargada', 'Image loaded', '图片已加载') : regLogoUrl}
                   onChange={(e) => setRegLogoUrl(e.target.value)}
                   placeholder="https://..."
-                  className="w-full px-3 py-2.5 bg-[#09090b] border border-white/[0.1] rounded-xl text-xs text-white"
+                  className="aurora-input w-full px-3 py-2.5 rounded-xl text-xs"
                 />
               </div>
             </div>
           </div>
 
           <div>
-            <label className="text-xs text-zinc-300 block mb-1">{t.merchant.descLabel}</label>
+            <label className="text-xs text-slate-300 block mb-1">{t.merchant.descLabel}</label>
             <textarea
               rows={2}
               value={regDescription}
               onChange={(e) => setRegDescription(e.target.value)}
               placeholder="..."
-              className="w-full px-3.5 py-2 bg-[#09090b] border border-white/[0.1] rounded-xl text-sm text-white"
+              className="aurora-input w-full px-3.5 py-2 rounded-xl text-sm"
             />
           </div>
 
-          {/* Store Subdomain URL Customization */}
-          <div className="bg-[#09090b]/70 border border-emerald-500/25 rounded-xl p-4 space-y-2.5">
+          {/* Store Platform Profile Link Customization */}
+          <div className="aurora-glass-deep border border-emerald-500/25 rounded-xl p-4 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
                 <Globe className="w-3.5 h-3.5" />
                 <span>
                   {tr(
-                    'Enlace Subdominio de Tu Tienda (para Bio de Redes Sociales)',
-                    'Your Store Subdomain URL (for Social Media Bio)',
-                    '店铺专属子域名短链（适合放在社交媒体主页简介）'
+                    'Link Directo de Tu Perfil en la Plataforma (para Redes Sociales)',
+                    'Your Direct Store Profile Link on the Platform (for Social Bios)',
+                    '店铺平台直达专属链接（适合放在社交媒体主页简介）'
                   )}
                 </span>
               </label>
               {slugAvailability === 'checking' && (
-                <span className="text-[11px] text-zinc-400">{tr('Verificando...', 'Checking...', '检测中...')}</span>
+                <span className="text-[11px] text-slate-400">{tr('Verificando...', 'Checking...', '检测中...')}</span>
               )}
               {slugAvailability === 'available' && (
                 <span className="text-[11px] text-emerald-400 font-semibold">
@@ -1809,7 +1943,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                 </span>
               )}
               {slugAvailability === 'taken' && (
-                <span className="text-[11px] text-red-400 font-semibold">
+                <span className="text-[11px] text-rose-400 font-semibold">
                   ✕ {tr('En uso por otra tienda', 'Already taken', '已被其他店铺占用')}
                 </span>
               )}
@@ -1820,8 +1954,8 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               )}
             </div>
             <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-              <div className="flex-1 flex items-center bg-[#111114] border border-white/[0.1] rounded-xl overflow-hidden">
-                <span className="px-3 py-2.5 text-xs font-mono text-zinc-400 bg-zinc-900/70 border-r border-white/[0.08] shrink-0">
+              <div className="flex-1 flex items-center aurora-glass-deep rounded-xl overflow-hidden">
+                <span className="px-3 py-2.5 text-xs font-mono text-slate-400 bg-[#0B0F1E]/80 border-r border-cyan-400/15 shrink-0">
                   /@
                 </span>
                 <input
@@ -1833,19 +1967,19 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                     setRegSlug(normalizeStoreSubdomainSlug(e.target.value));
                   }}
                   placeholder="mi-boutique"
-                  className="w-full px-3 py-2.5 bg-transparent text-xs font-mono text-white focus:outline-none"
+                  className="w-full px-3 py-2.5 bg-transparent text-xs font-mono text-slate-100 focus:outline-none"
                 />
               </div>
-              <div className="text-[11px] font-mono text-zinc-400 px-3 py-2 rounded-xl bg-[#111114] border border-white/[0.06] truncate">
-                {getStoreSubdomainDisplay(regSlug || 'mi-tienda')}
+              <div className="text-[11px] font-mono text-emerald-300 px-3 py-2 rounded-xl aurora-glass-deep truncate">
+                {getStoreUrlBundle(regSlug || 'mi-tienda').canonicalUrl}
               </div>
             </div>
           </div>
 
           {/* Store Social Media Profiles */}
-          <div className="bg-[#09090b]/70 border border-white/[0.08] rounded-xl p-4 space-y-3">
-            <div className="text-xs font-bold text-white flex items-center gap-1.5">
-              <Share2 className="w-3.5 h-3.5 text-amber-400" />
+          <div className="aurora-glass-deep rounded-xl p-4 space-y-3">
+            <div className="text-xs font-bold text-slate-100 flex items-center gap-1.5">
+              <Share2 className="w-3.5 h-3.5 text-cyan-400" />
               <span>
                 {tr(
                   'Redes Sociales de Tu Tienda (Opcional)',
@@ -1857,7 +1991,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
               {SOCIAL_PLATFORMS.map((soc) => (
                 <div key={`reg-soc-${soc.key}`}>
-                  <label className="text-[11px] text-zinc-400 block mb-1">{soc.label}</label>
+                  <label className="text-[11px] text-slate-400 block mb-1">{soc.label}</label>
                   <input
                     type="text"
                     maxLength={200}
@@ -1869,24 +2003,24 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                       }))
                     }
                     placeholder={soc.placeholder}
-                    className="w-full px-3 py-2 bg-[#111114] border border-white/[0.08] rounded-lg text-xs text-white"
+                    className="aurora-input w-full px-3 py-2 rounded-lg text-xs"
                   />
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Universal Clothing / Product Sizes Configurator (Indistinct of project/category) */}
-          <div className="bg-[#09090b]/70 border border-amber-500/25 rounded-xl p-4 space-y-3">
+          {/* Universal Clothing / Product Sizes Configurator */}
+          <div className="aurora-glass-deep rounded-xl p-4 space-y-3">
             <label className="flex items-start gap-2.5 cursor-pointer">
               <input
                 type="checkbox"
                 checked={regClothingSizesEnabled}
                 onChange={(e) => setRegClothingSizesEnabled(e.target.checked)}
-                className="mt-0.5 accent-amber-500 w-4 h-4 shrink-0"
+                className="mt-0.5 accent-cyan-400 w-4 h-4 shrink-0"
               />
               <div>
-                <div className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+                <div className="text-xs font-bold text-cyan-300 flex items-center gap-1.5">
                   <Ruler className="w-3.5 h-3.5" />
                   <span>
                     {tr(
@@ -1896,7 +2030,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                     )}
                   </span>
                 </div>
-                <p className="text-[11px] text-zinc-400 mt-0.5">
+                <p className="text-[11px] text-slate-400 mt-0.5">
                   {tr(
                     'Pre-carga tallas por defecto (XS–3XL, pantalones 26–42, calzado 35–44 o personalizadas) para aplicarlas rápido a tus productos.',
                     'Preload default size packs (XS–3XL, pants 26–42, footwear 35–44, or custom) to quickly apply across your products.',
@@ -1917,55 +2051,55 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
           </div>
 
           {/* Shipping Options */}
-          <div className="bg-[#09090b]/70 border border-white/[0.08] rounded-xl p-4 space-y-3">
-            <div className="text-xs font-bold uppercase tracking-wider text-amber-400">
+          <div className="aurora-glass-deep rounded-xl p-4 space-y-3">
+            <div className="text-xs font-bold uppercase tracking-wider text-cyan-300">
               {t.merchant.shippingOptsTitle}
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-              <label className="flex items-start gap-2.5 p-3 rounded-lg bg-[#111114] border border-white/[0.08] cursor-pointer">
+              <label className="flex items-start gap-2.5 p-3 rounded-xl aurora-glass-deep cursor-pointer">
                 <input
                   type="checkbox"
                   checked={regNationalEnabled}
                   onChange={(e) => setRegNationalEnabled(e.target.checked)}
-                  className="mt-0.5 accent-amber-500"
+                  className="mt-0.5 accent-cyan-400"
                 />
                 <div>
-                  <div className="font-bold text-white">{t.merchant.nationalTitle}</div>
-                  <div className="text-[11px] text-zinc-400">{t.merchant.nationalSub}</div>
+                  <div className="font-bold text-slate-100">{t.merchant.nationalTitle}</div>
+                  <div className="text-[11px] text-slate-400">{t.merchant.nationalSub}</div>
                 </div>
               </label>
 
-              <label className="flex items-start gap-2.5 p-3 rounded-lg bg-[#111114] border border-white/[0.08] cursor-pointer">
+              <label className="flex items-start gap-2.5 p-3 rounded-xl aurora-glass-deep cursor-pointer">
                 <input
                   type="checkbox"
                   checked={regLocalEnabled}
                   onChange={(e) => setRegLocalEnabled(e.target.checked)}
-                  className="mt-0.5 accent-amber-500"
+                  className="mt-0.5 accent-cyan-400"
                 />
                 <div>
-                  <div className="font-bold text-white">{t.merchant.localTitle}</div>
-                  <div className="text-[11px] text-zinc-400">{t.merchant.localSub}</div>
+                  <div className="font-bold text-slate-100">{t.merchant.localTitle}</div>
+                  <div className="text-[11px] text-slate-400">{t.merchant.localSub}</div>
                 </div>
               </label>
 
-              <label className="flex items-start gap-2.5 p-3 rounded-lg bg-[#111114] border border-white/[0.08] cursor-pointer">
+              <label className="flex items-start gap-2.5 p-3 rounded-xl aurora-glass-deep cursor-pointer">
                 <input
                   type="checkbox"
                   checked={regPickupEnabled}
                   onChange={(e) => setRegPickupEnabled(e.target.checked)}
-                  className="mt-0.5 accent-amber-500"
+                  className="mt-0.5 accent-cyan-400"
                 />
                 <div>
-                  <div className="font-bold text-white">{t.merchant.pickupTitle}</div>
-                  <div className="text-[11px] text-zinc-400">{t.merchant.pickupSub}</div>
+                  <div className="font-bold text-slate-100">{t.merchant.pickupTitle}</div>
+                  <div className="text-[11px] text-slate-400">{t.merchant.pickupSub}</div>
                 </div>
               </label>
             </div>
           </div>
 
           {/* Referral Attribution Input */}
-          <div className="bg-[#09090b]/70 border border-amber-500/20 rounded-xl p-4 space-y-2">
-            <label className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+          <div className="aurora-glass-deep rounded-xl p-4 space-y-2">
+            <label className="text-xs font-bold text-violet-300 flex items-center gap-1.5">
               <Gift className="w-4 h-4" />
               <span>{t.merchant.referralInputLabel}</span>
             </label>
@@ -1974,7 +2108,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               value={regReferralCode}
               onChange={(e) => setRegReferralCode(normalizeReferralCode(e.target.value))}
               placeholder={t.merchant.referralInputPlaceholder}
-              className="w-full px-3.5 py-2.5 bg-[#111114] border border-white/[0.1] rounded-xl text-xs font-mono uppercase text-white"
+              className="aurora-input w-full px-3.5 py-2.5 rounded-xl text-xs font-mono uppercase"
             />
             {resolvedReferrer ? (
               <div className="text-xs text-emerald-300 flex items-center gap-1.5">
@@ -1984,28 +2118,28 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                 </span>
               </div>
             ) : (
-              <p className="text-[11px] text-zinc-400">{t.merchant.referralInvalidHint}</p>
+              <p className="text-[11px] text-slate-400">{t.merchant.referralInvalidHint}</p>
             )}
           </div>
 
           <button
             type="submit"
             disabled={isBusy}
-            className="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-zinc-950 font-extrabold text-sm shadow-lg shadow-amber-500/20 min-h-[48px]"
+            className="aurora-btn-primary w-full py-3.5 rounded-xl font-extrabold text-sm min-h-[48px]"
           >
             {isBusy ? t.merchant.creatingStore : t.merchant.createStoreSubmit}
           </button>
         </form>
 
         {/* Step 3 Preview: Subscription Payment Methods Configured by Admin */}
-        <div className="bg-[#111114] border border-white/[0.08] rounded-2xl p-5 space-y-3">
+        <div className="aurora-card p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm font-bold text-white font-display flex items-center gap-2">
-                <CreditCard className="w-4 h-4 text-amber-400 shrink-0" />
+              <h2 className="text-sm font-bold text-slate-100 font-display flex items-center gap-2">
+                <CreditCard className="w-4 h-4 text-cyan-400 shrink-0" />
                 <span>{tr('Métodos Habilitados para Pagar tu Suscripción (Paso 3)', 'Enabled Methods to Pay Your Subscription (Step 3)', '可用的订阅付款方式（第3步）')}</span>
               </h2>
-              <p className="text-[11px] text-zinc-400 mt-0.5">
+              <p className="text-[11px] text-slate-400 mt-0.5">
                 {tr(
                   'Al registrar tu tienda pasarás al checkout para reportar tu pago con cualquiera de estas cuentas configuradas por el Administrador.',
                   'After registering your store, proceed to checkout to report your payment using any of these Administrator-configured accounts.',
@@ -2014,16 +2148,16 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               </p>
             </div>
             <div className="text-right font-mono tabular-nums text-xs">
-              <span className="font-bold text-amber-300">${baseSubscriptionUSD} USD/{tr('mes', 'mo', '月')}</span>
-              <span className="text-zinc-500 mx-1.5">·</span>
-              <span className="text-zinc-400">
+              <span className="font-bold text-cyan-300">${baseSubscriptionUSD} USD/{tr('mes', 'mo', '月')}</span>
+              <span className="text-slate-600 mx-1.5">·</span>
+              <span className="text-slate-400">
                 ≈ {(baseSubscriptionUSD * exchangeRate).toLocaleString('es-VE', { minimumFractionDigits: 2 })} Bs.
               </span>
             </div>
           </div>
 
           {subscriptionCheckoutOptions.length === 0 ? (
-            <div className="p-3.5 rounded-xl bg-[#09090b] border border-amber-500/25 text-xs text-zinc-300">
+            <div className="p-3.5 rounded-xl aurora-glass-deep text-xs text-slate-300">
               {tr(
                 `Aún no hay cuentas de pago publicadas por el Administrador. Al finalizar el registro podrás coordinar directamente vía WhatsApp (${billing.supportWhatsapp}).`,
                 `No payment accounts have been published by the Administrator yet. After registering you can coordinate directly via WhatsApp (${billing.supportWhatsapp}).`,
@@ -2035,18 +2169,18 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               {subscriptionCheckoutOptions.map((opt) => (
                 <div
                   key={`reg-preview-${opt.value}`}
-                  className="p-3 rounded-xl bg-[#09090b] border border-white/[0.08] space-y-1"
+                  className="p-3 rounded-xl aurora-glass-deep space-y-1"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-zinc-100 truncate">{opt.value}</span>
-                    <span className="font-mono text-[11px] text-amber-300 shrink-0">
+                    <span className="font-bold text-slate-100 truncate">{opt.value}</span>
+                    <span className="font-mono text-[11px] text-cyan-300 shrink-0">
                       {formatSubscriptionOptionAmount(opt.currency, baseSubscriptionUSD)}
                     </span>
                   </div>
                   {opt.accountHolder && (
-                    <p className="text-[11px] text-zinc-400 truncate">{tr('Titular:', 'Holder:', '持有人:')} {opt.accountHolder}</p>
+                    <p className="text-[11px] text-slate-400 truncate">{tr('Titular:', 'Holder:', '持有人:')} {opt.accountHolder}</p>
                   )}
-                  <p className="text-[11px] text-zinc-300 font-mono line-clamp-2 whitespace-pre-line">
+                  <p className="text-[11px] text-slate-300 font-mono line-clamp-2 whitespace-pre-line">
                     {opt.accountDetails}
                   </p>
                 </div>
@@ -2064,9 +2198,9 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 w-full min-w-0">
       {/* Top Merchant Header & Store Selector */}
-      <div className="bg-[#111114] border border-white/[0.08] rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 min-w-0">
+      <div className="aurora-card rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 min-w-0">
         <div className="flex items-center gap-3.5 sm:gap-4 min-w-0 flex-1">
-          <div className="w-14 h-14 rounded-xl bg-[#09090b] border border-amber-500/30 overflow-hidden shrink-0 flex items-center justify-center">
+          <div className="w-14 h-14 rounded-xl bg-[#0B0F1E]/85 border border-cyan-400/35 overflow-hidden shrink-0 flex items-center justify-center">
             {activeStore.logoUrl ? (
               <img
                 src={activeStore.logoUrl}
@@ -2074,12 +2208,12 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                 className="w-full h-full object-cover"
               />
             ) : (
-              <Store className="w-7 h-7 text-amber-400" />
+              <Store className="w-7 h-7 text-cyan-400" />
             )}
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-lg sm:text-xl font-extrabold text-white font-display break-words">
+              <h1 className="text-lg sm:text-xl font-semibold text-slate-100 font-display break-words">
                 {activeStore.storeName}
               </h1>
               {activeStore.status === 'active' ? (
@@ -2093,13 +2227,13 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   {t.merchant.statusPending}
                 </span>
               ) : (
-                <span className="px-2.5 py-0.5 rounded bg-red-500/15 border border-red-500/40 text-red-300 text-xs font-bold flex items-center gap-1">
+                <span className="px-2.5 py-0.5 rounded bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs font-bold flex items-center gap-1">
                   <AlertTriangle className="w-3.5 h-3.5" />
                   {t.merchant.statusSuspended}
                 </span>
               )}
             </div>
-            <div className="text-xs text-zinc-400">
+            <div className="text-xs text-slate-400">
               {t.merchant.ownerPrefix}: {activeStore.registeredOwnerName} · RIF: {activeStore.rif || t.merchant.noRif}
               {effectiveEmail ? ` · ${effectiveEmail}` : ''}
             </div>
@@ -2111,7 +2245,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
             <select
               value={activeStore.id}
               onChange={(e) => setSelectedStoreId(e.target.value)}
-              className="px-3 py-2 min-h-[40px] rounded-lg bg-[#09090b] border border-white/[0.1] text-xs text-white"
+              className="aurora-input px-3 py-2 min-h-[40px] rounded-xl text-xs text-slate-100"
             >
               {stores.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -2123,7 +2257,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
           {activeStore.status === 'active' && (
             <button
               onClick={() => onOpenStorefront(activeStore.slug)}
-              className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 min-h-[40px] whitespace-nowrap"
+              className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 min-h-[40px] whitespace-nowrap transition-colors"
             >
               <ExternalLink className="w-3.5 h-3.5 shrink-0" />
               <span>{t.merchant.viewPublicStore}</span>
@@ -2132,7 +2266,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
           {(activeStore.warehousePosEnabled || billing.warehousePosEnabled) && onOpenWarehouseApp && (
             <button
               onClick={() => onOpenWarehouseApp(activeStore.id)}
-              className="px-3.5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 min-h-[40px] whitespace-nowrap"
+              className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-cyan-500/20 to-violet-500/20 hover:from-cyan-500/30 hover:to-violet-500/30 border border-cyan-400/40 text-cyan-200 text-xs font-bold flex items-center justify-center gap-1.5 min-h-[40px] whitespace-nowrap transition-all"
             >
               <Package className="w-3.5 h-3.5 shrink-0" />
               <span>{t.merchant.openWarehousePos}</span>
@@ -2145,14 +2279,14 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               setRegSlugManuallyEdited(false);
               setRegSocialLinks({});
             }}
-            className="px-3.5 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-xs font-medium text-white flex items-center justify-center gap-1.5 min-h-[40px] whitespace-nowrap"
+            className="aurora-btn-secondary px-3.5 py-2 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 min-h-[40px] whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5 shrink-0" />
             <span>{t.merchant.newStore}</span>
           </button>
           <button
             onClick={() => signOutAccount()}
-            className="px-3.5 py-2 rounded-lg bg-[#09090b] hover:bg-zinc-900 border border-white/[0.1] text-xs font-medium text-zinc-300 flex items-center justify-center gap-1.5 min-h-[40px] whitespace-nowrap"
+            className="aurora-btn-secondary px-3.5 py-2 rounded-xl text-xs font-medium text-slate-300 flex items-center justify-center gap-1.5 min-h-[40px] whitespace-nowrap"
           >
             <LogOut className="w-3.5 h-3.5 shrink-0" />
             <span>{t.common.signOut}</span>
@@ -2160,135 +2294,158 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
         </div>
       </div>
 
-      {/* Certified Shareable Storefront & Subdomain URL Banner */}
+      {/* QR, Catalog-Only Social Buying Web Link & Profile Link Banner */}
       {(() => {
-        const urlBundle = getStoreUrlBundle(activeStore.slug);
-        const liveAtUrl = urlBundle.canonicalUrl;
-        const intents = buildSocialShareIntents(liveAtUrl, activeStore.storeName);
+        const urlBundle = getStoreUrlBundle(activeStore.slug || activeStore.id);
+        const catalogUrl = urlBundle.catalogUrl;
+        const catalogShare = buildSocialShareIntents(catalogUrl, activeStore.storeName);
 
         return (
-          <div className="bg-[#111114] border border-emerald-500/25 rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <div className="space-y-1.5 min-w-0">
-              <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-emerald-300">
-                <Link2 className="w-3.5 h-3.5 shrink-0" />
-                <span>
-                  {tr(
-                    'Enlace Web & Subdominio Certificado de Tu Tienda',
-                    'Certified Web & Subdomain Link for Your Store',
-                    '店铺专属 HTTPS 认证链接'
-                  )}
-                </span>
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-400">
-                  <Lock className="w-3 h-3 shrink-0" />
+          <div className="space-y-3">
+            {/* Dedicated Catalog-Only Buying Link for Any Social Network */}
+            <div className="aurora-card rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div className="space-y-1.5 min-w-0">
+                <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-cyan-300">
+                  <ShoppingBag className="w-3.5 h-3.5 shrink-0 text-cyan-400" />
                   <span>
-                    {urlBundle.isHttpsCertified
-                      ? tr('HTTPS / TLS Certificado', 'HTTPS / TLS Certified', 'HTTPS 安全认证')
-                      : tr('HTTP Local', 'Local HTTP', '本地调试')}
-                  </span>
-                </span>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <a
-                  href={liveAtUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={(e) => {
-                    if (activeStore.status !== 'active') return;
-                    e.preventDefault();
-                    onOpenStorefront(activeStore.slug);
-                  }}
-                  className="font-mono text-white hover:text-amber-300 bg-[#09090b] border border-white/[0.08] px-2.5 py-1 rounded-lg break-all inline-flex items-center gap-1.5 transition-colors"
-                >
-                  <span>{liveAtUrl}</span>
-                  <ExternalLink className="w-3 h-3 text-amber-400 shrink-0" />
-                </a>
-                <span className="text-zinc-400 text-[11px] font-mono break-all">
-                  · {urlBundle.alternateUrl}
-                </span>
-              </div>
-
-              <p className="text-[11px] text-zinc-400">
-                {!urlBundle.isWildcardTlsSupported
-                  ? tr(
-                      `Usa ${liveAtUrl} o ${urlBundle.alternateUrl} (certificados con HTTPS válido). Al conectar tu propio dominio raíz con DNS/SSL wildcard operará también como https://${urlBundle.wildcardCustomPattern}.`,
-                      `Use ${liveAtUrl} or ${urlBundle.alternateUrl} (valid HTTPS SSL certificate). When linked to a custom root domain with wildcard DNS/SSL it also resolves https://${urlBundle.wildcardCustomPattern}.`,
-                      `请使用 ${liveAtUrl} 或 ${urlBundle.alternateUrl}（已配置有效 HTTPS 证书）；绑定带有泛域名解析与证书的自有域名后，亦可通过 https://${urlBundle.wildcardCustomPattern} 访问。`
-                    )
-                  : tr(
-                      `Subdominio wildcard HTTPS activo: https://${urlBundle.wildcardCustomPattern} y enlace directo ${liveAtUrl}.`,
-                      `HTTPS wildcard subdomain active: https://${urlBundle.wildcardCustomPattern} and direct link ${liveAtUrl}.`,
-                      `HTTPS 泛域名已生效：https://${urlBundle.wildcardCustomPattern} 及直达链接 ${liveAtUrl}。`
+                    {tr(
+                      'Web Tipo Catálogo para Compartir en Cualquier Red Social (Solo Compra)',
+                      'Catalog-Only Buying Web Link for Any Social Network',
+                      '可分享至任何社交媒体的纯购买目录网址'
                     )}
-              </p>
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-400">
+                    <Lock className="w-3 h-3 shrink-0" />
+                    <span>
+                      {urlBundle.isHttpsCertified
+                        ? tr('HTTPS Certificado', 'HTTPS Certified', 'HTTPS 安全认证')
+                        : tr('HTTP Local', 'Local HTTP', '本地调试')}
+                    </span>
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <a
+                    href={catalogUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => {
+                      if (activeStore.status !== 'active' || !onOpenCatalogWeb) return;
+                      e.preventDefault();
+                      onOpenCatalogWeb(activeStore.slug || activeStore.id);
+                    }}
+                    className="font-mono text-slate-100 hover:text-cyan-300 bg-[#0B0F1E]/75 border border-cyan-400/25 px-2.5 py-1 rounded-lg break-all inline-flex items-center gap-1.5 transition-colors"
+                  >
+                    <Link2 className="w-3 h-3 text-cyan-400 shrink-0" />
+                    <span>{catalogUrl}</span>
+                    <ExternalLink className="w-3 h-3 text-cyan-400 shrink-0" />
+                  </a>
+                </div>
+
+                <p className="text-[11px] text-slate-400">
+                  {tr(
+                    'Al abrir este enlace, tus clientes ven únicamente el catálogo de esta tienda listo para agregar al carrito y comprar (sin menús administrativos).',
+                    'Opening this link shows customers only this store catalog ready to add to cart and buy (no platform menus).',
+                    '顾客打开此链接后仅看到本店铺商品目录与下单结账界面（无平台管理菜单）。'
+                  )}
+                </p>
+
+                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                  <span className="text-[11px] text-slate-400 mr-1">
+                    {tr('Compartir en:', 'Share on:', '直接分享：')}
+                  </span>
+                  <a
+                    href={catalogShare.whatsapp}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-2.5 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/35 text-[11px] font-semibold text-emerald-300 transition-colors whitespace-nowrap"
+                  >
+                    WhatsApp
+                  </a>
+                  <a
+                    href={catalogShare.facebook}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-2.5 py-1 rounded-lg bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/35 text-[11px] font-semibold text-sky-300 transition-colors whitespace-nowrap"
+                  >
+                    Facebook
+                  </a>
+                  <a
+                    href={catalogShare.x}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-2.5 py-1 rounded-lg bg-[#141A33]/90 hover:bg-[#141A33] border border-cyan-400/20 text-[11px] font-semibold text-slate-200 transition-colors whitespace-nowrap"
+                  >
+                    X / Twitter
+                  </a>
+                  <a
+                    href={catalogShare.telegram}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-2.5 py-1 rounded-lg bg-cyan-600/20 hover:bg-cyan-600/35 border border-cyan-500/35 text-[11px] font-semibold text-cyan-300 transition-colors whitespace-nowrap"
+                  >
+                    Telegram
+                  </a>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    void copyTextToClipboard(catalogUrl).then((ok) => {
+                      if (ok) {
+                        setLinkCopiedKey('catalog');
+                        setTimeout(() => setLinkCopiedKey(null), 1800);
+                        notify(
+                          tr(
+                            'Link web tipo catálogo copiado para redes sociales.',
+                            'Catalog-only buying link copied for social sharing.',
+                            '纯购物目录链接已复制。'
+                          )
+                        );
+                      }
+                    });
+                  }}
+                  className="aurora-btn-primary min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  {linkCopiedKey === 'catalog' ? (
+                    <Check className="w-3.5 h-3.5" />
+                  ) : (
+                    <Copy className="w-3.5 h-3.5" />
+                  )}
+                  <span>
+                    {linkCopiedKey === 'catalog'
+                      ? tr('Catálogo Copiado', 'Catalog Copied', '已复制')
+                      : tr('Copiar Link Catálogo', 'Copy Catalog Link', '复制目录链接')}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (onOpenCatalogWeb) {
+                      onOpenCatalogWeb(activeStore.slug || activeStore.id);
+                    } else {
+                      window.open(catalogUrl, '_blank', 'noopener,noreferrer');
+                    }
+                  }}
+                  className="aurora-btn-secondary min-h-[38px] px-3 py-1.5 rounded-xl text-slate-100 text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  <ExternalLink className="w-3.5 h-3.5 text-cyan-400" />
+                  <span>{tr('Ver Catálogo Web', 'Open Catalog Web', '预览目录网页')}</span>
+                </button>
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  navigator.clipboard?.writeText(liveAtUrl);
-                  setLinkCopiedKey('at');
-                  setTimeout(() => setLinkCopiedKey(null), 1800);
-                  notify(tr('Enlace HTTPS oficial copiado.', 'Certified HTTPS link copied.', '已复制官方 HTTPS 链接。'));
-                }}
-                className="min-h-[38px] px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-              >
-                {linkCopiedKey === 'at' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                <span>{linkCopiedKey === 'at' ? tr('Copiado', 'Copied', '已复制') : tr('Copiar Enlace', 'Copy Link', '复制链接')}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  navigator.clipboard?.writeText(urlBundle.alternateUrl);
-                  setLinkCopiedKey('subdomain');
-                  setTimeout(() => setLinkCopiedKey(null), 1800);
-                  notify(tr('Enlace alterno certificado copiado.', 'Certified alternate link copied.', '已复制备用认证链接。'));
-                }}
-                className="min-h-[38px] px-3 py-1.5 rounded-lg bg-[#09090b] hover:bg-zinc-900 border border-white/[0.1] text-zinc-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-              >
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                <span>
-                  {linkCopiedKey === 'subdomain'
-                    ? tr('Copiado', 'Copied', '已复制')
-                    : urlBundle.isWildcardTlsSupported
-                      ? tr('Copiar Subdominio', 'Copy Subdomain', '复制子域名')
-                      : tr('Copiar Link Alterno', 'Copy Alternate Link', '复制备用链接')}
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onOpenStorefront(activeStore.slug)}
-                className="min-h-[38px] px-3 py-1.5 rounded-lg bg-[#09090b] hover:bg-zinc-900 border border-white/[0.1] text-zinc-100 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-              >
-                <ExternalLink className="w-3.5 h-3.5 text-amber-400" />
-                <span>{tr('Abrir Tienda', 'Open Store', '打开店铺')}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowStoreQrModal(true)}
-                className="min-h-[38px] px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-zinc-950 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-              >
-                <QrCode className="w-3.5 h-3.5" />
-                <span>{tr('QR de Tienda', 'Store QR', '店铺二维码')}</span>
-              </button>
-              <a
-                href={intents.whatsapp}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="min-h-[38px] px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/35 text-emerald-300 text-xs font-semibold flex items-center gap-1.5"
-              >
-                <MessageCircle className="w-3.5 h-3.5" />
-                <span>WhatsApp</span>
-              </a>
-              <button
-                type="button"
-                onClick={() => setActiveTab('settings')}
-                className="min-h-[38px] px-3 py-1.5 rounded-lg bg-[#09090b] hover:bg-zinc-900 border border-white/[0.1] text-zinc-300 text-xs font-semibold cursor-pointer"
-              >
-                {tr('Personalizar URL / Redes', 'Customize URL / Social', '自定义链接 / 社交')}
-              </button>
-            </div>
+            {/* Inline Dynamic Neon-Crystal Store Profile QR Code (/@tienda & /catalogo/@tienda) */}
+            <StoreQrGeneratorCard
+              store={activeStore}
+              onOpenStorefront={onOpenStorefront}
+              onOpenCatalogWeb={onOpenCatalogWeb}
+              onOpenStudioModal={() => setShowStoreQrModal(true)}
+              onOpenCustomizeSettings={() => setActiveTab('settings')}
+              onNotify={notify}
+            />
           </div>
         );
       })()}
@@ -2299,7 +2456,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
         </div>
       )}
       {errorMessage && (
-        <div className="p-3.5 rounded-xl bg-red-950/60 border border-red-500/40 text-xs sm:text-sm text-red-200">
+        <div className="p-3.5 rounded-xl bg-rose-950/60 border border-rose-500/40 text-xs sm:text-sm text-rose-200">
           {errorMessage}
         </div>
       )}
@@ -2315,18 +2472,18 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
           (isStoreActive ? 1 : 0) + (hasProducts ? 1 : 0) + (hasPayments ? 1 : 0) + 1;
 
         return (
-          <div className="bg-[#111114] border border-white/[0.08] rounded-2xl p-4 space-y-3 min-w-0">
+          <div className="aurora-card rounded-2xl p-4 space-y-3 min-w-0">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-                <Globe className="w-4 h-4 text-amber-400 shrink-0" />
-                <span className="text-xs font-semibold text-zinc-100">
+                <Globe className="w-4 h-4 text-cyan-400 shrink-0" />
+                <span className="text-xs font-semibold text-slate-100">
                   {tr(
                     'Guía Operativa del Dueño · Idioma personal: Español',
                     'Store Owner Action Guide · Personal UI: English',
                     '店主运营操作指南 · 当前仅您个人使用中文后台'
                   )}
                 </span>
-                <span className="text-[11px] font-mono text-amber-400 tabular-nums">
+                <span className="text-[11px] font-mono text-cyan-300 tabular-nums">
                   {completedSteps}/4 {tr('listos', 'ready', '项就绪')}
                 </span>
               </div>
@@ -2343,7 +2500,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                         )
                       )
                     }
-                    className="px-2.5 py-1.5 rounded-lg bg-[#09090b] hover:bg-zinc-900 border border-amber-400/30 text-[11px] font-semibold text-amber-300 flex items-center gap-1.5 whitespace-nowrap"
+                    className="aurora-btn-secondary px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-cyan-300 flex items-center gap-1.5 whitespace-nowrap"
                   >
                     <Compass className="w-3.5 h-3.5 shrink-0" />
                     <span>{tr('Consultar Dudas (Vector)', 'Ask Vector Guide', '向 Vector 咨询开店流程')}</span>
@@ -2353,16 +2510,16 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenVideoGuides('sellers')}
-                    className="px-2.5 py-1.5 rounded-lg bg-[#09090b] hover:bg-zinc-900 border border-white/[0.1] hover:border-amber-400/35 text-[11px] font-semibold text-zinc-200 flex items-center gap-1.5 whitespace-nowrap"
+                    className="aurora-btn-secondary px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-slate-200 flex items-center gap-1.5 whitespace-nowrap"
                   >
-                    <Video className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                    <Video className="w-3.5 h-3.5 text-violet-400 shrink-0" />
                     <span>{tr('Video Guías', 'Video Guides', '视频指南')}</span>
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={() => setShowOwnerGuide((prev) => !prev)}
-                  className="px-2.5 py-1.5 rounded-lg bg-[#09090b] hover:bg-zinc-900 border border-white/[0.08] text-[11px] font-medium text-zinc-300 flex items-center gap-1 whitespace-nowrap"
+                  className="aurora-btn-secondary px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-slate-300 flex items-center gap-1 whitespace-nowrap"
                 >
                   <span>
                     {showOwnerGuide
@@ -2378,7 +2535,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
 
             {showOwnerGuide && (
               <>
-                <p className="text-[11px] text-zinc-400 leading-relaxed">
+                <p className="text-[11px] text-slate-400 leading-relaxed">
                   {tr(
                     'Tu selección de idioma es privada para tu cuenta. Tus compradores verán el catálogo en su propio idioma (Español por defecto). Sigue estos 4 pasos para operar tu tienda:',
                     'Your dashboard language is isolated to your account only. Customers browse your catalog in their own preferred language (Spanish by default). Follow these 4 steps to run your store:',
@@ -2393,8 +2550,8 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                     onClick={() => setActiveTab('billing')}
                     className={`p-3 rounded-xl border text-left transition-colors flex flex-col justify-between gap-1.5 min-h-[76px] ${
                       isStoreActive
-                        ? 'bg-[#09090b] border-emerald-500/30 hover:border-emerald-400/50'
-                        : 'bg-amber-500/[0.08] border-amber-400/45 hover:border-amber-300'
+                        ? 'aurora-glass-deep border-emerald-500/35 hover:border-emerald-400/55'
+                        : 'bg-amber-500/10 border-amber-400/45 hover:border-amber-300'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2 w-full">
@@ -2407,7 +2564,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                         <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                       )}
                     </div>
-                    <span className="text-[11px] text-zinc-400 leading-snug">
+                    <span className="text-[11px] text-slate-400 leading-snug">
                       {isStoreActive
                         ? tr('Tienda activa y visible al público en el directorio.', 'Store active and live in the public directory.', '店铺已激活，已在公共商城公开展示。')
                         : tr('Reporta tu pago en Suscripción para activar tu tienda.', 'Submit subscription payment to publish your store.', '前往“订阅”上报付款凭证即可解锁公开营业。')}
@@ -2420,19 +2577,19 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                     onClick={() => setActiveTab('catalog')}
                     className={`p-3 rounded-xl border text-left transition-colors flex flex-col justify-between gap-1.5 min-h-[76px] ${
                       hasProducts
-                        ? 'bg-[#09090b] border-emerald-500/30 hover:border-emerald-400/50'
-                        : 'bg-amber-500/[0.08] border-amber-400/45 hover:border-amber-300'
+                        ? 'aurora-glass-deep border-emerald-500/35 hover:border-emerald-400/55'
+                        : 'bg-amber-500/10 border-amber-400/45 hover:border-amber-300'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2 w-full">
                       <span className={`font-bold ${hasProducts ? 'text-emerald-300' : 'text-amber-300'}`}>
                         {tr('2. Cargar Productos', '2. Publish Products', '2. 上架商品与尺码')}
                       </span>
-                      <span className="font-mono text-[11px] text-zinc-300 tabular-nums shrink-0">
+                      <span className="font-mono text-[11px] text-slate-300 tabular-nums shrink-0">
                         {products.length}
                       </span>
                     </div>
-                    <span className="text-[11px] text-zinc-400 leading-snug">
+                    <span className="text-[11px] text-slate-400 leading-snug">
                       {hasProducts
                         ? tr('Agrega fotos, precios USD, stock o tallas de ropa en Catálogo.', 'Manage USD pricing, stock quantities & sizes in Catalog.', '可在“商品目录”继续添加图片、美元定价、库存及服装尺码。')
                         : tr('Aún sin productos: carga artículos manuales o importa un CSV.', 'No items yet: add products manually or import CSV here.', '暂无上架商品：点击此处手动添加或批量导入 CSV 商品清单。')}
@@ -2445,19 +2602,19 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                     onClick={() => setActiveTab('payment_methods')}
                     className={`p-3 rounded-xl border text-left transition-colors flex flex-col justify-between gap-1.5 min-h-[76px] ${
                       hasPayments
-                        ? 'bg-[#09090b] border-emerald-500/30 hover:border-emerald-400/50'
-                        : 'bg-amber-500/[0.08] border-amber-400/45 hover:border-amber-300'
+                        ? 'aurora-glass-deep border-emerald-500/35 hover:border-emerald-400/55'
+                        : 'bg-amber-500/10 border-amber-400/45 hover:border-amber-300'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2 w-full">
                       <span className={`font-bold ${hasPayments ? 'text-emerald-300' : 'text-amber-300'}`}>
                         {tr('3. Cuentas de Cobro', '3. Payment Accounts', '3. 设置收款账户')}
                       </span>
-                      <span className="font-mono text-[11px] text-zinc-300 tabular-nums shrink-0">
+                      <span className="font-mono text-[11px] text-slate-300 tabular-nums shrink-0">
                         {activeCollectionCount}
                       </span>
                     </div>
-                    <span className="text-[11px] text-zinc-400 leading-snug">
+                    <span className="text-[11px] text-slate-400 leading-snug">
                       {hasPayments
                         ? tr('Tus clientes ya ven tus cuentas al pagar en el carrito.', 'Buyers see your receiving accounts clearly at checkout.', '买家在购物车结账时已可查看您的 Pago Móvil / Zelle / Binance 等收款信息。')
                         : tr('Configura Pago Móvil, Zelle o Binance para cobrar pedidos.', 'Add Pago Móvil, Zelle, or Binance so buyers can pay you.', '请配置 Pago Móvil、Zelle 或 Binance 账户，方便客户直接付款下单。')}
@@ -2468,17 +2625,17 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   <button
                     type="button"
                     onClick={() => setActiveTab(pendingOrdersCount > 0 ? 'orders' : 'settings')}
-                    className="p-3 rounded-xl border bg-[#09090b] border-white/[0.1] hover:border-amber-400/45 text-left transition-colors flex flex-col justify-between gap-1.5 min-h-[76px]"
+                    className="aurora-glass-deep p-3 rounded-xl hover:border-cyan-400/45 text-left transition-colors flex flex-col justify-between gap-1.5 min-h-[76px]"
                   >
                     <div className="flex items-center justify-between gap-2 w-full">
-                      <span className="font-bold text-zinc-100">
+                      <span className="font-bold text-slate-100">
                         {pendingOrdersCount > 0
                           ? tr(`4. Atender Pedidos (${pendingOrdersCount})`, `4. Pending Orders (${pendingOrdersCount})`, `4. 处理待办订单 (${pendingOrdersCount})`)
                           : tr('4. Envíos y Ventas', '4. Shipping & Orders', '4. 配送设置与接单')}
                       </span>
-                      <ShoppingBag className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                      <ShoppingBag className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                     </div>
-                    <span className="text-[11px] text-zinc-400 leading-snug">
+                    <span className="text-[11px] text-slate-400 leading-snug">
                       {pendingOrdersCount > 0
                         ? tr('Tienes pedidos por confirmar: revisa comprobantes y despacha.', 'You have orders awaiting confirmation and dispatch.', '您有新订单等待确认付款与安排发货，点击立即处理。')
                         : tr('Revisa tus envíos, retiro en tienda y registra ventas directas.', 'Configure delivery fees, pickup & manage POS or web orders.', '配置全国物流/同城配送/到店自提，并管理线上与门店销售订单。')}
@@ -2492,7 +2649,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
       })()}
 
       {/* Navigation Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar border-b border-white/[0.08] pb-3">
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar border-b border-cyan-400/15 pb-3">
         {[
           { id: 'billing', label: t.merchant.tabBilling, icon: CreditCard },
           {
@@ -2502,6 +2659,15 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
           },
           { id: 'catalog', label: `${t.merchant.tabCatalog} (${products.length})`, icon: Package },
           { id: 'orders', label: `${t.merchant.tabOrders} (${orders.length})`, icon: ShoppingBag },
+          {
+            id: 'operations',
+            label: `${tr('Control Operativo', 'Control Center', '运营控制')} (${
+              orders.filter((o) => o.status !== 'completed' && o.status !== 'cancelled').length +
+              customerRequests.filter((r) => r.status === 'pending' || r.status === 'in_progress').length +
+              pendingUsers.filter((u) => u.status === 'pending').length
+            })`,
+            icon: ClipboardList,
+          },
           {
             id: 'referrals',
             label: `${t.merchant.tabReferrals} (${availableCoupons.length})`,
@@ -2522,10 +2688,10 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as typeof activeTab)}
-              className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-colors min-h-[44px] whitespace-nowrap shrink-0 ${
+              className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all min-h-[44px] whitespace-nowrap shrink-0 ${
                 active
-                  ? 'bg-amber-500 text-zinc-950'
-                  : 'bg-[#111114] border border-white/[0.08] text-zinc-300 hover:text-white'
+                  ? 'aurora-nav-active text-slate-100'
+                  : 'aurora-glass-deep text-slate-300 hover:border-cyan-400/45 hover:text-white'
               }`}
             >
               <Icon className="w-4 h-4 shrink-0" />
@@ -2539,13 +2705,13 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
       {activeTab === 'billing' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-6 min-w-0 space-y-4">
-            <div className="bg-[#111114] border border-amber-500/30 rounded-2xl p-5 space-y-4">
+            <div className="aurora-card rounded-2xl p-5 space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-base font-bold text-white font-display">
+                  <h2 className="text-base font-semibold text-slate-100 font-display">
                     {t.merchant.paymentMethodsTitle} ${netSubscriptionUSD.toFixed(2)}/{tr('mes', 'mo', '月')}
                   </h2>
-                  <p className="text-[11px] text-zinc-400 mt-0.5">
+                  <p className="text-[11px] text-slate-400 mt-0.5">
                     {activeStoreSubscriptionMethods.length > 0
                       ? tr(
                           `Incluye ${activeStoreSubscriptionMethods.length} método${activeStoreSubscriptionMethods.length === 1 ? '' : 's'} asignado${activeStoreSubscriptionMethods.length === 1 ? '' : 's'} específicamente a ${activeStore?.storeName || 'tu tienda'}.`,
@@ -2559,19 +2725,19 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                         )}
                   </p>
                 </div>
-                <span className="font-mono text-xs text-amber-300 tabular-nums shrink-0">
+                <span className="font-mono text-xs text-cyan-300 tabular-nums shrink-0">
                   ≈ {(netSubscriptionUSD * exchangeRate).toLocaleString('es-VE', { minimumFractionDigits: 2 })} Bs.
                 </span>
               </div>
 
               <div className="space-y-3 text-xs">
                 {subscriptionCheckoutOptions.length === 0 ? (
-                  <div className="p-5 rounded-xl bg-[#09090b] border border-amber-500/30 space-y-2.5 text-center">
+                  <div className="aurora-glass-deep p-5 rounded-xl space-y-2.5 text-center">
                     <AlertTriangle className="w-6 h-6 text-amber-400 mx-auto" />
-                    <div className="text-xs font-bold text-white">
+                    <div className="text-xs font-bold text-slate-100">
                       {tr('El Administrador aún no ha cargado métodos de pago manuales', 'The Administrator has not added manual payment methods yet', '管理员尚未添加手动收款方式')}
                     </div>
-                    <p className="text-[11px] text-zinc-400">
+                    <p className="text-[11px] text-slate-400">
                       {tr(
                         'Cuando el Administrador configure Pago Móvil, Zelle, Binance Pay o cuentas bancarias en el Panel Admin, aparecerán aquí automáticamente.',
                         'Once the Administrator configures Pago Móvil, Zelle, Binance Pay, or bank accounts in the Admin Panel, they will appear here automatically.',
@@ -2588,7 +2754,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                       )}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition-colors"
                     >
                       <MessageCircle className="w-3.5 h-3.5" />
                       <span>{tr('Solicitar Datos de Pago por WhatsApp', 'Request Payment Details via WhatsApp', '通过 WhatsApp 获取付款信息')}</span>
@@ -2627,32 +2793,32 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                           setPayMethod(opt.value as SubscriptionPaymentMethod);
                         }
                       }}
-                      className={`rounded-xl p-3.5 space-y-1.5 border cursor-pointer transition-colors ${
+                      className={`rounded-xl p-3.5 space-y-1.5 border cursor-pointer transition-all ${
                         isSelected
-                          ? 'bg-amber-500/[0.08] border-amber-400/60'
+                          ? 'bg-cyan-500/15 border-cyan-400 neon-glow-cyan'
                           : opt.isStoreSpecific
-                            ? 'bg-indigo-950/20 border-indigo-500/35 hover:border-amber-400/45'
-                            : 'bg-[#09090b] border-white/[0.08] hover:border-amber-400/35'
+                            ? 'bg-violet-950/25 border-violet-400/35 hover:border-cyan-400/50'
+                            : 'aurora-glass-deep hover:border-cyan-400/45'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2 min-w-0">
-                          <span className={`font-bold truncate ${isSelected ? 'text-amber-300' : 'text-emerald-300'}`}>
+                          <span className={`font-bold truncate ${isSelected ? 'text-cyan-300' : 'text-emerald-300'}`}>
                             {displayOptName}
                           </span>
-                          <span className="text-zinc-500" aria-hidden="true">·</span>
-                          <span className="font-mono text-[11px] text-amber-200 tabular-nums shrink-0">
+                          <span className="text-slate-500" aria-hidden="true">·</span>
+                          <span className="font-mono text-[11px] text-cyan-200 tabular-nums shrink-0">
                             {exactPayAmount}
                           </span>
                           {opt.isStoreSpecific && (
-                            <span className="px-2 py-0.5 rounded-md bg-indigo-500/20 border border-indigo-400/35 text-indigo-200 text-[10px] font-semibold shrink-0">
+                            <span className="px-2 py-0.5 rounded-md bg-violet-500/20 border border-violet-400/35 text-violet-200 text-[10px] font-semibold shrink-0">
                               {tr('Asignado a tu tienda', 'Assigned to your store', '专属您店铺')}
                             </span>
                           )}
                           {isSelected && (
                             <>
-                              <span className="text-zinc-500" aria-hidden="true">·</span>
-                              <span className="text-[11px] font-semibold text-amber-300 shrink-0">
+                              <span className="text-slate-500" aria-hidden="true">·</span>
+                              <span className="text-[11px] font-semibold text-cyan-300 shrink-0">
                                 {tr('Seleccionado', 'Selected', '已选择')}
                               </span>
                             </>
@@ -2667,22 +2833,22 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                             navigator.clipboard?.writeText(fullCopyText);
                             notify(`${displayOptName} - ${t.common.copied}`);
                           }}
-                          className="text-[11px] text-zinc-300 hover:text-white px-2.5 py-1 rounded-lg bg-[#111114] border border-white/[0.08] flex items-center gap-1 shrink-0"
+                          className="aurora-btn-secondary text-[11px] text-slate-200 hover:text-white px-2.5 py-1 rounded-lg flex items-center gap-1 shrink-0"
                         >
                           <Copy className="w-3 h-3" />
                           <span>{t.common.copy}</span>
                         </button>
                       </div>
                       {opt.accountHolder && (
-                        <p className="text-zinc-400 text-[11px]">
-                          {tr('Titular:', 'Holder:', '持有人:')} <span className="text-zinc-200">{opt.accountHolder}</span>
+                        <p className="text-slate-400 text-[11px]">
+                          {tr('Titular:', 'Holder:', '持有人:')} <span className="text-slate-200">{opt.accountHolder}</span>
                         </p>
                       )}
-                      <p className="text-zinc-200 whitespace-pre-line font-mono text-[11px]">
+                      <p className="text-slate-200 whitespace-pre-line font-mono text-[11px]">
                         {opt.accountDetails}
                       </p>
                       {displayInstructions && (
-                        <p className="text-zinc-400 text-[11px]">{displayInstructions}</p>
+                        <p className="text-slate-400 text-[11px]">{displayInstructions}</p>
                       )}
                       {opt.qrImageUrl && (
                         <div className="pt-1.5 flex items-center gap-2.5">
@@ -2717,7 +2883,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                                 accountDetails: opt.accountDetails,
                               });
                             }}
-                            className="text-[11px] text-amber-300 hover:text-amber-200 font-semibold flex items-center gap-1 cursor-pointer"
+                            className="text-[11px] text-cyan-300 hover:text-cyan-200 font-semibold flex items-center gap-1 cursor-pointer"
                           >
                             <QrCode className="w-3.5 h-3.5" />
                             <span>{tr('Escanear / Ampliar QR', 'Scan / Zoom QR', '扫码 / 放大二维码')}</span>
@@ -2735,9 +2901,9 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
           <div className="lg:col-span-6 min-w-0 space-y-4">
             <form
               onSubmit={handleSubmitPayment}
-              className="bg-[#111114] border border-white/[0.08] rounded-2xl p-5 space-y-4"
+              className="aurora-card rounded-2xl p-5 space-y-4"
             >
-              <h3 className="text-base font-bold text-white font-display">
+              <h3 className="text-base font-semibold text-slate-100 font-display">
                 {t.merchant.reportPaymentTitle}
               </h3>
 
@@ -2751,7 +2917,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   <select
                     value={selectedCouponId}
                     onChange={(e) => setSelectedCouponId(e.target.value)}
-                    className="w-full px-3 py-2 bg-[#09090b] border border-emerald-500/40 rounded-lg text-xs text-white font-mono"
+                    className="aurora-input w-full px-3 py-2 rounded-xl text-xs text-slate-100 font-mono"
                   >
                     <option value="">{t.merchant.noCouponOption}</option>
                     {availableCoupons.map((c) => (
@@ -2765,7 +2931,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                       <span className="text-emerald-300">
                         {t.merchant.couponDiscountNote} -${selectedCoupon.discountUSD} USD
                       </span>
-                      <span className="font-mono font-bold text-white">
+                      <span className="font-mono font-bold text-slate-100">
                         {t.merchant.netToPayLabel} ${netSubscriptionUSD.toFixed(2)} USD (
                         {(netSubscriptionUSD * exchangeRate).toLocaleString('es-VE', {
                           minimumFractionDigits: 2,
@@ -2781,14 +2947,14 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                 <div className="space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="text-xs text-zinc-400 block mb-1">{t.merchant.methodUsed}</label>
+                      <label className="text-xs text-slate-400 block mb-1">{t.merchant.methodUsed}</label>
                       <select
                         value={payMethod}
                         onChange={(e) => {
                           setHasManualPayMethodSelection(true);
                           setPayMethod(e.target.value as SubscriptionPaymentMethod);
                         }}
-                        className="w-full px-3 py-2.5 bg-[#09090b] border border-white/[0.1] rounded-xl text-xs text-white"
+                        className="aurora-input w-full px-3 py-2.5 rounded-xl text-xs text-slate-100"
                       >
                         {subscriptionCheckoutOptions.length === 0 ? (
                           <option value="Coordinado con Admin (WhatsApp)">
@@ -2804,23 +2970,23 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                       </select>
                     </div>
                     <div>
-                      <label className="text-xs text-zinc-400 block mb-1">{t.merchant.refHash}</label>
+                      <label className="text-xs text-slate-400 block mb-1">{t.merchant.refHash}</label>
                       <input
                         required={netSubscriptionUSD > 0}
                         type="text"
                         value={payRef}
                         onChange={(e) => setPayRef(e.target.value)}
                         placeholder="00492817 / TxID"
-                        className="w-full px-3 py-2.5 bg-[#09090b] border border-white/[0.1] rounded-xl text-xs text-white"
+                        className="aurora-input w-full px-3 py-2.5 rounded-xl text-xs text-slate-100"
                       />
                     </div>
                   </div>
 
                   {activeSelectedSubscriptionOption && (
-                    <div className="p-3 rounded-xl bg-[#09090b] border border-amber-500/25 text-xs space-y-1.5">
+                    <div className="aurora-glass-deep p-3 rounded-xl text-xs space-y-1.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-[11px] font-semibold text-amber-300">
+                          <span className="text-[11px] font-semibold text-cyan-300">
                             {tr('Cuenta receptora', 'Receiving account', '收款账户')} ({translatePaymentMethodLabel(activeSelectedSubscriptionOption.value, lang)}):
                           </span>
                           <span className="font-mono text-[11px] font-bold text-emerald-300">
@@ -2830,7 +2996,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                             )}
                           </span>
                           {activeSelectedSubscriptionOption.isStoreSpecific && (
-                            <span className="px-1.5 py-0.5 rounded bg-indigo-500/20 border border-indigo-400/35 text-indigo-200 text-[10px] font-semibold">
+                            <span className="px-1.5 py-0.5 rounded bg-violet-500/20 border border-violet-400/35 text-violet-200 text-[10px] font-semibold">
                               {tr('Asignado a tu tienda', 'Assigned to your store', '专属您店铺')}
                             </span>
                           )}
@@ -2841,27 +3007,27 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                             navigator.clipboard?.writeText(activeSelectedSubscriptionOption.accountDetails);
                             notify(`${translatePaymentMethodLabel(activeSelectedSubscriptionOption.value, lang)} - ${t.common.copied}`);
                           }}
-                          className="text-[11px] text-zinc-300 hover:text-white flex items-center gap-1"
+                          className="text-[11px] text-slate-300 hover:text-cyan-300 flex items-center gap-1"
                         >
                           <Copy className="w-3 h-3" />
                           <span>{t.common.copy}</span>
                         </button>
                       </div>
                       {activeSelectedSubscriptionOption.accountHolder && (
-                        <div className="text-[11px] text-zinc-400">
-                          {tr('Titular:', 'Holder:', '持有人:')} <span className="text-zinc-200">{activeSelectedSubscriptionOption.accountHolder}</span>
+                        <div className="text-[11px] text-slate-400">
+                          {tr('Titular:', 'Holder:', '持有人:')} <span className="text-slate-200">{activeSelectedSubscriptionOption.accountHolder}</span>
                         </div>
                       )}
-                      <div className="font-mono text-[11px] text-zinc-200 whitespace-pre-line">
+                      <div className="font-mono text-[11px] text-slate-200 whitespace-pre-line">
                         {activeSelectedSubscriptionOption.accountDetails}
                       </div>
                       {activeSelectedSubscriptionOption.instructions && (
-                        <div className="text-[11px] text-zinc-400">
+                        <div className="text-[11px] text-slate-400">
                           {translateCommonPaymentInstruction(activeSelectedSubscriptionOption.instructions, lang)}
                         </div>
                       )}
                       {activeSelectedSubscriptionOption.qrImageUrl && (
-                        <div className="pt-2 flex flex-col sm:flex-row sm:items-center gap-3 border-t border-white/[0.06] mt-2">
+                        <div className="pt-2 flex flex-col sm:flex-row sm:items-center gap-3 border-t border-cyan-400/15 mt-2">
                           <button
                             type="button"
                             onClick={() =>
@@ -2888,11 +3054,11 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                             />
                           </button>
                           <div className="space-y-1">
-                            <div className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+                            <div className="text-xs font-bold text-cyan-300 flex items-center gap-1.5">
                               <QrCode className="w-3.5 h-3.5" />
                               <span>{tr('Código QR Oficial Listo para Escanear', 'Official QR Code Ready to Scan', '官方收款二维码（可直接扫码）')}</span>
                             </div>
-                            <p className="text-[11px] text-zinc-400">
+                            <p className="text-[11px] text-slate-400">
                               {tr(
                                 'Abre Binance o Bybit, escanea el QR y pega el Order ID o referencia arriba.',
                                 'Open Binance or Bybit, scan the QR, and enter the Order ID or reference above.',
@@ -2915,7 +3081,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                                   accountDetails: activeSelectedSubscriptionOption.accountDetails,
                                 })
                               }
-                              className="text-[11px] font-semibold text-amber-300 hover:text-amber-200 underline cursor-pointer"
+                              className="text-[11px] font-semibold text-cyan-300 hover:text-cyan-200 underline cursor-pointer"
                             >
                               {tr('Ampliar QR en pantalla completa', 'Zoom QR fullscreen', '全屏放大二维码')}
                             </button>
@@ -2928,7 +3094,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs text-zinc-400 block mb-1">
+                  <label className="text-xs text-slate-400 block mb-1">
                     {t.merchant.payerInfo}
                   </label>
                   <input
@@ -2936,11 +3102,11 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                     value={payPayerInfo}
                     onChange={(e) => setPayPayerInfo(e.target.value)}
                     placeholder="Banesco 0414-0000000 / PayID"
-                    className="w-full px-3 py-2.5 bg-[#09090b] border border-white/[0.1] rounded-xl text-xs text-white"
+                    className="aurora-input w-full px-3 py-2.5 rounded-xl text-xs text-slate-100"
                   />
                 </div>
                 <div>
-                  <label className="text-xs text-zinc-400 block mb-1">
+                  <label className="text-xs text-slate-400 block mb-1">
                     {tr('WhatsApp para recibir confirmación', 'WhatsApp to receive confirmation', '接收确认通知的 WhatsApp')}
                   </label>
                   <input
@@ -2948,17 +3114,17 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                     value={payWhatsapp}
                     onChange={(e) => setPayWhatsapp(e.target.value)}
                     placeholder="+58 414 0000000"
-                    className="w-full px-3 py-2.5 bg-[#09090b] border border-white/[0.1] rounded-xl text-xs text-white"
+                    className="aurora-input w-full px-3 py-2.5 rounded-xl text-xs text-slate-100"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="text-xs text-zinc-400 block mb-1">
+                <label className="text-xs text-slate-400 block mb-1">
                   {tr('Captura del Comprobante (Opcional - Imagen)', 'Payment Screenshot (Optional - Image)', '付款截图（可选 - 图片）')}
                 </label>
                 <div className="flex flex-wrap items-center gap-3">
-                  <label className="px-3.5 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/[0.1] text-xs font-semibold text-amber-300 cursor-pointer inline-flex items-center gap-1.5">
+                  <label className="aurora-btn-secondary px-3.5 py-2.5 rounded-xl text-xs font-semibold text-cyan-300 cursor-pointer inline-flex items-center gap-1.5">
                     <Upload className="w-3.5 h-3.5" />
                     <span>
                       {isUploadingProof
@@ -2989,7 +3155,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                       </button>
                     </div>
                   ) : (
-                    <span className="text-[11px] text-zinc-500">
+                    <span className="text-[11px] text-slate-500">
                       {tr(
                         'Se adjuntará automáticamente en el correo al Administrador.',
                         'Will be automatically attached in the email to the Administrator.',
@@ -3001,19 +3167,19 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               </div>
 
               <div>
-                <label className="text-xs text-zinc-400 block mb-1">{t.merchant.notes}</label>
+                <label className="text-xs text-slate-400 block mb-1">{t.merchant.notes}</label>
                 <input
                   type="text"
                   value={payNotes}
                   onChange={(e) => setPayNotes(e.target.value)}
                   placeholder="..."
-                  className="w-full px-3 py-2.5 bg-[#09090b] border border-white/[0.1] rounded-xl text-xs text-white"
+                  className="aurora-input w-full px-3 py-2.5 rounded-xl text-xs text-slate-100"
                 />
               </div>
               <button
                 type="submit"
                 disabled={isBusy}
-                className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs sm:text-sm min-h-[44px]"
+                className="aurora-btn-primary w-full py-3 rounded-xl font-bold text-xs sm:text-sm min-h-[44px]"
               >
                 {netSubscriptionUSD === 0 && selectedCoupon
                   ? `${t.merchant.freeCouponSubmitBtn} (${selectedCoupon.code})`
@@ -3028,7 +3194,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   <div>
                     <div className="flex items-center gap-2">
                       <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                      <h4 className="text-sm font-bold text-white font-display">
+                      <h4 className="text-sm font-semibold text-slate-100 font-display">
                         {tr(
                           `Comprobante #${lastPaymentVoucher.payment.referenceNumber} Listo`,
                           `Receipt #${lastPaymentVoucher.payment.referenceNumber} Ready`,
@@ -3043,26 +3209,26 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   <button
                     type="button"
                     onClick={() => setLastPaymentVoucher(null)}
-                    className="text-zinc-400 hover:text-white p-1"
+                    className="text-slate-400 hover:text-white p-1"
                     aria-label={t.common.close}
                   >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
 
-                <div className="bg-[#09090b]/80 border border-white/[0.08] rounded-xl p-3 text-xs space-y-1">
+                <div className="aurora-glass-deep rounded-xl p-3 text-xs space-y-1">
                   <div className="flex justify-between">
-                    <span className="text-zinc-400">{tr('Tienda:', 'Store:', '店铺:')}</span>
-                    <span className="font-bold text-white">{lastPaymentVoucher.payment.storeName}</span>
+                    <span className="text-slate-400">{tr('Tienda:', 'Store:', '店铺:')}</span>
+                    <span className="font-bold text-slate-100">{lastPaymentVoucher.payment.storeName}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-zinc-400">{tr('Monto reportado:', 'Reported amount:', '申报金额:')}</span>
-                    <span className="font-mono font-bold text-amber-400">
+                    <span className="text-slate-400">{tr('Monto reportado:', 'Reported amount:', '申报金额:')}</span>
+                    <span className="font-mono font-bold text-cyan-300">
                       ${Number(lastPaymentVoucher.payment.amountUSD).toFixed(2)} USD · {translatePaymentMethodLabel(lastPaymentVoucher.payment.paymentMethod, lang)}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-zinc-400">{tr('Estado de correo:', 'Email status:', '邮件状态:')}</span>
+                    <span className="text-slate-400">{tr('Estado de correo:', 'Email status:', '邮件状态:')}</span>
                     <span className="font-semibold text-emerald-300">
                       {lastPaymentVoucher.result.emailSent
                         ? `${tr('Enviado', 'Sent', '已发送')} (${lastPaymentVoucher.result.deliveryChannel.toUpperCase()})`
@@ -3083,7 +3249,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   </a>
                   <a
                     href={lastPaymentVoucher.result.mailtoHref}
-                    className="py-2.5 px-3.5 rounded-xl bg-[#09090b] hover:bg-zinc-900 border border-amber-500/40 text-amber-300 font-bold text-xs flex items-center justify-center gap-2 transition-colors min-h-[42px]"
+                    className="aurora-btn-secondary py-2.5 px-3.5 rounded-xl text-cyan-300 font-bold text-xs flex items-center justify-center gap-2 transition-colors min-h-[42px]"
                   >
                     <Mail className="w-4 h-4" />
                     <span>
@@ -3097,10 +3263,10 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
             )}
 
             {/* Payments History */}
-            <div className="bg-[#111114] border border-white/[0.08] rounded-2xl p-5 space-y-3">
-              <h3 className="text-sm font-bold text-white">{t.merchant.paymentsHistory}</h3>
+            <div className="aurora-card rounded-2xl p-5 space-y-3">
+              <h3 className="text-sm font-semibold text-slate-100">{t.merchant.paymentsHistory}</h3>
               {payments.length === 0 ? (
-                <p className="text-xs text-zinc-500">{t.merchant.noPaymentsYet}</p>
+                <p className="text-xs text-slate-500">{t.merchant.noPaymentsYet}</p>
               ) : (
                 <div className="space-y-2 max-h-60 overflow-y-auto">
                   {payments.map((p) => {
@@ -3113,13 +3279,13 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                     return (
                       <div
                         key={p.id}
-                        className="p-3 rounded-xl bg-[#09090b] border border-white/[0.08] flex flex-wrap items-center justify-between gap-2 text-xs"
+                        className="aurora-glass-deep p-3 rounded-xl flex flex-wrap items-center justify-between gap-2 text-xs"
                       >
                         <div>
-                          <div className="font-bold text-white">
+                          <div className="font-bold text-slate-100">
                             {translatePaymentMethodLabel(p.paymentMethod, lang)} · Ref: {p.referenceNumber}
                           </div>
-                          <div className="text-[11px] text-zinc-400">
+                          <div className="text-[11px] text-slate-400">
                             ${p.amountUSD} USD · {p.storeName}
                             {p.couponCode ? ` · ${p.couponCode} (-$${p.discountUSD ?? 0})` : ''}
                             {p.proofImageUrl ? ` · ${tr('Captura adjunta', 'Screenshot attached', '含付款截图')}` : ''}
@@ -3138,7 +3304,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                           </a>
                           <a
                             href={voucherLinks.mailtoHref}
-                            className="px-2 py-1 rounded bg-zinc-900 hover:bg-zinc-800 text-amber-300 text-[10px] font-bold flex items-center gap-1 border border-white/[0.08]"
+                            className="aurora-btn-secondary px-2 py-1 rounded text-cyan-300 text-[10px] font-bold flex items-center gap-1"
                             title={tr('Enviar comprobante por correo', 'Send receipt via email', '通过邮件发送凭证')}
                           >
                             <Mail className="w-3 h-3" />
@@ -3149,7 +3315,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                               p.status === 'approved'
                                 ? 'bg-emerald-500/15 text-emerald-300'
                                 : p.status === 'rejected'
-                                  ? 'bg-red-500/15 text-red-300'
+                                  ? 'bg-rose-500/15 text-rose-300'
                                   : 'bg-amber-500/15 text-amber-300'
                             }`}
                           >
@@ -3174,14 +3340,14 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
       {activeTab === 'catalog' && (
         <div className="space-y-6">
           {/* Database Import/Export Toolbar */}
-          <div className="bg-[#111114] border border-amber-500/25 rounded-2xl p-5 space-y-4">
+          <div className="aurora-card rounded-2xl p-5 space-y-4">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
-                <h2 className="text-base font-bold text-white font-display flex items-center gap-2">
-                  <FileSpreadsheet className="w-5 h-5 text-amber-400" />
+                <h2 className="text-base font-semibold text-slate-100 font-display flex items-center gap-2">
+                  <FileSpreadsheet className="w-5 h-5 text-cyan-400" />
                   <span>{t.merchant.catalogHeader}</span>
                 </h2>
-                <p className="text-xs text-zinc-400">
+                <p className="text-xs text-slate-400">
                   {t.merchant.catalogSub}
                 </p>
               </div>
@@ -3190,7 +3356,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenWarehouseApp(activeStore.id)}
-                    className="px-3.5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-xs font-bold text-white flex items-center gap-1.5"
+                    className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-cyan-500/20 to-violet-500/20 hover:from-cyan-500/30 hover:to-violet-500/30 border border-cyan-400/40 text-xs font-bold text-cyan-200 flex items-center gap-1.5 transition-all"
                   >
                     <Package className="w-3.5 h-3.5" />
                     <span>{tr('Llenar desde Almacén', 'Fill from Warehouse', '从仓库导入商品')}</span>
@@ -3198,27 +3364,27 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                 )}
                 <button
                   onClick={downloadSampleCSVTemplate}
-                  className="px-3 py-2 rounded-lg bg-[#09090b] border border-white/[0.1] hover:border-amber-400 text-xs text-zinc-200"
+                  className="aurora-btn-secondary px-3 py-2 rounded-xl text-xs text-slate-200"
                 >
                   {t.merchant.templateCsv}
                 </button>
                 <button
                   onClick={() => exportProductsToCSV(activeStore, products)}
                   disabled={products.length === 0}
-                  className="px-3.5 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 disabled:opacity-40 text-xs font-semibold text-white flex items-center gap-1.5"
+                  className="aurora-btn-secondary px-3.5 py-2 rounded-xl disabled:opacity-40 text-xs font-semibold text-slate-100 flex items-center gap-1.5"
                 >
-                  <Download className="w-3.5 h-3.5 text-amber-400" />
+                  <Download className="w-3.5 h-3.5 text-cyan-400" />
                   <span>{t.merchant.exportCsv}</span>
                 </button>
                 <button
                   onClick={() => exportProductsToJSON(activeStore, products)}
                   disabled={products.length === 0}
-                  className="px-3.5 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 disabled:opacity-40 text-xs font-semibold text-white flex items-center gap-1.5"
+                  className="aurora-btn-secondary px-3.5 py-2 rounded-xl disabled:opacity-40 text-xs font-semibold text-slate-100 flex items-center gap-1.5"
                 >
                   <Download className="w-3.5 h-3.5 text-emerald-400" />
                   <span>{t.merchant.exportJson}</span>
                 </button>
-                <label className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+                <label className="aurora-btn-primary px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer">
                   <Upload className="w-3.5 h-3.5" />
                   <span>{t.merchant.importFile}</span>
                   <input
@@ -3232,21 +3398,21 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
             </div>
 
             {importPreview.length > 0 && (
-              <div className="bg-[#09090b] border border-amber-500/40 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="text-xs text-zinc-200">
+              <div className="aurora-glass-deep border border-cyan-400/35 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="text-xs text-slate-200">
                   <strong>{importFileName}</strong>: {importPreview.length}
                 </div>
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => setImportPreview([])}
-                    className="px-3 py-1.5 rounded-lg bg-zinc-900 text-xs text-zinc-300"
+                    className="aurora-btn-secondary px-3 py-1.5 rounded-lg text-xs text-slate-300"
                   >
                     {t.common.cancel}
                   </button>
                   <button
                     onClick={handleConfirmImport}
                     disabled={isBusy}
-                    className="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white"
+                    className="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white transition-colors"
                   >
                     {t.merchant.confirmImport}
                   </button>
@@ -3259,37 +3425,37 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
             {/* Add / Edit Single Product Form */}
             <form
               onSubmit={handleSaveProduct}
-              className="lg:col-span-5 min-w-0 bg-[#111114] border border-white/[0.08] rounded-2xl p-5 space-y-3 h-fit"
+              className="lg:col-span-5 min-w-0 aurora-card rounded-2xl p-5 space-y-3 h-fit"
             >
-              <h3 className="text-sm font-bold text-white">
+              <h3 className="text-sm font-semibold text-slate-100">
                 {editingProduct ? t.merchant.editProduct : t.merchant.addProduct}
               </h3>
 
               <div>
-                <label className="text-[11px] text-zinc-400 block mb-1">{t.merchant.prodName}</label>
+                <label className="text-[11px] text-slate-400 block mb-1">{t.merchant.prodName}</label>
                 <input
                   required
                   type="text"
                   value={prodName}
                   onChange={(e) => setProdName(e.target.value)}
-                  className="w-full px-3 py-2 bg-[#09090b] border border-white/[0.1] rounded-lg text-xs text-white"
+                  className="aurora-input w-full px-3 py-2 rounded-xl text-xs text-slate-100"
                 />
               </div>
 
               <div>
-                <label className="text-[11px] text-zinc-400 block mb-1">{t.merchant.prodDesc}</label>
+                <label className="text-[11px] text-slate-400 block mb-1">{t.merchant.prodDesc}</label>
                 <textarea
                   required
                   rows={2}
                   value={prodDesc}
                   onChange={(e) => setProdDesc(e.target.value)}
-                  className="w-full px-3 py-2 bg-[#09090b] border border-white/[0.1] rounded-lg text-xs text-white"
+                  className="aurora-input w-full px-3 py-2 rounded-xl text-xs text-slate-100"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="text-[11px] text-zinc-400 block mb-1">{t.merchant.prodPrice}</label>
+                  <label className="text-[11px] text-slate-400 block mb-1">{t.merchant.prodPrice}</label>
                   <input
                     required
                     type="number"
@@ -3297,11 +3463,11 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                     min="0"
                     value={prodPrice}
                     onChange={(e) => setProdPrice(e.target.value)}
-                    className="w-full px-3 py-2 bg-[#09090b] border border-white/[0.1] rounded-lg text-xs text-white"
+                    className="aurora-input w-full px-3 py-2 rounded-xl text-xs text-slate-100"
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] text-zinc-400 block mb-1">
+                  <label className="text-[11px] text-slate-400 block mb-1">
                     {t.merchant.prodRating}
                   </label>
                   <input
@@ -3312,37 +3478,37 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                     max="5"
                     value={prodRating}
                     onChange={(e) => setProdRating(e.target.value)}
-                    className="w-full px-3 py-2 bg-[#09090b] border border-white/[0.1] rounded-lg text-xs text-white"
+                    className="aurora-input w-full px-3 py-2 rounded-xl text-xs text-slate-100"
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] text-zinc-400 block mb-1">{t.common.stock}</label>
+                  <label className="text-[11px] text-slate-400 block mb-1">{t.common.stock}</label>
                   <input
                     required
                     type="number"
                     min="0"
                     value={prodStock}
                     onChange={(e) => setProdStock(e.target.value)}
-                    className="w-full px-3 py-2 bg-[#09090b] border border-white/[0.1] rounded-lg text-xs text-white"
+                    className="aurora-input w-full px-3 py-2 rounded-xl text-xs text-slate-100"
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] text-zinc-400 block mb-1">{t.merchant.prodCategory}</label>
+                  <label className="text-[11px] text-slate-400 block mb-1">{t.merchant.prodCategory}</label>
                   <input
                     type="text"
                     value={prodCategory}
                     onChange={(e) => setProdCategory(e.target.value)}
-                    className="w-full px-3 py-2 bg-[#09090b] border border-white/[0.1] rounded-lg text-xs text-white"
+                    className="aurora-input w-full px-3 py-2 rounded-xl text-xs text-slate-100"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="text-[11px] text-zinc-400 block mb-1">
+                <label className="text-[11px] text-slate-400 block mb-1">
                   {t.merchant.prodPhoto}
                 </label>
                 <div className="flex items-center gap-2">
-                  <label className="px-3 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-xs text-white cursor-pointer shrink-0">
+                  <label className="aurora-btn-secondary px-3 py-2 rounded-xl text-xs text-slate-100 cursor-pointer shrink-0">
                     {t.merchant.uploadPhoto}
                     <input
                       type="file"
@@ -3356,13 +3522,13 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                     value={prodImage.startsWith('data:') ? tr('Foto cargada', 'Photo loaded', '已加载图片') : prodImage}
                     onChange={(e) => setProdImage(e.target.value)}
                     placeholder="https://..."
-                    className="w-full px-3 py-2 bg-[#09090b] border border-white/[0.1] rounded-lg text-xs text-white"
+                    className="aurora-input w-full px-3 py-2 rounded-xl text-xs text-slate-100"
                   />
                 </div>
               </div>
 
               {/* Universal Size Configurator for any Product (Clothes, Footwear, Variants) */}
-              <div className="pt-2 border-t border-white/[0.08]">
+              <div className="pt-2 border-t border-cyan-400/15">
                 <SizeTagBuilder
                   compact
                   sizes={prodAvailableSizes}
@@ -3392,7 +3558,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                       setProdAvailableSizes([]);
                       setProdSizeGuide('');
                     }}
-                    className="px-3 py-2 rounded-lg bg-zinc-900 text-xs text-zinc-300"
+                    className="aurora-btn-secondary px-3 py-2 rounded-xl text-xs text-slate-300"
                   >
                     {t.common.cancel}
                   </button>
@@ -3400,7 +3566,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                 <button
                   type="submit"
                   disabled={isBusy}
-                  className="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs min-h-[40px]"
+                  className="aurora-btn-primary flex-1 py-2.5 rounded-xl font-bold text-xs min-h-[40px]"
                 >
                   {editingProduct ? t.merchant.updateProduct : t.merchant.saveProduct}
                 </button>
@@ -3410,7 +3576,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
             {/* Product List */}
             <div className="lg:col-span-7 min-w-0 space-y-3">
               {products.length === 0 ? (
-                <div className="bg-[#111114] border border-white/[0.08] rounded-2xl p-8 text-center text-xs text-zinc-400">
+                <div className="aurora-card rounded-2xl p-8 text-center text-xs text-slate-400">
                   {t.merchant.noProductsYet}
                 </div>
               ) : (
@@ -3419,10 +3585,10 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   return (
                     <div
                       key={prod.id}
-                      className="bg-[#111114] border border-white/[0.08] rounded-xl p-3.5 flex items-center justify-between gap-3"
+                      className="aurora-card rounded-xl p-3.5 flex items-center justify-between gap-3"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-12 h-12 rounded-lg bg-[#09090b] border border-white/[0.08] overflow-hidden shrink-0 flex items-center justify-center">
+                        <div className="w-12 h-12 rounded-lg bg-[#0B0F1E]/85 border border-cyan-400/25 overflow-hidden shrink-0 flex items-center justify-center">
                           {prod.imageUrl ? (
                             <img
                               src={prod.imageUrl}
@@ -3431,29 +3597,29 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                               className="w-full h-full object-cover"
                             />
                           ) : (
-                            <Package className="w-5 h-5 text-zinc-500" />
+                            <Package className="w-5 h-5 text-slate-500" />
                           )}
                         </div>
                         <div className="min-w-0">
-                          <div className="text-xs font-bold text-white truncate">{prod.name}</div>
-                          <div className="text-[11px] text-zinc-400 truncate">
+                          <div className="text-xs font-bold text-slate-100 truncate">{prod.name}</div>
+                          <div className="text-[11px] text-slate-400 truncate">
                             {prod.description}
                           </div>
                           <div className="flex flex-wrap items-center gap-2 text-[11px] mt-0.5">
-                            <span className="font-mono font-bold text-amber-400">
+                            <span className="font-mono font-bold text-cyan-300">
                               ${prod.priceUSD.toFixed(2)}
                             </span>
-                            <span className="text-zinc-500">·</span>
+                            <span className="text-slate-500">·</span>
                             <span className="flex items-center gap-0.5 text-amber-300 font-mono">
                               <Star className="w-3 h-3 fill-amber-400" />
                               {prod.rating.toFixed(1)}
                             </span>
-                            <span className="text-zinc-500">·</span>
-                            <span className="text-zinc-400">{t.common.stock}: {prod.stock}</span>
+                            <span className="text-slate-500">·</span>
+                            <span className="text-slate-400">{t.common.stock}: {prod.stock}</span>
                             {pSizes.length > 0 && (
                               <>
-                                <span className="text-zinc-500">·</span>
-                                <span className="font-mono text-amber-300 truncate max-w-[220px]">
+                                <span className="text-slate-500">·</span>
+                                <span className="font-mono text-violet-300 truncate max-w-[220px]">
                                   {tr('Tallas:', 'Sizes:', '尺码:')} {pSizes.map((s) => translateSizeTokenLabel(s, lang)).join(', ')}
                                 </span>
                               </>
@@ -3479,14 +3645,14 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                             setProdAvailableSizes(normalizeSizeList(prod.availableSizes));
                             setProdSizeGuide(prod.sizeGuide || '');
                           }}
-                          className="p-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-200"
+                          className="aurora-btn-secondary p-2 rounded-lg text-slate-200"
                           title={t.common.edit}
                         >
                           <Edit3 className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => deleteStoreProduct(activeStore.id, prod.id)}
-                          className="p-2 rounded-lg bg-red-950/60 hover:bg-red-900/70 text-red-300"
+                          className="p-2 rounded-lg bg-rose-950/60 hover:bg-rose-900/70 border border-rose-500/30 text-rose-300 transition-colors"
                           title={t.common.delete}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -3526,14 +3692,14 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
         return (
           <div className="space-y-5">
             {/* Personalized Store Sales Header & Actions */}
-            <div className="bg-[#111114] border border-emerald-500/25 rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="aurora-card rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div>
-                <h2 className="text-base sm:text-lg font-bold text-white font-display flex items-center gap-2">
+                <h2 className="text-base sm:text-lg font-semibold text-slate-100 font-display flex items-center gap-2">
                   <Receipt className="w-5 h-5 text-emerald-400" />
                   <span>{t.merchant.salesHeader} · {activeStore.storeName}</span>
                 </h2>
-                <p className="text-xs text-zinc-400">
-                  {t.merchant.ownerPrefix}: <strong className="text-zinc-200">{activeStore.registeredOwnerName}</strong>
+                <p className="text-xs text-slate-400">
+                  {t.merchant.ownerPrefix}: <strong className="text-slate-200">{activeStore.registeredOwnerName}</strong>
                   {activeStore.rif ? ` · RIF ${activeStore.rif}` : ''} · {t.merchant.salesSub}
                 </p>
               </div>
@@ -3543,7 +3709,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   type="button"
                   onClick={() => exportStoreSalesToCSV(activeStore, orders)}
                   disabled={orders.length === 0}
-                  className="px-3.5 py-2 rounded-lg bg-[#09090b] border border-white/[0.1] hover:border-amber-400 disabled:opacity-40 text-xs font-semibold text-amber-300 flex items-center gap-1.5"
+                  className="aurora-btn-secondary px-3.5 py-2 rounded-xl disabled:opacity-40 text-xs font-semibold text-cyan-300 flex items-center gap-1.5"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>{t.merchant.ledgerCsv}</span>
@@ -3552,7 +3718,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   type="button"
                   onClick={() => exportStoreSalesLedgerPDF(activeStore, orders, exchangeRate, lang)}
                   disabled={orders.length === 0}
-                  className="px-3.5 py-2 rounded-lg bg-[#09090b] border border-emerald-500/30 hover:border-emerald-400 disabled:opacity-40 text-xs font-semibold text-emerald-300 flex items-center gap-1.5"
+                  className="aurora-btn-secondary px-3.5 py-2 rounded-xl border-emerald-500/35 hover:border-emerald-400 disabled:opacity-40 text-xs font-semibold text-emerald-300 flex items-center gap-1.5"
                 >
                   <FileText className="w-3.5 h-3.5" />
                   <span>{t.merchant.ledgerPdf}</span>
@@ -3561,7 +3727,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   type="button"
                   onClick={() => setShowDirectSaleModal(true)}
                   disabled={products.length === 0}
-                  className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-zinc-950 text-xs font-bold flex items-center gap-1.5"
+                  className="aurora-btn-primary px-4 py-2 rounded-xl disabled:opacity-40 text-xs font-bold flex items-center gap-1.5"
                 >
                   <Plus className="w-4 h-4 stroke-[3]" />
                   <span>{t.merchant.directSaleBtn}</span>
@@ -3571,48 +3737,48 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
 
             {/* Per-Store KPIs */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-4">
-                <div className="flex items-center justify-between text-xs text-zinc-400 mb-1">
+              <div className="aurora-card rounded-xl p-4">
+                <div className="flex items-center justify-between text-xs text-slate-400 mb-1">
                   <span>{t.merchant.kpiRevenue}</span>
-                  <DollarSign className="w-4 h-4 text-amber-400" />
+                  <DollarSign className="w-4 h-4 text-cyan-400" />
                 </div>
-                <div className="text-xl font-bold font-mono text-amber-400 tabular-nums">
-                  ${totalRevenueUSD.toFixed(2)} USD
+                <div className="text-xl font-bold font-mono text-cyan-300 tabular-nums">
+                  <AnimatedNumber value={totalRevenueUSD} decimals={2} prefix="$" suffix=" USD" />
                 </div>
-                <div className="text-[11px] font-mono text-zinc-400 tabular-nums">
+                <div className="text-[11px] font-mono text-slate-400 tabular-nums">
                   {totalRevenueBs.toLocaleString('es-VE', { minimumFractionDigits: 2 })} Bs.
                 </div>
               </div>
 
-              <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-4">
-                <div className="flex items-center justify-between text-xs text-zinc-400 mb-1">
+              <div className="aurora-card rounded-xl p-4">
+                <div className="flex items-center justify-between text-xs text-slate-400 mb-1">
                   <span>{t.merchant.kpiProfit}</span>
                   <TrendingUp className="w-4 h-4 text-emerald-400" />
                 </div>
                 <div className="text-xl font-bold font-mono text-emerald-400 tabular-nums">
-                  ${totalProfitUSD.toFixed(2)} USD
+                  <AnimatedNumber value={totalProfitUSD} decimals={2} prefix="$" suffix=" USD" />
                 </div>
-                <div className="text-[11px] text-zinc-400">
+                <div className="text-[11px] text-slate-400">
                   {validOrders.length} {t.merchant.kpiActiveOrders}
                 </div>
               </div>
 
-              <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-4">
-                <div className="text-xs text-zinc-400 mb-1">{t.merchant.kpiPending}</div>
+              <div className="aurora-card rounded-xl p-4">
+                <div className="text-xs text-slate-400 mb-1">{t.merchant.kpiPending}</div>
                 <div className="text-xl font-bold font-mono text-amber-300 tabular-nums">
-                  {pendingCount}
+                  <AnimatedNumber value={pendingCount} />
                 </div>
-                <div className="text-[11px] text-zinc-400">
+                <div className="text-[11px] text-slate-400">
                   {t.merchant.kpiToDispatch}
                 </div>
               </div>
 
-              <div className="bg-[#111114] border border-white/[0.08] rounded-xl p-4">
-                <div className="text-xs text-zinc-400 mb-1">{t.merchant.kpiCompleted}</div>
-                <div className="text-xl font-bold font-mono text-white tabular-nums">
-                  {completedCount}
+              <div className="aurora-card rounded-xl p-4">
+                <div className="text-xs text-slate-400 mb-1">{t.merchant.kpiCompleted}</div>
+                <div className="text-xl font-bold font-mono text-slate-100 tabular-nums">
+                  <AnimatedNumber value={completedCount} />
                 </div>
-                <div className="text-[11px] text-zinc-400">
+                <div className="text-[11px] text-slate-400">
                   {t.merchant.kpiSyncedStock}
                 </div>
               </div>
@@ -3621,29 +3787,29 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
             {/* Orders & Invoices List */}
             <div className="space-y-3">
               {orders.length === 0 ? (
-                <div className="bg-[#111114] border border-white/[0.08] rounded-2xl p-8 text-center text-xs text-zinc-400">
+                <div className="aurora-card rounded-2xl p-8 text-center text-xs text-slate-400">
                   {t.merchant.noOrdersYet}
                 </div>
               ) : (
                 orders.map((ord) => (
                   <div
                     key={ord.id}
-                    className="bg-[#111114] border border-white/[0.08] rounded-xl p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4"
+                    className="aurora-card rounded-xl p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4"
                   >
                     <div className="space-y-1.5 text-xs">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono font-bold text-amber-400">
+                        <span className="font-mono font-bold text-cyan-300">
                           #{ord.invoiceNumber}
                         </span>
-                        <span className="px-2 py-0.5 rounded bg-zinc-900 text-zinc-200 font-semibold">
+                        <span className="px-2 py-0.5 rounded bg-[#0B0F1E]/80 border border-cyan-400/15 text-slate-200 font-semibold">
                           {translateSaleChannelLabel(ord.saleChannel || 'Carrito Web', lang)}
                         </span>
-                        <span className="font-bold text-white">{ord.customerName}</span>
+                        <span className="font-bold text-slate-100">{ord.customerName}</span>
                         {ord.customerRif && (
-                          <span className="font-mono text-zinc-400">({ord.customerRif})</span>
+                          <span className="font-mono text-slate-400">({ord.customerRif})</span>
                         )}
-                        <span className="text-zinc-400">· {ord.customerPhone}</span>
-                        <span className="px-2 py-0.5 rounded bg-[#09090b] border border-white/[0.1] text-zinc-300">
+                        <span className="text-slate-400">· {ord.customerPhone}</span>
+                        <span className="aurora-glass-deep px-2 py-0.5 rounded text-slate-300">
                           {translateShippingTypeLabel(ord.shippingType, lang)}
                         </span>
                         <span
@@ -3656,20 +3822,20 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                           {ord.stockDeducted ? t.merchant.stockDeducted : t.merchant.stockPending}
                         </span>
                       </div>
-                      <p className="text-zinc-300">{ord.itemsSummary}</p>
+                      <p className="text-slate-300">{ord.itemsSummary}</p>
                       {ord.shippingDetails && (
-                        <p className="text-[11px] text-zinc-400">{ord.shippingDetails}</p>
+                        <p className="text-[11px] text-slate-400">{ord.shippingDetails}</p>
                       )}
                       <div className="flex flex-wrap items-center gap-3 font-mono font-bold text-emerald-400">
                         <span>
                           {t.common.total}: ${ord.totalUSD.toFixed(2)} USD ({ord.totalBs.toLocaleString('es-VE', { minimumFractionDigits: 2 })} Bs.)
                         </span>
-                        <span className="text-zinc-500">·</span>
-                        <span className="text-zinc-300 font-normal">{translatePaymentMethodLabel(ord.paymentMethod, lang)}</span>
+                        <span className="text-slate-500">·</span>
+                        <span className="text-slate-300 font-normal">{translatePaymentMethodLabel(ord.paymentMethod, lang)}</span>
                         {typeof ord.estimatedProfitUSD === 'number' && (
                           <>
-                            <span className="text-zinc-500">·</span>
-                            <span className="text-amber-300">
+                            <span className="text-slate-500">·</span>
+                            <span className="text-cyan-300">
                               {t.merchant.estProfit}: ${ord.estimatedProfitUSD.toFixed(2)}
                             </span>
                           </>
@@ -3684,7 +3850,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                         onChange={(e) =>
                           handleOrderStatusChange(ord, e.target.value as StoreOrder['status'])
                         }
-                        className="px-3 py-2 rounded-lg bg-[#09090b] border border-white/[0.1] text-xs text-white"
+                        className="aurora-input px-3 py-2 rounded-xl text-xs text-slate-100"
                       >
                         <option value="pending">{t.merchant.statusOptPending}</option>
                         <option value="confirmed">{t.merchant.statusOptConfirmed}</option>
@@ -3697,7 +3863,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                         type="button"
                         onClick={() => handleDownloadOrderInvoice(ord, 'dueno')}
                         disabled={isBusy}
-                        className="px-3 py-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center gap-1.5"
+                        className="px-3 py-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center gap-1.5 transition-colors"
                       >
                         <FileText className="w-3.5 h-3.5" />
                         <span>{t.merchant.ownerInvoiceBtn}</span>
@@ -3707,7 +3873,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                         type="button"
                         onClick={() => handleDownloadOrderInvoice(ord, 'cliente')}
                         disabled={isBusy}
-                        className="px-3 py-2 rounded-lg bg-[#09090b] hover:bg-zinc-800/80 border border-amber-500/30 text-amber-300 text-xs font-semibold flex items-center gap-1.5"
+                        className="aurora-btn-secondary px-3 py-2 rounded-lg text-cyan-300 text-xs font-semibold flex items-center gap-1.5"
                       >
                         <FileText className="w-3.5 h-3.5" />
                         <span>{t.merchant.clientCopyBtn}</span>
@@ -3723,7 +3889,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                         )}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5"
+                        className="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
                       >
                         <MessageCircle className="w-3.5 h-3.5" />
                         <span>{t.common.whatsapp}</span>
@@ -3736,21 +3902,21 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
 
             {/* Direct Sale Registration Modal */}
             {showDirectSaleModal && (
-              <div className="fixed inset-0 z-[70] bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 safe-area-bottom">
-                <div className="bg-[#111114] border-t sm:border border-amber-500/30 rounded-t-3xl sm:rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[92dvh] overflow-y-auto">
-                  <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+              <div className="fixed inset-0 z-[70] bg-[#0B0F1E]/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 safe-area-bottom">
+                <div className="aurora-glass-deep border-t sm:border border-cyan-400/30 rounded-t-3xl sm:rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[92dvh] overflow-y-auto">
+                  <div className="flex items-center justify-between border-b border-cyan-400/15 pb-3">
                     <div>
-                      <h3 className="text-base font-bold text-white font-display">
+                      <h3 className="text-base font-semibold text-slate-100 font-display">
                         {t.merchant.directModalTitle} · {activeStore.storeName}
                       </h3>
-                      <p className="text-xs text-zinc-400">
+                      <p className="text-xs text-slate-400">
                         {t.merchant.directModalSub}
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => setShowDirectSaleModal(false)}
-                      className="text-zinc-400 hover:text-white p-1"
+                      className="text-slate-400 hover:text-white p-1"
                     >
                       <X className="w-5 h-5" />
                     </button>
@@ -3758,7 +3924,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
 
                   {/* Product Picker */}
                   <div className="space-y-2">
-                    <label className="text-xs font-bold text-zinc-300 block">
+                    <label className="text-xs font-bold text-slate-300 block">
                       {t.merchant.directStep1}
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-40 overflow-y-auto pr-1">
@@ -3770,16 +3936,16 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                             type="button"
                             disabled={prod.stock <= 0}
                             onClick={() => addProductToDirectSale(prod)}
-                            className="p-2.5 rounded-lg bg-[#09090b] border border-white/[0.08] hover:border-amber-500/40 disabled:opacity-40 text-left flex items-center justify-between gap-2 text-xs"
+                            className="aurora-glass-deep p-2.5 rounded-lg hover:border-cyan-400/50 disabled:opacity-40 text-left flex items-center justify-between gap-2 text-xs transition-colors"
                           >
                             <div className="min-w-0">
-                              <div className="font-bold text-white truncate">{prod.name}</div>
-                              <div className="text-[11px] font-mono text-zinc-400">
+                              <div className="font-bold text-slate-100 truncate">{prod.name}</div>
+                              <div className="text-[11px] font-mono text-slate-400">
                                 ${prod.priceUSD.toFixed(2)} · {t.common.stock}: {prod.stock}
                                 {pSizes.length > 0 ? ` · ${pSizes.length} ${tr('tallas', 'sizes', '尺码')}` : ''}
                               </div>
                             </div>
-                            <Plus className="w-4 h-4 text-amber-400 shrink-0" />
+                            <Plus className="w-4 h-4 text-cyan-400 shrink-0" />
                           </button>
                         );
                       })}
@@ -3788,19 +3954,19 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
 
                   {/* Size Prompt for Apparel Products */}
                   {directSizePromptProduct && (
-                    <div className="bg-amber-500/[0.07] border border-amber-400/40 rounded-xl p-3 space-y-2">
+                    <div className="bg-cyan-500/10 border border-cyan-400/35 rounded-xl p-3 space-y-2">
                       <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-semibold text-amber-300 flex items-center gap-1.5">
+                        <span className="font-semibold text-cyan-300 flex items-center gap-1.5">
                           <Ruler className="w-3.5 h-3.5" />
                           <span>
                             {tr('Elige talla para', 'Select size for', '选择尺码:')}{' '}
-                            <strong className="text-white">{directSizePromptProduct.name}</strong>
+                            <strong className="text-slate-100">{directSizePromptProduct.name}</strong>
                           </span>
                         </span>
                         <button
                           type="button"
                           onClick={() => setDirectSizePromptProduct(null)}
-                          className="text-zinc-400 hover:text-white"
+                          className="text-slate-400 hover:text-white"
                         >
                           <X className="w-3.5 h-3.5" />
                         </button>
@@ -3811,7 +3977,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                             key={sz}
                             type="button"
                             onClick={() => addProductToDirectSale(directSizePromptProduct, sz)}
-                            className="min-w-[38px] min-h-[34px] px-2.5 rounded-lg bg-[#09090b] hover:bg-amber-400 hover:text-zinc-950 border border-amber-400/40 text-xs font-mono font-bold text-amber-300 transition-colors"
+                            className="min-w-[38px] min-h-[34px] px-2.5 rounded-lg bg-[#0B0F1E]/80 hover:bg-cyan-400 hover:text-slate-950 border border-cyan-400/40 text-xs font-mono font-bold text-cyan-300 transition-colors"
                           >
                             {translateSizeTokenLabel(sz, lang)}
                           </button>
@@ -3822,14 +3988,14 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
 
                   {/* Selected Cart Items */}
                   {directCart.length > 0 && (
-                    <div className="bg-[#09090b] border border-white/[0.08] rounded-xl p-3 space-y-2">
+                    <div className="aurora-glass-deep rounded-xl p-3 space-y-2">
                       {directCart.map((item) => {
                         const lineKey = buildCartLineKey(item.product.id, item.selectedSize);
                         const itemSizes = normalizeSizeList(item.product.availableSizes);
                         return (
                           <div key={lineKey} className="flex items-center justify-between gap-2 text-xs">
                             <div className="min-w-0 flex items-center gap-2 flex-1">
-                              <span className="text-white font-semibold truncate">{item.product.name}</span>
+                              <span className="text-slate-100 font-semibold truncate">{item.product.name}</span>
                               {itemSizes.length > 0 && (
                                 <select
                                   value={item.selectedSize || itemSizes[0]}
@@ -3840,7 +4006,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                                       e.target.value
                                     )
                                   }
-                                  className="px-1.5 py-0.5 rounded bg-[#111114] border border-amber-400/35 text-[11px] font-mono text-amber-300 shrink-0"
+                                  className="aurora-input px-1.5 py-0.5 rounded text-[11px] font-mono text-cyan-300 shrink-0"
                                 >
                                   {itemSizes.map((sz) => (
                                     <option key={sz} value={sz}>
@@ -3856,21 +4022,21 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                                 onClick={() =>
                                   updateDirectSaleQty(item.product.id, -1, item.selectedSize)
                                 }
-                                className="w-6 h-6 rounded bg-zinc-900 text-white flex items-center justify-center"
+                                className="aurora-btn-secondary w-6 h-6 rounded text-slate-100 flex items-center justify-center"
                               >
                                 <Minus className="w-3 h-3" />
                               </button>
-                              <span className="font-mono text-white w-5 text-center">{item.quantity}</span>
+                              <span className="font-mono text-slate-100 w-5 text-center">{item.quantity}</span>
                               <button
                                 type="button"
                                 onClick={() =>
                                   updateDirectSaleQty(item.product.id, 1, item.selectedSize)
                                 }
-                                className="w-6 h-6 rounded bg-zinc-900 text-white flex items-center justify-center"
+                                className="aurora-btn-secondary w-6 h-6 rounded text-slate-100 flex items-center justify-center"
                               >
                                 <Plus className="w-3 h-3" />
                               </button>
-                              <span className="font-mono text-amber-400 w-16 text-right">
+                              <span className="font-mono text-cyan-300 w-16 text-right">
                                 ${(item.product.priceUSD * item.quantity).toFixed(2)}
                               </span>
                             </div>
@@ -3883,39 +4049,39 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   <form onSubmit={handleCreateDirectStoreSale} className="space-y-3 text-xs">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="text-zinc-300 block mb-1">{t.merchant.directBuyerName}</label>
+                        <label className="text-slate-300 block mb-1">{t.merchant.directBuyerName}</label>
                         <input
                           required
                           type="text"
                           value={saleCustomerName}
                           onChange={(e) => setSaleCustomerName(e.target.value)}
                           placeholder={t.marketplace.buyerNamePlaceholder}
-                          className="w-full px-3 py-2 bg-[#09090b] border border-white/[0.1] rounded-lg text-white"
+                          className="aurora-input w-full px-3 py-2 rounded-xl text-slate-100"
                         />
                       </div>
                       <div>
-                        <label className="text-zinc-300 block mb-1">{t.marketplace.buyerRifLabel}</label>
+                        <label className="text-slate-300 block mb-1">{t.marketplace.buyerRifLabel}</label>
                         <input
                           type="text"
                           value={saleCustomerRif}
                           onChange={(e) => setSaleCustomerRif(e.target.value)}
                           placeholder="V-00000000"
-                          className="w-full px-3 py-2 bg-[#09090b] border border-white/[0.1] rounded-lg text-white"
+                          className="aurora-input w-full px-3 py-2 rounded-xl text-slate-100"
                         />
                       </div>
                       <div>
-                        <label className="text-zinc-300 block mb-1">{t.marketplace.buyerPhoneLabel}</label>
+                        <label className="text-slate-300 block mb-1">{t.marketplace.buyerPhoneLabel}</label>
                         <input
                           required
                           type="tel"
                           value={saleCustomerPhone}
                           onChange={(e) => setSaleCustomerPhone(e.target.value)}
                           placeholder="+58 414 0000000"
-                          className="w-full px-3 py-2 bg-[#09090b] border border-white/[0.1] rounded-lg text-white"
+                          className="aurora-input w-full px-3 py-2 rounded-xl text-slate-100"
                         />
                       </div>
                       <div>
-                        <label className="text-zinc-300 block mb-1">{t.marketplace.paymentMethodLabel}</label>
+                        <label className="text-slate-300 block mb-1">{t.marketplace.paymentMethodLabel}</label>
                         {(() => {
                           const opts: Array<{ label: string; value: string; details?: string }> = [];
                           const seen = new Set<string>();
@@ -3958,7 +4124,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                             <select
                               value={salePaymentMethod}
                               onChange={(e) => setSalePaymentMethod(e.target.value)}
-                              className="w-full px-3 py-2 bg-[#09090b] border border-white/[0.1] rounded-lg text-white"
+                              className="aurora-input w-full px-3 py-2 rounded-xl text-slate-100"
                             >
                               {opts.map((o) => (
                                 <option key={o.value} value={o.value}>
@@ -3970,11 +4136,11 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                         })()}
                       </div>
                       <div>
-                        <label className="text-zinc-300 block mb-1">{t.marketplace.deliveryMethodLabel}</label>
+                        <label className="text-slate-300 block mb-1">{t.marketplace.deliveryMethodLabel}</label>
                         <select
                           value={saleShippingType}
                           onChange={(e) => setSaleShippingType(e.target.value as ShippingType)}
-                          className="w-full px-3 py-2 bg-[#09090b] border border-white/[0.1] rounded-lg text-white"
+                          className="aurora-input w-full px-3 py-2 rounded-xl text-slate-100"
                         >
                           <option value="Retiro en Tienda">{t.marketplace.localPickup}</option>
                           {activeStore.localDeliveryEnabled && (
@@ -3988,41 +4154,41 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                         </select>
                       </div>
                       <div>
-                        <label className="text-zinc-300 block mb-1">{t.marketplace.deliveryDetailNational}</label>
+                        <label className="text-slate-300 block mb-1">{t.marketplace.deliveryDetailNational}</label>
                         <input
                           type="text"
                           value={saleShippingDetails}
                           onChange={(e) => setSaleShippingDetails(e.target.value)}
                           placeholder={t.marketplace.deliveryDetailPlaceholder}
-                          className="w-full px-3 py-2 bg-[#09090b] border border-white/[0.1] rounded-lg text-white"
+                          className="aurora-input w-full px-3 py-2 rounded-xl text-slate-100"
                         />
                       </div>
                     </div>
 
-                    <div className="bg-[#09090b] border border-white/[0.08] rounded-xl p-3 flex items-center justify-between">
-                      <span className="text-zinc-300 font-semibold">{t.merchant.directTotalLabel}</span>
+                    <div className="aurora-glass-deep rounded-xl p-3 flex items-center justify-between">
+                      <span className="text-slate-300 font-semibold">{t.merchant.directTotalLabel}</span>
                       <div className="text-right font-mono">
-                        <div className="text-sm font-bold text-amber-400">
+                        <div className="text-sm font-bold text-cyan-300">
                           ${directTotalUSD.toFixed(2)} USD
                         </div>
-                        <div className="text-[11px] text-zinc-400">
+                        <div className="text-[11px] text-slate-400">
                           {(directTotalUSD * exchangeRate).toLocaleString('es-VE', { minimumFractionDigits: 2 })} Bs.
                         </div>
                       </div>
                     </div>
 
-                    <div className="flex justify-end gap-2 pt-2 border-t border-white/[0.08]">
+                    <div className="flex justify-end gap-2 pt-2 border-t border-cyan-400/15">
                       <button
                         type="button"
                         onClick={() => setShowDirectSaleModal(false)}
-                        className="px-4 py-2 rounded-lg bg-zinc-900 text-zinc-300 font-medium"
+                        className="aurora-btn-secondary px-4 py-2 rounded-xl text-slate-300 font-medium"
                       >
                         {t.common.cancel}
                       </button>
                       <button
                         type="submit"
                         disabled={isBusy || directCart.length === 0}
-                        className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-zinc-950 font-bold"
+                        className="aurora-btn-primary px-4 py-2 rounded-xl disabled:opacity-40 font-bold"
                       >
                         {t.merchant.directSubmitBtn}
                       </button>
@@ -4038,18 +4204,18 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
       {/* TAB 4: PLATFORM REFERRALS & SERVICE RENEWAL COUPONS */}
       {activeTab === 'referrals' && (
         <div className="space-y-6">
-          <div className="bg-gradient-to-br from-slate-900 via-slate-900 to-amber-950/25 border border-amber-500/35 rounded-2xl p-6 space-y-5">
+          <div className="aurora-card rounded-2xl p-6 space-y-5">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="space-y-1">
-                <h2 className="text-lg font-extrabold text-white font-display flex items-center gap-2">
-                  <Sparkles className="w-5 h-5 text-amber-400" />
+                <h2 className="text-lg font-extrabold text-slate-100 font-display flex items-center gap-2">
+                  <Sparkles className="w-5 h-5 text-cyan-400" />
                   <span>{t.merchant.referralsHeroTitle}</span>
                 </h2>
-                <p className="text-xs sm:text-sm text-zinc-300 max-w-2xl">
+                <p className="text-xs sm:text-sm text-slate-300 max-w-2xl">
                   {t.merchant.referralsHeroDesc}
                 </p>
               </div>
-              <div className="px-4 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-xs font-mono text-emerald-300 shrink-0">
+              <div className="px-4 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-xs font-mono text-emerald-300 shrink-0 tabular-nums">
                 {tr(
                   `Premio: $${billing.referralRewardUSD ?? 25} USD / Referido`,
                   `Reward: $${billing.referralRewardUSD ?? 25} USD / Referral`,
@@ -4073,19 +4239,20 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               );
               return (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  <div className="bg-[#09090b] border border-white/[0.08] rounded-xl p-4 space-y-2">
-                    <div className="text-xs text-zinc-400">{t.merchant.yourReferralCode}</div>
+                  <div className="aurora-glass-deep rounded-xl p-4 space-y-2">
+                    <div className="text-xs text-slate-400">{t.merchant.yourReferralCode}</div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-lg font-extrabold font-mono text-amber-300 tracking-wider">
+                      <span className="text-lg font-extrabold font-mono text-cyan-300 tracking-wider">
                         {storeRefCode}
                       </span>
                       <button
                         type="button"
                         onClick={() => {
-                          navigator.clipboard?.writeText(storeRefCode);
-                          notify(`${storeRefCode} - ${t.common.copied}`);
+                          void copyTextToClipboard(storeRefCode).then((ok) => {
+                            if (ok) notify(`${storeRefCode} - ${t.common.copied}`);
+                          });
                         }}
-                        className="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-xs text-white flex items-center gap-1.5"
+                        className="aurora-btn-secondary px-3 py-1.5 rounded-lg text-xs text-slate-100 flex items-center gap-1.5"
                       >
                         <Copy className="w-3.5 h-3.5" />
                         <span>{t.merchant.copyReferralCode}</span>
@@ -4093,20 +4260,21 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                     </div>
                   </div>
 
-                  <div className="bg-[#09090b] border border-white/[0.08] rounded-xl p-4 space-y-2">
-                    <div className="text-xs text-zinc-400">{t.merchant.yourReferralLink}</div>
+                  <div className="aurora-glass-deep rounded-xl p-4 space-y-2">
+                    <div className="text-xs text-slate-400">{t.merchant.yourReferralLink}</div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-mono text-zinc-200 truncate max-w-xs sm:max-w-sm">
+                      <span className="text-xs font-mono text-slate-200 truncate max-w-xs sm:max-w-sm">
                         {promoUrl}
                       </span>
                       <div className="flex flex-wrap gap-2">
                         <button
                           type="button"
                           onClick={() => {
-                            navigator.clipboard?.writeText(promoUrl);
-                            notify(`${t.common.copied}`);
+                            void copyTextToClipboard(promoUrl).then((ok) => {
+                              if (ok) notify(`${t.common.copied}`);
+                            });
                           }}
-                          className="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-xs text-white flex items-center gap-1.5"
+                          className="aurora-btn-secondary px-3 py-1.5 rounded-lg text-xs text-slate-100 flex items-center gap-1.5"
                         >
                           <Copy className="w-3.5 h-3.5" />
                           <span>{t.merchant.copyReferralLink}</span>
@@ -4130,35 +4298,35 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Available / Redeemed Coupons */}
-            <div className="bg-[#111114] border border-white/[0.08] rounded-2xl p-5 space-y-4">
-              <h3 className="text-base font-bold text-white font-display flex items-center gap-2">
+            <div className="aurora-card rounded-2xl p-5 space-y-4">
+              <h3 className="text-base font-bold text-slate-100 font-display flex items-center gap-2">
                 <Ticket className="w-5 h-5 text-emerald-400" />
                 <span>
                   {t.merchant.myCouponsTitle} ({coupons.length})
                 </span>
               </h3>
               {coupons.length === 0 ? (
-                <p className="text-xs text-zinc-400">{t.merchant.noCouponsYet}</p>
+                <p className="text-xs text-slate-400">{t.merchant.noCouponsYet}</p>
               ) : (
                 <div className="space-y-3">
                   {coupons.map((c) => (
                     <div
                       key={c.id}
-                      className="p-4 rounded-xl bg-[#09090b] border border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      className="aurora-glass-deep p-4 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                     >
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
-                          <span className="font-mono font-extrabold text-amber-300 text-sm">
+                          <span className="font-mono font-extrabold text-cyan-300 text-sm">
                             {c.code}
                           </span>
-                          <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-xs font-bold">
+                          <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-xs font-bold tabular-nums">
                             -${c.discountUSD} USD
                           </span>
                         </div>
                         {c.referredStoreName && (
-                          <div className="text-xs text-zinc-400">
+                          <div className="text-xs text-slate-400">
                             {tr('Por invitar a:', 'For inviting:', '邀请店铺:')}{' '}
-                            <strong className="text-zinc-200">{c.referredStoreName}</strong>
+                            <strong className="text-slate-200">{c.referredStoreName}</strong>
                           </div>
                         )}
                       </div>
@@ -4169,8 +4337,8 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                             c.status === 'available'
                               ? 'bg-emerald-500/20 text-emerald-300'
                               : c.status === 'applied'
-                                ? 'bg-sky-500/20 text-sky-300'
-                                : 'bg-zinc-900 text-zinc-400'
+                                ? 'bg-cyan-500/20 text-cyan-300'
+                                : 'bg-slate-900/80 text-slate-400'
                           }`}
                         >
                           {c.status === 'available'
@@ -4186,7 +4354,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                               setSelectedCouponId(c.id);
                               setActiveTab('billing');
                             }}
-                            className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold"
+                            className="aurora-btn-primary px-3 py-1.5 rounded-lg text-xs font-bold"
                           >
                             {t.merchant.useCouponNow}
                           </button>
@@ -4199,25 +4367,25 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
             </div>
 
             {/* Invited Stores */}
-            <div className="bg-[#111114] border border-white/[0.08] rounded-2xl p-5 space-y-4">
-              <h3 className="text-base font-bold text-white font-display flex items-center gap-2">
-                <Gift className="w-5 h-5 text-amber-400" />
+            <div className="aurora-card rounded-2xl p-5 space-y-4">
+              <h3 className="text-base font-bold text-slate-100 font-display flex items-center gap-2">
+                <Gift className="w-5 h-5 text-violet-400" />
                 <span>
                   {t.merchant.referralsInvitedTitle} ({referrals.length})
                 </span>
               </h3>
               {referrals.length === 0 ? (
-                <p className="text-xs text-zinc-400">{t.merchant.noReferralsYet}</p>
+                <p className="text-xs text-slate-400">{t.merchant.noReferralsYet}</p>
               ) : (
                 <div className="space-y-3">
                   {referrals.map((r) => (
                     <div
                       key={r.id}
-                      className="p-3.5 rounded-xl bg-[#09090b] border border-white/[0.08] flex items-center justify-between gap-3 text-xs"
+                      className="aurora-glass-deep p-3.5 rounded-xl flex items-center justify-between gap-3 text-xs"
                     >
                       <div>
-                        <div className="font-bold text-white text-sm">{r.referredStoreName}</div>
-                        <div className="text-zinc-400 font-mono text-[11px]">
+                        <div className="font-bold text-slate-100 text-sm">{r.referredStoreName}</div>
+                        <div className="text-slate-400 font-mono text-[11px]">
                           {tr('Código:', 'Code:', '推荐码:')} {r.referrerCode}
                           {r.rewardCouponCode ? ` · ${r.rewardCouponCode}` : ''}
                         </div>
@@ -4244,17 +4412,17 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
 
       {/* TAB 5: OFFICIAL ADMIN INBOX & REFERRAL ALERTS */}
       {activeTab === 'inbox' && (
-        <div className="bg-[#111114] border border-white/[0.08] rounded-2xl p-6 space-y-4">
+        <div className="aurora-card rounded-2xl p-6 space-y-4">
           <div>
-            <h2 className="text-base font-bold text-white font-display flex items-center gap-2">
-              <Mail className="w-5 h-5 text-amber-400" />
+            <h2 className="text-base font-bold text-slate-100 font-display flex items-center gap-2">
+              <Mail className="w-5 h-5 text-cyan-400" />
               <span>{t.merchant.inboxTitle}</span>
             </h2>
-            <p className="text-xs text-zinc-400 mt-1">{t.merchant.inboxSub}</p>
+            <p className="text-xs text-slate-400 mt-1">{t.merchant.inboxSub}</p>
           </div>
 
           {inboxMessages.length === 0 ? (
-            <div className="p-8 rounded-xl bg-[#09090b] border border-white/[0.08] text-center text-xs text-zinc-400">
+            <div className="aurora-glass-deep p-8 rounded-xl text-center text-xs text-slate-400">
               {t.merchant.inboxEmpty}
             </div>
           ) : (
@@ -4264,8 +4432,8 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   key={msg.id}
                   className={`p-4 rounded-xl border space-y-2 ${
                     msg.isRead
-                      ? 'bg-[#09090b] border-white/[0.08]'
-                      : 'bg-amber-950/20 border-amber-500/40'
+                      ? 'aurora-glass-deep'
+                      : 'bg-cyan-500/10 border-cyan-400/40'
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -4274,7 +4442,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                         className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
                           msg.category === 'referral_reward'
                             ? 'bg-emerald-500/20 text-emerald-300'
-                            : 'bg-sky-500/20 text-sky-300'
+                            : 'bg-cyan-500/20 text-cyan-300'
                         }`}
                       >
                         {msg.category === 'referral_reward'
@@ -4284,20 +4452,20 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                       <span
                         className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                           msg.isRead
-                            ? 'bg-zinc-900 text-zinc-400'
-                            : 'bg-amber-500 text-zinc-950'
+                            ? 'bg-slate-900/80 text-slate-400'
+                            : 'bg-gradient-to-r from-cyan-400 to-violet-400 text-slate-950'
                         }`}
                       >
                         {msg.isRead ? t.merchant.inboxRead : t.merchant.inboxUnread}
                       </span>
-                      <span className="text-[11px] font-mono text-zinc-400">{msg.senderEmail}</span>
+                      <span className="text-[11px] font-mono text-slate-400">{msg.senderEmail}</span>
                     </div>
 
                     {!msg.isRead && (
                       <button
                         type="button"
                         onClick={() => markStoreInboxMessageRead(activeStore.id, msg.id)}
-                        className="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-xs text-white flex items-center gap-1"
+                        className="aurora-btn-secondary px-3 py-1.5 rounded-lg text-xs text-slate-100 flex items-center gap-1"
                       >
                         <Check className="w-3.5 h-3.5 text-emerald-400" />
                         <span>{t.merchant.markAsRead}</span>
@@ -4305,8 +4473,8 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                     )}
                   </div>
 
-                  <h3 className="text-sm font-bold text-white">{msg.subject}</h3>
-                  <p className="text-xs text-zinc-300 whitespace-pre-line">{msg.body}</p>
+                  <h3 className="text-sm font-bold text-slate-100">{msg.subject}</h3>
+                  <p className="text-xs text-slate-300 whitespace-pre-line">{msg.body}</p>
                 </div>
               ))}
             </div>
@@ -4321,87 +4489,87 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
 
           <form
             onSubmit={handleSaveStoreSettings}
-            className="bg-[#111114] border border-white/[0.08] rounded-2xl p-6 space-y-5"
+            className="aurora-card rounded-2xl p-6 space-y-5"
           >
-            <h2 className="text-base font-bold text-white font-display">
+            <h2 className="text-base font-bold text-slate-100 font-display">
               {t.merchant.settingsTitle}
             </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="text-xs text-zinc-400 block mb-1">{t.merchant.storeNameLabel}</label>
+              <label className="text-xs text-slate-400 block mb-1">{t.merchant.storeNameLabel}</label>
               <input
                 required
                 type="text"
                 value={regStoreName}
                 onChange={(e) => setRegStoreName(e.target.value)}
-                className="w-full px-3 py-2.5 bg-[#09090b] border border-white/[0.1] rounded-xl text-xs text-white"
+                className="aurora-input w-full px-3 py-2.5 rounded-xl text-xs"
               />
             </div>
             <div>
-              <label className="text-xs text-zinc-400 block mb-1">{t.merchant.ownerNameLabel}</label>
+              <label className="text-xs text-slate-400 block mb-1">{t.merchant.ownerNameLabel}</label>
               <input
                 required
                 type="text"
                 value={regOwnerName}
                 onChange={(e) => setRegOwnerName(e.target.value)}
-                className="w-full px-3 py-2.5 bg-[#09090b] border border-white/[0.1] rounded-xl text-xs text-white"
+                className="aurora-input w-full px-3 py-2.5 rounded-xl text-xs"
               />
             </div>
             <div>
-              <label className="text-xs text-zinc-400 block mb-1">{t.merchant.rifLabel}</label>
+              <label className="text-xs text-slate-400 block mb-1">{t.merchant.rifLabel}</label>
               <input
                 type="text"
                 value={regRif}
                 onChange={(e) => setRegRif(e.target.value)}
-                className="w-full px-3 py-2.5 bg-[#09090b] border border-white/[0.1] rounded-xl text-xs text-white"
+                className="aurora-input w-full px-3 py-2.5 rounded-xl text-xs"
               />
             </div>
             <div>
-              <label className="text-xs text-zinc-400 block mb-1">{t.merchant.waLabel}</label>
+              <label className="text-xs text-slate-400 block mb-1">{t.merchant.waLabel}</label>
               <input
                 required
                 type="text"
                 value={regWhatsapp}
                 onChange={(e) => setRegWhatsapp(e.target.value)}
-                className="w-full px-3 py-2.5 bg-[#09090b] border border-white/[0.1] rounded-xl text-xs text-white"
+                className="aurora-input w-full px-3 py-2.5 rounded-xl text-xs"
               />
             </div>
             <div>
-              <label className="text-xs text-zinc-400 block mb-1">{t.merchant.categoryLabel}</label>
+              <label className="text-xs text-slate-400 block mb-1">{t.merchant.categoryLabel}</label>
               <input
                 type="text"
                 value={regCategory}
                 onChange={(e) => setRegCategory(e.target.value)}
-                className="w-full px-3 py-2.5 bg-[#09090b] border border-white/[0.1] rounded-xl text-xs text-white"
+                className="aurora-input w-full px-3 py-2.5 rounded-xl text-xs"
               />
             </div>
             <div>
-              <label className="text-xs text-zinc-400 block mb-1">{t.merchant.descLabel}</label>
+              <label className="text-xs text-slate-400 block mb-1">{t.merchant.descLabel}</label>
               <input
                 type="text"
                 value={regDescription}
                 onChange={(e) => setRegDescription(e.target.value)}
-                className="w-full px-3 py-2.5 bg-[#09090b] border border-white/[0.1] rounded-xl text-xs text-white"
+                className="aurora-input w-full px-3 py-2.5 rounded-xl text-xs"
               />
             </div>
           </div>
 
-          {/* Store Subdomain URL Customization */}
-          <div className="bg-[#09090b] border border-emerald-500/25 rounded-xl p-4 space-y-2.5">
+          {/* Store Platform Profile URL Customization */}
+          <div className="aurora-glass-deep border border-cyan-400/25 rounded-xl p-4 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
+              <label className="text-xs font-bold text-cyan-300 flex items-center gap-1.5">
                 <Globe className="w-3.5 h-3.5" />
                 <span>
                   {tr(
-                    'URL Subdominio Personalizado de Tu Tienda',
-                    'Custom Store Subdomain URL',
-                    '自定义店铺子域名链接'
+                    'Link Directo de Tu Perfil dentro de la Plataforma',
+                    'Direct Platform Profile Link for Your Store',
+                    '店铺平台直达专属链接'
                   )}
                 </span>
               </label>
               {slugAvailability === 'checking' && (
-                <span className="text-[11px] text-zinc-400">{tr('Verificando...', 'Checking...', '检测中...')}</span>
+                <span className="text-[11px] text-slate-400">{tr('Verificando...', 'Checking...', '检测中...')}</span>
               )}
               {slugAvailability === 'available' && (
                 <span className="text-[11px] text-emerald-400 font-semibold">
@@ -4409,7 +4577,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                 </span>
               )}
               {slugAvailability === 'taken' && (
-                <span className="text-[11px] text-red-400 font-semibold">
+                <span className="text-[11px] text-rose-400 font-semibold">
                   ✕ {tr('Ya está en uso por otra tienda', 'Already taken by another store', '已被其他店铺使用')}
                 </span>
               )}
@@ -4420,8 +4588,8 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               )}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div className="flex items-center bg-[#111114] border border-white/[0.1] rounded-xl overflow-hidden">
-                <span className="px-3 py-2.5 text-xs font-mono text-zinc-400 bg-zinc-900/70 border-r border-white/[0.08] shrink-0">
+              <div className="aurora-glass-deep flex items-center rounded-xl overflow-hidden focus-within:border-cyan-400/50">
+                <span className="px-3 py-2.5 text-xs font-mono text-cyan-300 bg-slate-900/80 border-r border-cyan-400/15 shrink-0">
                   /@
                 </span>
                 <input
@@ -4433,19 +4601,28 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                     setRegSlug(normalizeStoreSubdomainSlug(e.target.value));
                   }}
                   placeholder="mi-tienda"
-                  className="w-full px-3 py-2.5 bg-transparent text-xs font-mono text-white focus:outline-none"
+                  className="w-full px-3 py-2.5 bg-transparent text-xs font-mono text-slate-100 focus:outline-none"
                 />
               </div>
-              <div className="px-3 py-2.5 rounded-xl bg-[#111114] border border-white/[0.08] text-[11px] font-mono text-zinc-300 flex items-center justify-between gap-2">
-                <span className="truncate flex items-center gap-1.5">
-                  <Lock className="w-3 h-3 text-emerald-400 shrink-0" />
-                  <span className="truncate">{getStoreUrlBundle(regSlug || activeStore.slug).canonicalUrl}</span>
-                </span>
-                <span className="text-emerald-400 shrink-0">HTTPS</span>
+              <div className="aurora-glass-deep px-3 py-2.5 rounded-xl text-[11px] font-mono text-slate-300 flex flex-col justify-center gap-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate flex items-center gap-1.5 text-cyan-300">
+                    <ShoppingBag className="w-3 h-3 text-cyan-400 shrink-0" />
+                    <span className="truncate">{getStoreUrlBundle(regSlug || activeStore.slug).catalogUrl}</span>
+                  </span>
+                  <span className="text-cyan-400 shrink-0">CATÁLOGO</span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate flex items-center gap-1.5">
+                    <Lock className="w-3 h-3 text-emerald-400 shrink-0" />
+                    <span className="truncate">{getStoreUrlBundle(regSlug || activeStore.slug).canonicalUrl}</span>
+                  </span>
+                  <span className="text-emerald-400 shrink-0">HTTPS</span>
+                </div>
               </div>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <span className="text-[11px] text-zinc-400">
+              <span className="text-[11px] text-slate-400">
                 {tr(
                   'Genera tu tarjeta QR exclusiva con el enlace directo de tu tienda para redes e impresos.',
                   'Generate a custom QR card with your store link for social bios and print.',
@@ -4455,7 +4632,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               <button
                 type="button"
                 onClick={() => setShowStoreQrModal(true)}
-                className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-zinc-950 text-xs font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                className="aurora-btn-primary min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
               >
                 <QrCode className="w-3.5 h-3.5" />
                 <span>{tr('Generar QR de Tu Tienda', 'Generate Store QR', '生成店铺二维码')}</span>
@@ -4464,10 +4641,10 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
           </div>
 
           {/* Store Social Networks Configuration */}
-          <div className="bg-[#09090b] border border-white/[0.08] rounded-xl p-4 space-y-3">
+          <div className="aurora-glass-deep rounded-xl p-4 space-y-3">
             <div>
-              <h3 className="text-xs font-bold text-white flex items-center gap-1.5">
-                <Share2 className="w-3.5 h-3.5 text-amber-400" />
+              <h3 className="text-xs font-bold text-slate-100 flex items-center gap-1.5">
+                <Share2 className="w-3.5 h-3.5 text-cyan-400" />
                 <span>
                   {tr(
                     'Redes Sociales de Tu Tienda (Visibles en Directorio y Perfil)',
@@ -4476,7 +4653,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   )}
                 </span>
               </h3>
-              <p className="text-[11px] text-zinc-400 mt-0.5">
+              <p className="text-[11px] text-slate-400 mt-0.5">
                 {tr(
                   'Ingresa @usuario o la URL completa (ej: @mimarca o https://instagram.com/mimarca).',
                   'Enter @handle or full URL (e.g. @mybrand or https://instagram.com/mybrand).',
@@ -4487,7 +4664,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {SOCIAL_PLATFORMS.map((soc) => (
                 <div key={`set-soc-${soc.key}`}>
-                  <label className="text-[11px] text-zinc-400 block mb-1">{soc.label}</label>
+                  <label className="text-[11px] text-slate-400 block mb-1">{soc.label}</label>
                   <input
                     type="text"
                     maxLength={200}
@@ -4499,7 +4676,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                       }))
                     }
                     placeholder={soc.placeholder}
-                    className="w-full px-3 py-2 bg-[#111114] border border-white/[0.08] rounded-lg text-xs text-white"
+                    className="aurora-input w-full px-3 py-2 rounded-lg text-xs"
                   />
                 </div>
               ))}
@@ -4507,16 +4684,16 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
           </div>
 
           {/* Store-level Default Clothing / Apparel Sizes Settings */}
-          <div className="bg-[#09090b] border border-amber-500/25 rounded-xl p-4 space-y-3">
+          <div className="aurora-glass-deep border border-cyan-400/25 rounded-xl p-4 space-y-3">
             <label className="flex items-start gap-2.5 text-xs cursor-pointer">
               <input
                 type="checkbox"
                 checked={regClothingSizesEnabled}
                 onChange={(e) => setRegClothingSizesEnabled(e.target.checked)}
-                className="mt-0.5 accent-amber-500 w-4 h-4 shrink-0"
+                className="mt-0.5 accent-cyan-400 w-4 h-4 shrink-0"
               />
               <div>
-                <div className="font-bold text-amber-300 flex items-center gap-1.5">
+                <div className="font-bold text-cyan-300 flex items-center gap-1.5">
                   <Ruler className="w-3.5 h-3.5" />
                   <span>
                     {tr(
@@ -4526,7 +4703,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                     )}
                   </span>
                 </div>
-                <p className="text-[11px] text-zinc-400 mt-0.5">
+                <p className="text-[11px] text-slate-400 mt-0.5">
                   {tr(
                     'Permite aplicar rápidamente tallas por defecto al crear productos y destacar disponibilidad de tallas en el directorio.',
                     'Lets you apply default size presets rapidly when adding items and highlights size availability in the marketplace directory.',
@@ -4546,14 +4723,14 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
             )}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-white/[0.08]">
-            <div className="bg-[#09090b] border border-white/[0.08] rounded-xl p-4 space-y-2">
-              <label className="flex items-center gap-2 text-xs font-bold text-white cursor-pointer">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-cyan-400/15">
+            <div className="aurora-glass-deep rounded-xl p-4 space-y-2">
+              <label className="flex items-center gap-2 text-xs font-bold text-slate-100 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={regNationalEnabled}
                   onChange={(e) => setRegNationalEnabled(e.target.checked)}
-                  className="accent-amber-500"
+                  className="accent-cyan-400"
                 />
                 <span>{t.merchant.offerNational}</span>
               </label>
@@ -4562,17 +4739,17 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                 value={regNationalCouriers}
                 onChange={(e) => setRegNationalCouriers(e.target.value)}
                 placeholder="MRW, Zoom, Tealca, Domesa"
-                className="w-full px-3 py-2 bg-[#111114] border border-white/[0.1] rounded-lg text-xs text-white"
+                className="aurora-input w-full px-3 py-2 rounded-lg text-xs"
               />
             </div>
 
-            <div className="bg-[#09090b] border border-white/[0.08] rounded-xl p-4 space-y-2">
-              <label className="flex items-center gap-2 text-xs font-bold text-white cursor-pointer">
+            <div className="aurora-glass-deep rounded-xl p-4 space-y-2">
+              <label className="flex items-center gap-2 text-xs font-bold text-slate-100 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={regLocalEnabled}
                   onChange={(e) => setRegLocalEnabled(e.target.checked)}
-                  className="accent-amber-500"
+                  className="accent-cyan-400"
                 />
                 <span>{t.merchant.offerLocal}</span>
               </label>
@@ -4584,14 +4761,14 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   value={regLocalFee}
                   onChange={(e) => setRegLocalFee(e.target.value)}
                   placeholder="USD"
-                  className="px-3 py-2 bg-[#111114] border border-white/[0.1] rounded-lg text-xs text-white"
+                  className="aurora-input px-3 py-2 rounded-lg text-xs"
                 />
                 <input
                   type="text"
                   value={regLocalZone}
                   onChange={(e) => setRegLocalZone(e.target.value)}
                   placeholder={tr('Zona de entrega', 'Delivery zone', '配送区域')}
-                  className="px-3 py-2 bg-[#111114] border border-white/[0.1] rounded-lg text-xs text-white"
+                  className="aurora-input px-3 py-2 rounded-lg text-xs"
                 />
               </div>
             </div>
@@ -4600,7 +4777,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
           <button
             type="submit"
             disabled={isBusy}
-            className="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs sm:text-sm min-h-[44px]"
+            className="aurora-btn-primary px-6 py-3 rounded-xl font-bold text-xs sm:text-sm min-h-[44px]"
           >
             {t.merchant.saveSettingsBtn}
           </button>
@@ -4611,8 +4788,8 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
       {/* TAB: PER-STORE OWNER MANUAL PAYMENT & COLLECTION CONFIGURATION */}
       {activeTab === 'payment_methods' && (
         <div className="space-y-6">
-          <div className="bg-[#111114] border border-emerald-500/30 rounded-2xl p-5 space-y-1.5">
-            <h2 className="text-base sm:text-lg font-extrabold text-white font-display flex items-center gap-2">
+          <div className="aurora-card rounded-2xl p-5 space-y-1.5">
+            <h2 className="text-base sm:text-lg font-extrabold text-slate-100 font-display flex items-center gap-2">
               <Wallet className="w-5 h-5 text-emerald-400" />
               <span>
                 {tr(
@@ -4622,7 +4799,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                 )}
               </span>
             </h2>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-slate-400">
               {tr(
                 'Cada dueño de tienda configura de forma manual sus propias cuentas bancarias, Pago Móvil, Binance Pay, Zinli, Transferencia Banesco o Zelle donde recibe el dinero de sus ventas. Los métodos activos se muestran a tus compradores al finalizar el carrito y en tu sistema POS/Ventas.',
                 'Each store owner manually configures their own bank accounts, Pago Móvil, Binance Pay, Zinli, Bank Transfer, or Zelle where sales revenue is received. Active methods appear to buyers at checkout and in your POS/Sales system.',
@@ -4634,19 +4811,19 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <form
               onSubmit={handleSaveStorePaymentMethod}
-              className="lg:col-span-5 min-w-0 bg-[#111114] border border-amber-500/25 rounded-2xl p-5 sm:p-6 space-y-4 h-fit"
+              className="lg:col-span-5 min-w-0 aurora-card rounded-2xl p-5 sm:p-6 space-y-4 h-fit"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h3 className="text-sm sm:text-base font-bold text-white font-display flex items-center gap-2">
-                    <Plus className="w-4 h-4 text-amber-400 shrink-0" />
+                  <h3 className="text-sm sm:text-base font-bold text-slate-100 font-display flex items-center gap-2">
+                    <Plus className="w-4 h-4 text-cyan-400 shrink-0" />
                     <span>
                       {editingStoreMethod
                         ? `${tr('Editar Cobro:', 'Edit Method:', '编辑收款方式:')} ${translatePaymentMethodLabel(editingStoreMethod.name, lang)}`
                         : tr('Agregar Cuenta o Método de Cobro', 'Add Collection Account or Method', '添加收款账户或方式')}
                     </span>
                   </h3>
-                  <p className="text-xs text-zinc-400 mt-0.5">
+                  <p className="text-xs text-slate-400 mt-0.5">
                     {tr(
                       'Ingresa tus datos reales donde tus clientes te enviarán el dinero.',
                       'Enter your real account details where customers will send payments.',
@@ -4658,7 +4835,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   <button
                     type="button"
                     onClick={resetStoreMethodForm}
-                    className="text-xs text-zinc-400 hover:text-white px-2 py-1 rounded bg-[#09090b]"
+                    className="aurora-btn-secondary text-xs text-slate-300 hover:text-white px-2.5 py-1 rounded-lg"
                   >
                     {t.common.cancel}
                   </button>
@@ -4667,7 +4844,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
 
               {!editingStoreMethod && (
                 <div className="space-y-1.5">
-                  <div className="text-[11px] text-zinc-400">
+                  <div className="text-[11px] text-slate-400">
                     {tr(
                       'Plantillas rápidas (opcionales, luego colocas tu cuenta):',
                       'Quick templates (optional, then fill in your account):',
@@ -4717,7 +4894,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                             setStPmAppliesIgtf(sug.appliesIgtf);
                             if (!stPmHolder) setStPmHolder(activeStore.registeredOwnerName || '');
                           }}
-                          className="px-2.5 py-1.5 rounded-lg bg-[#09090b] hover:bg-zinc-900 border border-white/[0.1] hover:border-amber-500/40 text-[11px] text-zinc-200 font-medium transition-colors"
+                          className="aurora-btn-secondary px-2.5 py-1.5 rounded-lg text-[11px] text-slate-200 font-medium transition-colors"
                         >
                           + {translatePaymentMethodLabel(sug.name, lang)}
                         </button>
@@ -4729,7 +4906,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="sm:col-span-2">
-                  <label className="text-xs text-zinc-300 block mb-1">
+                  <label className="text-xs text-slate-300 block mb-1">
                     {tr('Nombre del Método *', 'Method Name *', '收款方式名称 *')}
                   </label>
                   <input
@@ -4739,17 +4916,17 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                     value={stPmName}
                     onChange={(e) => setStPmName(e.target.value)}
                     placeholder={tr('Ej: Pago Móvil Banesco / Binance Pay / Zelle', 'Ex: Pago Móvil / Binance Pay / Zelle', '如：Pago Móvil / Binance Pay / Zelle')}
-                    className="w-full px-3 py-2.5 min-h-[42px] bg-[#09090b] border border-white/[0.1] rounded-xl text-xs text-white"
+                    className="aurora-input w-full px-3 py-2.5 min-h-[42px] rounded-xl text-xs"
                   />
                 </div>
                 <div>
-                  <label className="text-xs text-zinc-300 block mb-1">
+                  <label className="text-xs text-slate-300 block mb-1">
                     {tr('Moneda *', 'Currency *', '币种 *')}
                   </label>
                   <select
                     value={stPmCurrency}
                     onChange={(e) => setStPmCurrency(e.target.value as PlatformPaymentCurrency)}
-                    className="w-full px-3 py-2.5 min-h-[42px] bg-[#09090b] border border-white/[0.1] rounded-xl text-xs text-white"
+                    className="aurora-input w-full px-3 py-2.5 min-h-[42px] rounded-xl text-xs"
                   >
                     <option value="USD">USD</option>
                     <option value="Bs">Bs.</option>
@@ -4761,7 +4938,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               </div>
 
               <div>
-                <label className="text-xs text-zinc-300 block mb-1">
+                <label className="text-xs text-slate-300 block mb-1">
                   {tr('Titular / Razón Social / RIF', 'Account Holder / Business / Tax ID', '账户持有人 / 企业名称 / RIF')}
                 </label>
                 <input
@@ -4770,12 +4947,12 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   value={stPmHolder}
                   onChange={(e) => setStPmHolder(e.target.value)}
                   placeholder={`${activeStore.registeredOwnerName}${activeStore.rif ? ` · ${activeStore.rif}` : ''}`}
-                  className="w-full px-3 py-2.5 min-h-[42px] bg-[#09090b] border border-white/[0.1] rounded-xl text-xs text-white"
+                  className="aurora-input w-full px-3 py-2.5 min-h-[42px] rounded-xl text-xs"
                 />
               </div>
 
               <div>
-                <label className="text-xs text-zinc-300 block mb-1">
+                <label className="text-xs text-slate-300 block mb-1">
                   {tr(
                     'Datos de Cobro de Tu Tienda (Cuenta, Teléfono Pago Móvil, Correo o Wallet) *',
                     'Your Store Payment Details (Bank Account, Pago Móvil Phone, Email, or Wallet) *',
@@ -4789,12 +4966,12 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   value={stPmDetails}
                   onChange={(e) => setStPmDetails(e.target.value)}
                   placeholder="0134 Banesco · 0414-0000000 · V-12345678 / PayID: 12345678"
-                  className="w-full px-3 py-2 bg-[#09090b] border border-white/[0.1] rounded-xl text-xs text-white"
+                  className="aurora-input w-full px-3 py-2 rounded-xl text-xs"
                 />
               </div>
 
               <div>
-                <label className="text-xs text-zinc-300 block mb-1">
+                <label className="text-xs text-slate-300 block mb-1">
                   {tr('Instrucciones para Tu Cliente (Opcional)', 'Instructions for Your Customer (Optional)', '买家付款指引（可选）')}
                 </label>
                 <input
@@ -4807,7 +4984,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                     'Ex: Send screenshot via WhatsApp after transfer to dispatch order',
                     '例如：转账后请通过 WhatsApp 发送截图以便安排发货'
                   )}
-                  className="w-full px-3 py-2.5 min-h-[42px] bg-[#09090b] border border-white/[0.1] rounded-xl text-xs text-white"
+                  className="aurora-input w-full px-3 py-2.5 min-h-[42px] rounded-xl text-xs"
                 />
               </div>
 
@@ -4826,12 +5003,12 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               />
 
               <div className="space-y-2.5 pt-1">
-                <label className="flex items-center gap-2.5 text-xs text-zinc-200 cursor-pointer">
+                <label className="flex items-center gap-2.5 text-xs text-slate-200 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={stPmAppliesIgtf}
                     onChange={(e) => setStPmAppliesIgtf(e.target.checked)}
-                    className="accent-amber-500 w-4 h-4"
+                    className="accent-cyan-400 w-4 h-4"
                   />
                   <span>
                     {tr(
@@ -4842,12 +5019,12 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   </span>
                 </label>
 
-                <label className="flex items-center gap-2.5 text-xs text-zinc-200 cursor-pointer">
+                <label className="flex items-center gap-2.5 text-xs text-slate-200 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={stPmActive}
                     onChange={(e) => setStPmActive(e.target.checked)}
-                    className="accent-emerald-500 w-4 h-4"
+                    className="accent-emerald-400 w-4 h-4"
                   />
                   <span>
                     {tr(
@@ -4862,7 +5039,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               <button
                 type="submit"
                 disabled={isBusy}
-                className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs flex items-center justify-center gap-2 min-h-[44px] disabled:opacity-50 whitespace-nowrap"
+                className="aurora-btn-primary w-full py-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 min-h-[44px] disabled:opacity-50 whitespace-nowrap"
               >
                 <Save className="w-4 h-4" />
                 <span>
@@ -4873,17 +5050,17 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               </button>
             </form>
 
-            <div className="lg:col-span-7 min-w-0 bg-[#111114] border border-white/[0.08] rounded-2xl p-5 sm:p-6 space-y-4">
-              <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
+            <div className="lg:col-span-7 min-w-0 aurora-card rounded-2xl p-5 sm:p-6 space-y-4">
+              <div className="flex items-center justify-between gap-2 border-b border-cyan-400/15 pb-3">
                 <div>
-                  <h3 className="text-sm sm:text-base font-bold text-white font-display">
+                  <h3 className="text-sm sm:text-base font-bold text-slate-100 font-display">
                     {tr(
                       `Métodos de Cobro de Tu Tienda (${storePaymentMethods.length})`,
                       `Your Store Collection Methods (${storePaymentMethods.length})`,
                       `已配置的店铺收款方式 (${storePaymentMethods.length})`
                     )}
                   </h3>
-                  <p className="text-xs text-zinc-400">
+                  <p className="text-xs text-slate-400">
                     {tr(
                       'Solo tú administras las cuentas y wallets mostradas a tus clientes.',
                       'Only you manage the accounts and wallets displayed to your buyers.',
@@ -4894,16 +5071,16 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               </div>
 
               {storePaymentMethods.length === 0 ? (
-                <div className="p-8 rounded-xl bg-[#09090b] border border-white/[0.06] text-center space-y-1.5">
-                  <Wallet className="w-8 h-8 text-zinc-600 mx-auto" />
-                  <p className="text-xs font-semibold text-zinc-300">
+                <div className="aurora-glass-deep p-8 rounded-xl text-center space-y-1.5">
+                  <Wallet className="w-8 h-8 text-slate-500 mx-auto" />
+                  <p className="text-xs font-semibold text-slate-300">
                     {tr(
                       'Aún no has configurado tus cuentas de cobro manuales',
                       'You have not configured any manual collection accounts yet',
                       '您尚未配置任何手动收款账户'
                     )}
                   </p>
-                  <p className="text-[11px] text-zinc-500">
+                  <p className="text-[11px] text-slate-500">
                     {tr(
                       'Agrega aquí tu Pago Móvil, cuenta Banesco, Binance Pay, Zinli o Zelle para que tus compradores sepan exactamente a dónde pagarte.',
                       'Add your Pago Móvil, bank account, Binance Pay, Zinli, or Zelle here so buyers know exactly where to pay you.',
@@ -4916,22 +5093,22 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   {storePaymentMethods.map((method) => (
                     <div
                       key={method.id}
-                      className="p-4 rounded-xl bg-[#09090b] border border-white/[0.08] flex flex-col sm:flex-row sm:items-start justify-between gap-3"
+                      className="aurora-glass-deep p-4 rounded-xl flex flex-col sm:flex-row sm:items-start justify-between gap-3"
                     >
                       <div className="space-y-1 text-xs min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-bold text-white text-sm">{translatePaymentMethodLabel(method.name, lang)}</span>
-                          <span className="text-amber-300 font-mono text-[11px] font-bold">
+                          <span className="font-bold text-slate-100 text-sm">{translatePaymentMethodLabel(method.name, lang)}</span>
+                          <span className="text-cyan-300 font-mono text-[11px] font-bold">
                             {method.currency}
                           </span>
                           {method.appliesIgtf && (
-                            <span className="text-sky-300 font-mono text-[11px]">· IGTF 3%</span>
+                            <span className="text-cyan-300 font-mono text-[11px]">· IGTF 3%</span>
                           )}
                           <span
                             className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
                               method.isActive
                                 ? 'bg-emerald-500/15 text-emerald-300'
-                                : 'bg-zinc-800 text-zinc-400'
+                                : 'bg-slate-800/80 text-slate-400'
                             }`}
                           >
                             {method.isActive
@@ -4940,15 +5117,15 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                           </span>
                         </div>
                         {method.accountHolder && (
-                          <div className="text-zinc-400">
+                          <div className="text-slate-400">
                             {tr('Titular:', 'Holder:', '持有人:')} {method.accountHolder}
                           </div>
                         )}
-                        <div className="text-zinc-200 whitespace-pre-line font-mono text-[11px]">
+                        <div className="text-slate-200 whitespace-pre-line font-mono text-[11px]">
                           {method.accountDetails}
                         </div>
                         {method.instructions && (
-                          <div className="text-zinc-400 text-[11px]">{translateCommonPaymentInstruction(method.instructions, lang)}</div>
+                          <div className="text-slate-400 text-[11px]">{translateCommonPaymentInstruction(method.instructions, lang)}</div>
                         )}
                         {method.qrImageUrl && (
                           <div className="pt-1.5 flex items-center gap-2.5">
@@ -4986,7 +5163,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                           className={`px-3 py-2 min-h-[38px] rounded-lg text-[11px] font-bold border whitespace-nowrap ${
                             method.isActive
                               ? 'bg-emerald-950/50 border-emerald-500/35 text-emerald-300'
-                              : 'bg-[#111114] border-white/[0.1] text-zinc-300'
+                              : 'aurora-btn-secondary text-slate-300'
                           }`}
                         >
                           {method.isActive
@@ -5006,7 +5183,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                             setStPmAppliesIgtf(Boolean(method.appliesIgtf));
                             setStPmActive(method.isActive);
                           }}
-                          className="p-2 min-h-[38px] min-w-[38px] rounded-lg bg-[#111114] border border-white/[0.1] hover:border-amber-400 text-zinc-200 flex items-center justify-center"
+                          className="aurora-btn-secondary p-2 min-h-[38px] min-w-[38px] rounded-lg text-slate-200 flex items-center justify-center"
                           title={tr('Editar método', 'Edit method', '编辑方式')}
                         >
                           <Edit3 className="w-3.5 h-3.5" />
@@ -5016,7 +5193,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                             type="button"
                             disabled={isBusy}
                             onClick={() => handleDeleteStorePaymentMethod(method)}
-                            className="px-2.5 py-2 min-h-[38px] rounded-lg bg-red-600 hover:bg-red-500 text-white text-[11px] font-bold whitespace-nowrap"
+                            className="px-2.5 py-2 min-h-[38px] rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold whitespace-nowrap"
                           >
                             {tr('Confirmar', 'Confirm', '确认删除')}
                           </button>
@@ -5024,7 +5201,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteStoreMethodId(method.id)}
-                            className="p-2 min-h-[38px] min-w-[38px] rounded-lg bg-red-950/50 border border-red-500/30 hover:bg-red-900/60 text-red-300 flex items-center justify-center"
+                            className="p-2 min-h-[38px] min-w-[38px] rounded-lg bg-rose-950/50 border border-rose-500/30 hover:bg-rose-900/60 text-rose-300 flex items-center justify-center"
                             title={tr('Eliminar método', 'Delete method', '删除方式')}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -5040,6 +5217,26 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
         </div>
       )}
 
+      {activeTab === 'operations' && activeStore && user && (
+        <StoreOperationsControlPanel
+          user={user}
+          store={activeStore}
+          exchangeRate={exchangeRate}
+          products={products}
+          orders={orders}
+          customerRequests={customerRequests}
+          vectorTickets={vectorTickets}
+          pendingUsers={pendingUsers}
+          pendingNotifications={pendingNotifications}
+          emailConfig={storeEmailConfig}
+          onOrderStatusChange={handleOrderStatusChange}
+          onOpenSmtpTab={() => setActiveTab('email_smtp')}
+          onOpenBillingTab={() => setActiveTab('billing')}
+          onNotify={notify}
+          onError={notifyError}
+        />
+      )}
+
       {activeTab === 'vector' && activeStore && user && (
         <MerchantVectorTab
           user={user}
@@ -5050,7 +5247,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
       )}
 
       {activeTab === 'email_smtp' && activeStore && user && (
-        <div className="bg-[#111114] border border-white/[0.08] rounded-2xl p-4 sm:p-6">
+        <div className="aurora-card rounded-2xl p-4 sm:p-6">
           <EmailProviderConfigPanel
             storeId={activeStore.id}
             ownerUid={activeStore.ownerUid}
@@ -5075,8 +5272,15 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
       <StoreQrShareModal
         isOpen={showStoreQrModal}
         store={activeStore || null}
+        defaultDestination="live_at"
         onClose={() => setShowStoreQrModal(false)}
-        onVisitStore={(st) => onOpenStorefront(st.slug)}
+        onVisitStore={(st, dest) => {
+          if (dest === 'catalog' && onOpenCatalogWeb) {
+            onOpenCatalogWeb(st.slug || st.id);
+          } else {
+            onOpenStorefront(st.slug);
+          }
+        }}
       />
     </section>
   );

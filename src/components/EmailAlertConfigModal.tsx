@@ -68,23 +68,23 @@ export const EmailAlertConfigModal: React.FC<EmailAlertConfigModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div className="fixed inset-0 z-[70] bg-[#0B0F1E]/84 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
       <div
-        className="bg-[#111114] border border-amber-500/30 w-full sm:max-w-3xl max-h-[92dvh] rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden safe-area-bottom"
+        className="aurora-glass-deep border-[#22D3EE]/25 w-full sm:max-w-3xl max-h-[92dvh] rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden safe-area-bottom"
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-email-title"
       >
         {/* Header */}
-        <div className="bg-[#09090b] px-4 sm:px-6 py-4 border-b border-white/[0.08] flex items-center justify-between shrink-0">
+        <div className="bg-[#0B0F1E]/85 px-4 sm:px-6 py-4 border-b border-[#22D3EE]/15 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 shrink-0">
+            <div className="p-2 rounded-xl bg-[#22D3EE]/12 border border-[#22D3EE]/25 text-[#22D3EE] shrink-0">
               <Mail className="w-5 h-5" />
             </div>
             <div className="min-w-0">
               <h2
                 id="modal-email-title"
-                className="font-bold text-white text-base sm:text-lg font-display truncate"
+                className="font-semibold text-[#F1F5F9] text-base sm:text-lg font-display truncate"
               >
                 {tr(
                   'Configuración de Correo (SMTP / Resend)',
@@ -92,7 +92,7 @@ export const EmailAlertConfigModal: React.FC<EmailAlertConfigModalProps> = ({
                   '邮件配置 (SMTP / Resend)'
                 )}
               </h2>
-              <p className="text-xs text-zinc-400 truncate">
+              <p className="text-xs text-[#94A3B8] truncate">
                 {tr(
                   'Alertas de stock crítico y reportes de ventas',
                   'Critical stock alerts and sales reports',
@@ -105,7 +105,7 @@ export const EmailAlertConfigModal: React.FC<EmailAlertConfigModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-800/80 transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center shrink-0"
+            className="p-2 text-[#94A3B8] hover:text-[#F1F5F9] rounded-xl hover:bg-[#141A33] transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center shrink-0"
             title={tr('Cerrar ventana', 'Close window', '关闭窗口')}
             aria-label={tr('Cerrar ventana', 'Close window', '关闭窗口')}
           >
@@ -114,7 +114,7 @@ export const EmailAlertConfigModal: React.FC<EmailAlertConfigModalProps> = ({
         </div>
 
         {/* Body */}
-        <div className="p-4 sm:p-6 overflow-y-auto flex-1 text-zinc-200">
+        <div className="p-4 sm:p-6 overflow-y-auto flex-1 text-[#F1F5F9]">
           <EmailProviderConfigPanel
             storeId={storeId}
             ownerUid={ownerUid}
@@ -129,7 +129,7 @@ export const EmailAlertConfigModal: React.FC<EmailAlertConfigModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="bg-[#09090b] px-4 sm:px-6 py-3 border-t border-white/[0.08] flex items-center justify-between text-xs text-zinc-400 shrink-0">
+        <div className="bg-[#0B0F1E]/85 px-4 sm:px-6 py-3 border-t border-[#22D3EE]/15 flex items-center justify-between text-xs text-[#94A3B8] shrink-0">
           <span className="truncate pr-2">
             {tr(
               'Smith Solutions E-Commerce · Envío seguro vía servidor',
@@ -140,7 +140,7 @@ export const EmailAlertConfigModal: React.FC<EmailAlertConfigModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 rounded-lg font-medium transition-colors min-h-[44px]"
+            className="px-4 py-2 aurora-btn-secondary rounded-xl font-medium min-h-[44px]"
           >
             {tr('Cerrar', 'Close', '关闭')}
           </button>

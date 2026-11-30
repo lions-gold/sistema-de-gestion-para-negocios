@@ -98,42 +98,42 @@ export const FiadosModule: React.FC<FiadosModuleProps> = ({
     <div className="space-y-6">
       {/* Top summary cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-[#111114] border border-white/[0.08] p-4 rounded-xl">
-          <span className="text-xs text-zinc-400 block mb-1">
+        <div className="aurora-card p-4 rounded-2xl">
+          <span className="text-xs text-[#94A3B8] block mb-1">
             {tr('Total Cuentas por Cobrar', 'Total Accounts Receivable', '应收账款总额')}
           </span>
-          <div className="text-xl font-bold font-mono text-amber-400 tabular-nums">
+          <div className="text-xl font-semibold font-mono text-[#22D3EE] tabular-nums">
             ${totalOwedUSD.toFixed(2)} USD
           </div>
-          <span className="text-xs text-zinc-500 font-mono tabular-nums">
+          <span className="text-xs text-[#94A3B8] font-mono tabular-nums">
             ≈ {totalOwedBs.toLocaleString('es-VE', { minimumFractionDigits: 2 })} Bs.
           </span>
         </div>
 
-        <div className="bg-[#111114] border border-white/[0.08] p-4 rounded-xl">
-          <span className="text-xs text-zinc-400 block mb-1">
+        <div className="aurora-card p-4 rounded-2xl">
+          <span className="text-xs text-[#94A3B8] block mb-1">
             {tr('Clientes Deudores', 'Receivable Accounts', '赊账客户数')}
           </span>
-          <div className="text-xl font-bold font-mono text-white tabular-nums">
+          <div className="text-xl font-semibold font-mono text-[#F1F5F9] tabular-nums">
             {debtors.length}{' '}
-            <span className="text-xs font-normal text-zinc-400">
+            <span className="text-xs font-normal text-[#94A3B8]">
               {tr('personas registradas', 'registered accounts', '位已登记客户')}
             </span>
           </div>
-          <span className="text-xs text-zinc-500">
+          <span className="text-xs text-[#22D3EE]/85">
             {tr('Libreta digital 100% sincronizada', '100% synced digital ledger', '100% 云端同步数字账本')}
           </span>
         </div>
 
-        <div className="bg-[#111114] border border-white/[0.08] p-4 rounded-xl">
-          <span className="text-xs text-zinc-400 block mb-1">
+        <div className="aurora-card p-4 rounded-2xl">
+          <span className="text-xs text-[#94A3B8] block mb-1">
             {tr('Cobranza Automatizada', 'Automated Collections', '自动催收提醒')}
           </span>
-          <div className="flex items-center gap-1.5 text-emerald-400 font-semibold text-sm">
+          <div className="flex items-center gap-1.5 text-[#34D399] font-semibold text-sm">
             <MessageCircle className="w-4 h-4 shrink-0" />
             <span>{tr('Recordatorios WhatsApp', 'WhatsApp Reminders', 'WhatsApp 一键提醒')}</span>
           </div>
-          <span className="text-xs text-zinc-500 block mt-1">
+          <span className="text-xs text-[#94A3B8] block mt-1">
             {tr('Notificaciones preformateadas en 1 clic', 'Pre-formatted reminders in 1 click', '一键生成标准双币对账消息')}
           </span>
         </div>
@@ -142,7 +142,7 @@ export const FiadosModule: React.FC<FiadosModuleProps> = ({
       {/* Search and Add */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#22D3EE]/75 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             placeholder={tr(
@@ -152,13 +152,13 @@ export const FiadosModule: React.FC<FiadosModuleProps> = ({
             )}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full bg-[#111114] border border-white/[0.08] rounded-lg pl-9 pr-4 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
+            className="w-full aurora-input rounded-xl pl-9 pr-4 py-2.5 text-sm"
           />
         </div>
 
         <button
           onClick={() => setShowAddModal(true)}
-          className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-sm rounded-lg flex items-center justify-center gap-2 shadow-sm transition-colors whitespace-nowrap"
+          className="px-4 py-2.5 aurora-btn-primary text-sm rounded-xl flex items-center justify-center gap-2 whitespace-nowrap"
         >
           <Plus className="w-4 h-4" />
           <span>{tr('Anotar Nuevo Fiado', 'Add Credit Account', '新增赊账记录')}</span>
@@ -168,7 +168,7 @@ export const FiadosModule: React.FC<FiadosModuleProps> = ({
       {/* Debtors List */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {filteredDebtors.length === 0 ? (
-          <div className="col-span-full py-12 text-center text-zinc-500 text-sm bg-[#111114] rounded-xl border border-white/[0.08]">
+          <div className="col-span-full py-12 text-center text-[#94A3B8] text-sm aurora-card rounded-2xl">
             {tr(
               'No hay clientes con saldos pendientes con ese filtro.',
               'No customers with pending balances match that filter.',
@@ -181,40 +181,40 @@ export const FiadosModule: React.FC<FiadosModuleProps> = ({
             return (
               <div
                 key={debtor.id}
-                className="bg-[#111114] border border-white/[0.08] hover:border-amber-500/30 rounded-xl p-4 flex flex-col justify-between transition-colors space-y-3"
+                className="aurora-card rounded-2xl p-4 flex flex-col justify-between space-y-3"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2 mb-1">
-                    <h4 className="font-bold text-white text-sm line-clamp-1">
+                    <h4 className="font-semibold text-[#F1F5F9] text-sm line-clamp-1 font-display">
                       {debtor.name}
                     </h4>
-                    <span className="font-mono text-xs text-zinc-400 flex items-center gap-1 shrink-0">
-                      <Phone className="w-3 h-3 text-zinc-500" />
+                    <span className="font-mono text-xs text-[#94A3B8] flex items-center gap-1 shrink-0">
+                      <Phone className="w-3 h-3 text-[#22D3EE]/80" />
                       +{debtor.phone}
                     </span>
                   </div>
 
-                  <p className="text-xs text-zinc-400 line-clamp-2 italic mb-3">
+                  <p className="text-xs text-[#94A3B8] line-clamp-2 italic mb-3">
                     &quot;{debtor.notes}&quot;
                   </p>
 
-                  <div className="bg-[#09090b] p-2.5 rounded-lg border border-white/[0.08] flex items-baseline justify-between">
+                  <div className="bg-[#0B0F1E]/75 p-2.5 rounded-xl border border-[#22D3EE]/15 flex items-baseline justify-between">
                     <div>
-                      <span className="text-[10px] text-zinc-400 uppercase tracking-wider block">
+                      <span className="text-[10px] text-[#94A3B8] uppercase tracking-wider block">
                         {tr('Saldo Pendiente', 'Pending Balance', '待付余额')}
                       </span>
-                      <span className="font-mono font-bold text-lg text-rose-400 tabular-nums">
+                      <span className="font-mono font-bold text-lg text-[#FB7185] tabular-nums">
                         ${debtor.balanceUSD.toFixed(2)} USD
                       </span>
                     </div>
-                    <span className="font-mono text-xs text-zinc-400 tabular-nums">
+                    <span className="font-mono text-xs text-[#94A3B8] tabular-nums">
                       {amountBs.toLocaleString('es-VE', { minimumFractionDigits: 2 })} Bs.
                     </span>
                   </div>
                 </div>
 
-                <div className="space-y-2 pt-1 border-t border-white/[0.08]">
-                  <div className="flex items-center justify-between text-[11px] text-zinc-400">
+                <div className="space-y-2 pt-1 border-t border-[#22D3EE]/12">
+                  <div className="flex items-center justify-between text-[11px] text-[#94A3B8]">
                     <span>{tr('Último movimiento:', 'Last activity:', '最近交易：')}</span>
                     <span className="font-mono">{debtor.lastPurchaseDate}</span>
                   </div>
@@ -224,7 +224,7 @@ export const FiadosModule: React.FC<FiadosModuleProps> = ({
                       href={generateWhatsAppLink(debtor)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="py-1.5 px-2 bg-emerald-600/90 hover:bg-emerald-500 text-white rounded font-medium text-xs flex items-center justify-center gap-1.5 transition-colors"
+                      className="py-1.5 px-2 bg-[#34D399]/18 hover:bg-[#34D399]/28 border border-[#34D399]/35 text-[#34D399] rounded-xl font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors"
                       title={tr(
                         'Enviar recordatorio automático por WhatsApp',
                         'Send automated WhatsApp reminder',
@@ -237,16 +237,16 @@ export const FiadosModule: React.FC<FiadosModuleProps> = ({
 
                     <button
                       onClick={() => setSelectedDebtorForPayment(debtor)}
-                      className="py-1.5 px-2 bg-zinc-900 hover:bg-zinc-800 text-amber-300 rounded font-medium text-xs flex items-center justify-center gap-1 transition-colors"
+                      className="py-1.5 px-2 aurora-btn-secondary font-medium text-xs flex items-center justify-center gap-1 rounded-xl"
                     >
-                      <DollarSign className="w-3.5 h-3.5 shrink-0" />
+                      <DollarSign className="w-3.5 h-3.5 shrink-0 text-[#22D3EE]" />
                       <span>{tr('Abonar', 'Pay', '还款')}</span>
                     </button>
                   </div>
 
                   <button
                     onClick={() => setHistoryModalDebtor(debtor)}
-                    className="w-full text-center text-[11px] text-zinc-400 hover:text-white flex items-center justify-center gap-1 py-1"
+                    className="w-full text-center text-[11px] text-[#94A3B8] hover:text-[#22D3EE] flex items-center justify-center gap-1 py-1 transition-colors"
                   >
                     <History className="w-3 h-3" />
                     <span>{tr('Ver historial de cuentas', 'View account history', '查看账户明细')}</span>
@@ -260,33 +260,33 @@ export const FiadosModule: React.FC<FiadosModuleProps> = ({
 
       {/* Record Payment / Abono Modal */}
       {selectedDebtorForPayment && (
-        <div className="fixed inset-0 z-[70] bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 safe-area-bottom">
-          <div className="bg-[#111114] border-t sm:border border-amber-500/30 rounded-t-3xl sm:rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4 text-xs max-h-[92dvh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+        <div className="fixed inset-0 z-[70] bg-[#0B0F1E]/84 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 safe-area-bottom">
+          <div className="aurora-glass-deep border-t sm:border border-[#22D3EE]/25 rounded-t-3xl sm:rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4 text-xs max-h-[92dvh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-[#22D3EE]/15 pb-3">
               <div>
-                <h3 className="font-bold text-white text-base font-display">
+                <h3 className="font-semibold text-[#F1F5F9] text-base font-display">
                   {tr('Registrar Abono', 'Record Installment', '登记还款')}
                 </h3>
-                <span className="text-zinc-400 text-xs">{selectedDebtorForPayment.name}</span>
+                <span className="text-[#22D3EE] text-xs">{selectedDebtorForPayment.name}</span>
               </div>
               <button
                 onClick={() => setSelectedDebtorForPayment(null)}
-                className="text-zinc-400 hover:text-white"
+                className="text-[#94A3B8] hover:text-[#F1F5F9]"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="bg-[#09090b] p-2.5 rounded-lg border border-white/[0.08] flex justify-between">
-              <span className="text-zinc-400">{tr('Deuda actual:', 'Current balance:', '当前欠款：')}</span>
-              <span className="font-mono font-bold text-rose-400">
+            <div className="bg-[#0B0F1E]/75 p-2.5 rounded-xl border border-[#22D3EE]/15 flex justify-between">
+              <span className="text-[#94A3B8]">{tr('Deuda actual:', 'Current balance:', '当前欠款：')}</span>
+              <span className="font-mono font-bold text-[#FB7185]">
                 ${selectedDebtorForPayment.balanceUSD.toFixed(2)} USD
               </span>
             </div>
 
             <form onSubmit={handleApplyPayment} className="space-y-3">
               <div>
-                <label className="block text-zinc-300 font-medium mb-1">
+                <label className="block text-[#F1F5F9] font-medium mb-1">
                   {tr('Monto del Abono (USD)', 'Payment Amount (USD)', '还款金额 (USD)')}
                 </label>
                 <input
@@ -296,10 +296,10 @@ export const FiadosModule: React.FC<FiadosModuleProps> = ({
                   placeholder="0.00"
                   value={paymentAmountUSD}
                   onChange={(e) => setPaymentAmountUSD(e.target.value)}
-                  className="w-full bg-[#09090b] border border-white/[0.08] rounded-lg p-2.5 text-white font-mono text-sm focus:outline-none focus:border-amber-500"
+                  className="w-full aurora-input rounded-xl p-2.5 font-mono text-sm"
                 />
                 {paymentAmountUSD && (
-                  <span className="text-[11px] text-zinc-400 font-mono mt-1 block">
+                  <span className="text-[11px] text-[#94A3B8] font-mono mt-1 block">
                     {tr('Equivale a', 'Equals', '约合')}{' '}
                     {(parseFloat(paymentAmountUSD) * exchangeRate).toLocaleString('es-VE', {
                       minimumFractionDigits: 2,
@@ -310,7 +310,7 @@ export const FiadosModule: React.FC<FiadosModuleProps> = ({
               </div>
 
               <div>
-                <label className="block text-zinc-300 font-medium mb-1">
+                <label className="block text-[#F1F5F9] font-medium mb-1">
                   {tr('Detalle / Método del Abono', 'Payment Method / Note', '付款方式 / 备注')}
                 </label>
                 <input
@@ -322,21 +322,21 @@ export const FiadosModule: React.FC<FiadosModuleProps> = ({
                     'e.g. Pago Móvil / Cash at counter',
                     '例如：Pago Móvil / 柜台现金'
                   )}
-                  className="w-full bg-[#09090b] border border-white/[0.08] rounded-lg p-2.5 text-white"
+                  className="w-full aurora-input rounded-xl p-2.5"
                 />
               </div>
 
-              <div className="pt-2 flex items-center justify-end gap-2 border-t border-white/[0.08]">
+              <div className="pt-2 flex items-center justify-end gap-2 border-t border-[#22D3EE]/15">
                 <button
                   type="button"
                   onClick={() => setSelectedDebtorForPayment(null)}
-                  className="px-3.5 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300"
+                  className="px-3.5 py-2 rounded-xl aurora-btn-secondary"
                 >
                   {tr('Cancelar', 'Cancel', '取消')}
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold"
+                  className="px-4 py-2 rounded-xl bg-[#34D399] hover:bg-[#34D399]/90 text-[#070B16] font-semibold"
                 >
                   {tr('Confirmar Abono', 'Confirm Payment', '确认收款')}
                 </button>
@@ -348,15 +348,15 @@ export const FiadosModule: React.FC<FiadosModuleProps> = ({
 
       {/* Add Debtor Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 z-[70] bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 safe-area-bottom">
-          <div className="bg-[#111114] border-t sm:border border-amber-500/30 rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 text-xs max-h-[92dvh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
-              <h3 className="font-bold text-white text-base font-display">
+        <div className="fixed inset-0 z-[70] bg-[#0B0F1E]/84 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 safe-area-bottom">
+          <div className="aurora-glass-deep border-t sm:border border-[#22D3EE]/25 rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 text-xs max-h-[92dvh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-[#22D3EE]/15 pb-3">
+              <h3 className="font-semibold text-[#F1F5F9] text-base font-display">
                 {tr('Anotar Cuenta Fiada en Libreta', 'Add Credit Account to Ledger', '新增客户赊账')}
               </h3>
               <button
                 onClick={() => setShowAddModal(false)}
-                className="text-zinc-400 hover:text-white"
+                className="text-[#94A3B8] hover:text-[#F1F5F9]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -364,7 +364,7 @@ export const FiadosModule: React.FC<FiadosModuleProps> = ({
 
             <form onSubmit={handleCreateDebtor} className="space-y-3">
               <div>
-                <label className="block text-zinc-300 font-medium mb-1">
+                <label className="block text-[#F1F5F9] font-medium mb-1">
                   {tr('Nombre Completo o Negocio', 'Full Name or Business', '姓名或商铺名称')}
                 </label>
                 <input
@@ -373,13 +373,13 @@ export const FiadosModule: React.FC<FiadosModuleProps> = ({
                   placeholder={tr('Ej: Rafael Peña (Taller Mecánico)', 'e.g. John Doe (Auto Shop)', '例如：张三（汽修店）')}
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
-                  className="w-full bg-[#09090b] border border-white/[0.08] rounded-lg p-2.5 text-white"
+                  className="w-full aurora-input rounded-xl p-2.5"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-zinc-300 font-medium mb-1">
+                  <label className="block text-[#F1F5F9] font-medium mb-1">
                     {tr('WhatsApp / Celular (Venezuela)', 'WhatsApp / Mobile', 'WhatsApp / 手机号')}
                   </label>
                   <input
@@ -389,11 +389,11 @@ export const FiadosModule: React.FC<FiadosModuleProps> = ({
                     placeholder="0414-1234567"
                     value={newPhone}
                     onChange={(e) => setNewPhone(e.target.value)}
-                    className="w-full bg-[#09090b] border border-white/[0.08] rounded-lg p-2.5 text-white font-mono"
+                    className="w-full aurora-input rounded-xl p-2.5 font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-zinc-300 font-medium mb-1">
+                  <label className="block text-[#F1F5F9] font-medium mb-1">
                     {tr('Monto Inicial Fiado (USD)', 'Initial Credit Balance (USD)', '初始赊账金额 (USD)')}
                   </label>
                   <input
@@ -402,13 +402,13 @@ export const FiadosModule: React.FC<FiadosModuleProps> = ({
                     required
                     value={newBalance}
                     onChange={(e) => setNewBalance(e.target.value)}
-                    className="w-full bg-[#09090b] border border-white/[0.08] rounded-lg p-2.5 text-white font-mono"
+                    className="w-full aurora-input rounded-xl p-2.5 font-mono"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-zinc-300 font-medium mb-1">
+                <label className="block text-[#F1F5F9] font-medium mb-1">
                   {tr('Observaciones / Concepto de Compra', 'Notes / Purchase Details', '备注 / 赊账明细')}
                 </label>
                 <textarea
@@ -420,21 +420,21 @@ export const FiadosModule: React.FC<FiadosModuleProps> = ({
                     'e.g. Took 2 cases and 1 reserve bottle...',
                     '例如：取货 2 箱商品，约定周五结算'
                   )}
-                  className="w-full bg-[#09090b] border border-white/[0.08] rounded-lg p-2.5 text-white"
+                  className="w-full aurora-input rounded-xl p-2.5"
                 />
               </div>
 
-              <div className="pt-2 flex items-center justify-end gap-2 border-t border-white/[0.08]">
+              <div className="pt-2 flex items-center justify-end gap-2 border-t border-[#22D3EE]/15">
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  className="px-3.5 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300"
+                  className="px-3.5 py-2 rounded-xl aurora-btn-secondary"
                 >
                   {tr('Cancelar', 'Cancel', '取消')}
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold"
+                  className="px-4 py-2 rounded-xl aurora-btn-primary"
                 >
                   {tr('Guardar en Libreta', 'Save to Ledger', '保存至账本')}
                 </button>
@@ -446,18 +446,18 @@ export const FiadosModule: React.FC<FiadosModuleProps> = ({
 
       {/* History Modal */}
       {historyModalDebtor && (
-        <div className="fixed inset-0 z-[70] bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 safe-area-bottom">
-          <div className="bg-[#111114] border-t sm:border border-amber-500/30 rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 text-xs max-h-[92dvh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-white/[0.08] pb-2">
+        <div className="fixed inset-0 z-[70] bg-[#0B0F1E]/84 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 safe-area-bottom">
+          <div className="aurora-glass-deep border-t sm:border border-[#22D3EE]/25 rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 text-xs max-h-[92dvh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-[#22D3EE]/15 pb-2">
               <div>
-                <h3 className="font-bold text-white text-sm font-display">
+                <h3 className="font-semibold text-[#F1F5F9] text-sm font-display">
                   {tr('Historial de Cuenta', 'Account History', '往来账目记录')}
                 </h3>
-                <span className="text-amber-400">{historyModalDebtor.name}</span>
+                <span className="text-[#22D3EE]">{historyModalDebtor.name}</span>
               </div>
               <button
                 onClick={() => setHistoryModalDebtor(null)}
-                className="text-zinc-400 hover:text-white"
+                className="text-[#94A3B8] hover:text-[#F1F5F9]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -467,15 +467,15 @@ export const FiadosModule: React.FC<FiadosModuleProps> = ({
               {historyModalDebtor.history.map((h, i) => (
                 <div
                   key={i}
-                  className="bg-[#09090b] p-2.5 rounded-lg border border-white/[0.08] flex items-center justify-between"
+                  className="bg-[#0B0F1E]/75 p-2.5 rounded-xl border border-[#22D3EE]/15 flex items-center justify-between"
                 >
                   <div>
-                    <span className="text-zinc-300 font-medium block">{h.description}</span>
-                    <span className="text-[10px] text-zinc-500 font-mono">{h.date}</span>
+                    <span className="text-[#F1F5F9] font-medium block">{h.description}</span>
+                    <span className="text-[10px] text-[#94A3B8] font-mono">{h.date}</span>
                   </div>
                   <span
                     className={`font-mono font-bold ${
-                      h.type === 'cargo' ? 'text-rose-400' : 'text-emerald-400'
+                      h.type === 'cargo' ? 'text-[#FB7185]' : 'text-[#34D399]'
                     }`}
                   >
                     {h.type === 'cargo' ? '+' : '-'}${h.amountUSD.toFixed(2)}
@@ -486,7 +486,7 @@ export const FiadosModule: React.FC<FiadosModuleProps> = ({
 
             <button
               onClick={() => setHistoryModalDebtor(null)}
-              className="w-full py-2 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 rounded-lg"
+              className="w-full py-2 aurora-btn-secondary rounded-xl"
             >
               {tr('Cerrar', 'Close', '关闭')}
             </button>

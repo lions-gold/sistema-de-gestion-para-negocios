@@ -7,7 +7,6 @@ import {
   ExternalLink,
   Image as ImageIcon,
   Link2,
-  MessageCircle,
   Palette,
   QrCode,
   Share2,
@@ -18,14 +17,14 @@ import { StoreTenant } from '../types';
 import { useSubsectionTranslation } from './LanguageSettings';
 import {
   buildSocialShareIntents,
+  copyTextToClipboard,
   getSocialPlatformEntries,
   getStoreShareUrl,
-  getStoreSubdomainDisplay,
   isSafeHttpUrl,
   normalizeStoreSubdomainSlug,
 } from '../utils/socialLinks';
 
-export type StoreQrThemeKey = 'obsidian' | 'ivory' | 'emerald' | 'cobalt';
+export type StoreQrThemeKey = 'aurora' | 'obsidian' | 'ivory' | 'emerald' | 'cobalt';
 
 interface QrThemeConfig {
   key: StoreQrThemeKey;
@@ -43,6 +42,20 @@ interface QrThemeConfig {
 }
 
 const QR_CARD_THEMES: QrThemeConfig[] = [
+  {
+    key: 'aurora',
+    labelEs: 'Aurora Cristal',
+    labelEn: 'Aurora Crystal',
+    labelZh: '极光水晶',
+    bg: '#0B0F1E',
+    card: '#141A33',
+    border: '#22D3EE',
+    accent: '#22D3EE',
+    text: '#F1F5F9',
+    muted: '#94A3B8',
+    qrDark: '#090D1A',
+    swatchClass: 'bg-[#141A33] border-[#22D3EE]',
+  },
   {
     key: 'obsidian',
     labelEs: 'Obsidiana Oro',
@@ -82,7 +95,7 @@ const QR_CARD_THEMES: QrThemeConfig[] = [
     accent: '#34d399',
     text: '#f0fdf4',
     muted: '#a7f3d0',
-    qrDark: '#064e3b',
+    qrDark: '#052e23',
     swatchClass: 'bg-emerald-950 border-emerald-400',
   },
   {
@@ -104,8 +117,9 @@ const QR_CARD_THEMES: QrThemeConfig[] = [
 interface StoreQrShareModalProps {
   isOpen: boolean;
   store: StoreTenant | null;
+  defaultDestination?: 'catalog' | 'live_at';
   onClose: () => void;
-  onVisitStore?: (store: StoreTenant) => void;
+  onVisitStore?: (store: StoreTenant, destination?: 'catalog' | 'live_at') => void;
 }
 
 function drawRoundedRect(
@@ -197,15 +211,18 @@ function getStoreInitials(name: string): string {
 export const StoreQrShareModal: React.FC<StoreQrShareModalProps> = ({
   isOpen,
   store,
+  defaultDestination = 'live_at',
   onClose,
   onVisitStore,
 }) => {
   const { lang, tr } = useSubsectionTranslation('common');
-  const [selectedTheme, setSelectedTheme] = useState<StoreQrThemeKey>('obsidian');
+  const [selectedTheme, setSelectedTheme] = useState<StoreQrThemeKey>('aurora');
+  const [destinationMode, setDestinationMode] = useState<'catalog' | 'live_at'>(defaultDestination);
   const [includeEmblem, setIncludeEmblem] = useState(true);
   const [customTagline, setCustomTagline] = useState('');
   const [posterDataUrl, setPosterDataUrl] = useState<string>('');
   const [soloQrDataUrl, setSoloQrDataUrl] = useState<string>('');
+  const [soloQrSvg, setSoloQrSvg] = useState<string>('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
@@ -225,8 +242,9 @@ export const StoreQrShareModal: React.FC<StoreQrShareModalProps> = ({
       setCustomTagline('');
       setShareFeedback(null);
       setCopiedUrl(false);
+      setDestinationMode(defaultDestination);
     }
-  }, [isOpen, store?.id]);
+  }, [isOpen, store?.id, defaultDestination]);
 
   const cleanSlug = useMemo(() => {
     if (!store) return '';
@@ -235,23 +253,18 @@ export const StoreQrShareModal: React.FC<StoreQrShareModalProps> = ({
 
   const directStoreUrl = useMemo(() => {
     if (!store) return '';
-    return getStoreShareUrl(store.slug || store.id, 'live_at');
-  }, [store]);
+    return getStoreShareUrl(store.slug || store.id, destinationMode);
+  }, [store, destinationMode]);
 
-  const subdomainLabel = useMemo(() => {
-    if (!store) return '';
-    return getStoreSubdomainDisplay(store.slug || store.id);
-  }, [store]);
+  const socialShareIntents = useMemo(() => {
+    if (!store || !directStoreUrl) return null;
+    return buildSocialShareIntents(directStoreUrl, store.storeName);
+  }, [store, directStoreUrl]);
 
   const socialEntries = useMemo(
     () => getSocialPlatformEntries(store?.socialLinks),
     [store?.socialLinks]
   );
-
-  const shareIntents = useMemo(() => {
-    if (!store || !directStoreUrl) return null;
-    return buildSocialShareIntents(directStoreUrl, store.storeName);
-  }, [store, directStoreUrl]);
 
   const theme = useMemo(
     () => QR_CARD_THEMES.find((t) => t.key === selectedTheme) || QR_CARD_THEMES[0],
@@ -262,11 +275,25 @@ export const StoreQrShareModal: React.FC<StoreQrShareModalProps> = ({
     if (!isOpen || !store || !directStoreUrl) return;
     setIsGenerating(true);
     try {
-      // 1. High-resolution raw square QR canvas (error correction H allows center logo emblem safely)
+      // 1. High-resolution raw square QR canvas (ISO margin 4 + error correction H for instant mobile scanning)
+      const [svgOutput] = await Promise.all([
+        QRCode.toString(directStoreUrl, {
+          type: 'svg',
+          width: 560,
+          margin: 4,
+          errorCorrectionLevel: 'H',
+          color: {
+            dark: theme.qrDark,
+            light: '#ffffff',
+          },
+        }),
+      ]);
+      setSoloQrSvg(svgOutput);
+
       const qrCanvas = document.createElement('canvas');
       await QRCode.toCanvas(qrCanvas, directStoreUrl, {
         width: 560,
-        margin: 2,
+        margin: 4,
         errorCorrectionLevel: 'H',
         color: {
           dark: theme.qrDark,
@@ -281,20 +308,20 @@ export const StoreQrShareModal: React.FC<StoreQrShareModalProps> = ({
             ? await loadCorsSafeImage(store.logoUrl)
             : null;
 
-      // Draw optional store emblem in the center of the QR
+      // Draw optional compact store emblem (~15.7% width) in the center of the QR
       if (includeEmblem) {
         const qCtx = qrCanvas.getContext('2d');
         if (qCtx) {
-          const emblemBox = 112;
+          const emblemBox = 88;
           const ex = (qrCanvas.width - emblemBox) / 2;
           const ey = (qrCanvas.height - emblemBox) / 2;
 
           qCtx.save();
-          drawRoundedRect(qCtx, ex - 8, ey - 8, emblemBox + 16, emblemBox + 16, 24);
+          drawRoundedRect(qCtx, ex - 7, ey - 7, emblemBox + 14, emblemBox + 14, 20);
           qCtx.fillStyle = '#ffffff';
           qCtx.fill();
 
-          drawRoundedRect(qCtx, ex, ey, emblemBox, emblemBox, 20);
+          drawRoundedRect(qCtx, ex, ey, emblemBox, emblemBox, 16);
           qCtx.fillStyle = theme.bg;
           qCtx.fill();
           qCtx.lineWidth = 3;
@@ -303,7 +330,7 @@ export const StoreQrShareModal: React.FC<StoreQrShareModalProps> = ({
 
           if (logoImg) {
             qCtx.save();
-            drawRoundedRect(qCtx, ex + 4, ey + 4, emblemBox - 8, emblemBox - 8, 16);
+            drawRoundedRect(qCtx, ex + 4, ey + 4, emblemBox - 8, emblemBox - 8, 12);
             qCtx.clip();
             try {
               qCtx.drawImage(logoImg, ex + 4, ey + 4, emblemBox - 8, emblemBox - 8);
@@ -313,7 +340,7 @@ export const StoreQrShareModal: React.FC<StoreQrShareModalProps> = ({
             qCtx.restore();
           } else {
             qCtx.fillStyle = theme.accent;
-            qCtx.font = '700 40px "Plus Jakarta Sans", system-ui, sans-serif';
+            qCtx.font = '700 32px "Sora", "Plus Jakarta Sans", system-ui, sans-serif';
             qCtx.textAlign = 'center';
             qCtx.textBaseline = 'middle';
             qCtx.fillText(getStoreInitials(store.storeName), qrCanvas.width / 2, qrCanvas.height / 2);
@@ -331,7 +358,7 @@ export const StoreQrShareModal: React.FC<StoreQrShareModalProps> = ({
         const cleanCanvas = document.createElement('canvas');
         await QRCode.toCanvas(cleanCanvas, directStoreUrl, {
           width: 560,
-          margin: 2,
+          margin: 4,
           errorCorrectionLevel: 'H',
           color: { dark: theme.qrDark, light: '#ffffff' },
         });
@@ -387,10 +414,16 @@ export const StoreQrShareModal: React.FC<StoreQrShareModalProps> = ({
         cursorY += titleFontSize + 8;
       }
 
-      // Subdomain / handle line
+      // Profile handle line inside platform
       ctx.fillStyle = theme.muted;
       ctx.font = '600 24px "JetBrains Mono", ui-monospace, monospace';
-      ctx.fillText(`/@${cleanSlug}  ·  ${subdomainLabel}`, 450, cursorY + 12);
+      ctx.fillText(
+        destinationMode === 'catalog'
+          ? `${tr('Catálogo Online', 'Online Catalog', '在线商城目录')}  ·  /catalogo/@${cleanSlug}`
+          : `${tr('Perfil Oficial', 'Official Storefront', '官方认证店铺')}  ·  /@${cleanSlug}`,
+        450,
+        cursorY + 12
+      );
 
       // White crisp quiet-zone QR container
       const qrBoxSize = 540;
@@ -467,10 +500,10 @@ export const StoreQrShareModal: React.FC<StoreQrShareModalProps> = ({
     isOpen,
     store,
     directStoreUrl,
+    destinationMode,
     theme,
     includeEmblem,
     cleanSlug,
-    subdomainLabel,
     customTagline,
     defaultTagline,
     socialEntries,
@@ -494,8 +527,8 @@ export const StoreQrShareModal: React.FC<StoreQrShareModalProps> = ({
   };
 
   const handleCopyDirectUrl = async () => {
-    try {
-      await navigator.clipboard.writeText(directStoreUrl);
+    const ok = await copyTextToClipboard(directStoreUrl);
+    if (ok) {
       setCopiedUrl(true);
       setShareFeedback(
         tr(
@@ -505,8 +538,6 @@ export const StoreQrShareModal: React.FC<StoreQrShareModalProps> = ({
         )
       );
       window.setTimeout(() => setCopiedUrl(false), 2000);
-    } catch {
-      // ignore clipboard restrictions
     }
   };
 
@@ -554,24 +585,24 @@ export const StoreQrShareModal: React.FC<StoreQrShareModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[95] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
+      className="fixed inset-0 z-[95] bg-[#0B0F1E]/84 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-labelledby="store-qr-modal-title"
     >
       <div
-        className="w-full max-w-3xl bg-[#111114] border border-white/[0.12] rounded-2xl shadow-2xl overflow-hidden my-auto"
+        className="w-full max-w-3xl aurora-glass-deep aurora-enter rounded-2xl shadow-2xl overflow-hidden my-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between gap-3">
+        <div className="px-5 py-4 bg-[#0B0F1E]/88 border-b border-cyan-400/15 flex items-center justify-between gap-3">
           <div className="min-w-0">
             <h2
               id="store-qr-modal-title"
-              className="text-base sm:text-lg font-bold text-zinc-50 font-display flex items-center gap-2 truncate"
+              className="text-base sm:text-lg font-semibold text-[#F1F5F9] font-display flex items-center gap-2 truncate"
             >
-              <QrCode className="w-5 h-5 text-amber-400 shrink-0" />
+              <QrCode className="w-5 h-5 text-[#22D3EE] shrink-0" />
               <span className="truncate">
                 {tr(
                   `QR Personalizado · ${store.storeName}`,
@@ -580,18 +611,24 @@ export const StoreQrShareModal: React.FC<StoreQrShareModalProps> = ({
                 )}
               </span>
             </h2>
-            <p className="text-xs text-zinc-400 truncate mt-0.5">
-              {tr(
-                `Al escanear este código abre directamente /@${cleanSlug}`,
-                `Scanning this code opens /@${cleanSlug} directly`,
-                `扫码后将直接打开专属店铺 /@${cleanSlug}`
-              )}
+            <p className="text-xs text-[#94A3B8] truncate mt-0.5">
+              {destinationMode === 'catalog'
+                ? tr(
+                    `Al escanear o compartir abre la web tipo catálogo /catalogo/@${cleanSlug}`,
+                    `Opens catalog-only shopping web /catalogo/@${cleanSlug}`,
+                    `扫码或分享将直接打开纯购物目录 /catalogo/@${cleanSlug}`
+                  )
+                : tr(
+                    `Al escanear este código abre directamente /@${cleanSlug}`,
+                    `Scanning this code opens /@${cleanSlug} directly`,
+                    `扫码后将直接打开专属店铺 /@${cleanSlug}`
+                  )}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-10 h-10 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-zinc-300 hover:text-white flex items-center justify-center shrink-0 cursor-pointer"
+            className="w-10 h-10 rounded-lg aurora-btn-secondary flex items-center justify-center shrink-0 cursor-pointer"
             aria-label={tr('Cerrar', 'Close', '关闭')}
           >
             <X className="w-4 h-4" />
@@ -602,7 +639,7 @@ export const StoreQrShareModal: React.FC<StoreQrShareModalProps> = ({
         <div className="p-5 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-start max-h-[82vh] overflow-y-auto">
           {/* Left: High-Contrast Live Poster Preview */}
           <div className="md:col-span-5 flex flex-col items-center gap-3">
-            <div className="w-full max-w-[290px] rounded-2xl overflow-hidden border border-white/[0.12] bg-[#09090b] shadow-2xl shadow-black/70">
+            <div className="w-full max-w-[290px] rounded-2xl overflow-hidden border border-cyan-400/25 bg-[#0B0F1E] shadow-2xl shadow-black/70">
               {posterDataUrl ? (
                 <img
                   src={posterDataUrl}
@@ -610,8 +647,8 @@ export const StoreQrShareModal: React.FC<StoreQrShareModalProps> = ({
                   className="w-full h-auto block"
                 />
               ) : (
-                <div className="aspect-[900/1140] flex flex-col items-center justify-center gap-2 text-xs text-zinc-400">
-                  <div className="w-7 h-7 rounded-full border-2 border-amber-400/30 border-t-amber-400 animate-spin" />
+                <div className="aspect-[900/1140] flex flex-col items-center justify-center gap-2 text-xs text-slate-400">
+                  <div className="w-7 h-7 rounded-full border-2 border-cyan-400/30 border-t-cyan-400 animate-spin" />
                   <span>
                     {isGenerating
                       ? tr('Generando QR...', 'Generating QR...', '正在生成二维码...')
@@ -626,17 +663,19 @@ export const StoreQrShareModal: React.FC<StoreQrShareModalProps> = ({
                 type="button"
                 onClick={() => {
                   onClose();
-                  onVisitStore(store);
+                  onVisitStore(store, destinationMode);
                 }}
-                className="text-xs font-semibold text-amber-400 hover:text-amber-300 inline-flex items-center gap-1.5 cursor-pointer py-1"
+                className="text-xs font-semibold text-cyan-300 hover:text-cyan-200 inline-flex items-center gap-1.5 cursor-pointer py-1"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 <span>
-                  {tr(
-                    'Probar enlace de destino',
-                    'Preview destination storefront',
-                    '预览扫码直达店铺'
-                  )}
+                  {destinationMode === 'catalog'
+                    ? tr('Abrir web catálogo ahora', 'Open catalog web now', '立即打开购物目录')
+                    : tr(
+                        'Probar enlace de destino',
+                        'Preview destination storefront',
+                        '预览扫码直达店铺'
+                      )}
                 </span>
               </button>
             )}
@@ -644,38 +683,118 @@ export const StoreQrShareModal: React.FC<StoreQrShareModalProps> = ({
 
           {/* Right: Customization & Share Controls */}
           <div className="md:col-span-7 space-y-5 min-w-0">
-            {/* Destination URL display */}
-            <div className="p-3.5 rounded-xl bg-[#09090b] border border-white/[0.08] space-y-2">
-              <div className="flex items-center justify-between gap-2 text-xs text-zinc-400">
-                <span className="flex items-center gap-1.5 font-semibold text-emerald-400">
-                  <Link2 className="w-3.5 h-3.5" />
-                  {tr('Destino exclusivo al escanear', 'Direct scan destination', '扫码直达目标网址')}
-                </span>
-                <span className="font-mono text-zinc-500">@{cleanSlug}</span>
+            {/* Destination Selector + Copyable Link Box */}
+            <div className="p-3.5 rounded-xl bg-[#0B0F1E]/75 border border-cyan-400/15 space-y-3">
+              <div className="grid grid-cols-2 gap-1.5 p-1 bg-[#0B0F1E]/85 rounded-lg border border-cyan-400/15">
+                <button
+                  type="button"
+                  onClick={() => setDestinationMode('catalog')}
+                  className={`min-h-[36px] px-2.5 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap truncate cursor-pointer ${
+                    destinationMode === 'catalog'
+                      ? 'aurora-btn-primary'
+                      : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  {tr('Catálogo Solo Compra', 'Catalog-Only Shop', '纯购物目录链接')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDestinationMode('live_at')}
+                  className={`min-h-[36px] px-2.5 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap truncate cursor-pointer ${
+                    destinationMode === 'live_at'
+                      ? 'aurora-btn-primary'
+                      : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  {tr('Perfil en Plataforma', 'Platform Storefront', '平台店铺主页')}
+                </button>
               </div>
+
+              <div className="flex items-center justify-between gap-2 text-xs text-slate-400">
+                <span className="flex items-center gap-1.5 font-semibold text-[#34D399]">
+                  <Link2 className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">
+                    {destinationMode === 'catalog'
+                      ? tr(
+                          'Web catálogo para compartir en redes (solo compra)',
+                          'Catalog-only buying link for social sharing',
+                          '用于社交分享的纯购买目录网址'
+                        )
+                      : tr(
+                          'Link para el perfil de tus redes sociales',
+                          'Link for your social media profile bio',
+                          '社交媒体主页简介专属链接'
+                        )}
+                  </span>
+                </span>
+                <span className="font-mono text-[#94A3B8] shrink-0">
+                  {destinationMode === 'catalog' ? `/catalogo/@${cleanSlug}` : `/@${cleanSlug}`}
+                </span>
+              </div>
+
               <div className="flex items-center gap-2">
-                <code className="flex-1 text-xs font-mono text-zinc-100 bg-[#111114] border border-white/[0.08] px-3 py-2 rounded-lg truncate">
+                <code className="flex-1 text-xs font-mono text-cyan-200 bg-[#0B0F1E]/90 border border-cyan-400/20 px-3 py-2 rounded-lg truncate">
                   {directStoreUrl}
                 </code>
                 <button
                   type="button"
                   onClick={handleCopyDirectUrl}
-                  className="min-h-[38px] px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/[0.1] text-xs font-semibold text-zinc-200 flex items-center gap-1.5 shrink-0 cursor-pointer"
+                  className="min-h-[38px] px-3 py-1.5 rounded-lg aurora-btn-secondary text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
                 >
                   {copiedUrl ? (
-                    <Check className="w-3.5 h-3.5 text-emerald-400" />
+                    <Check className="w-3.5 h-3.5 text-[#34D399]" />
                   ) : (
-                    <Copy className="w-3.5 h-3.5 text-amber-400" />
+                    <Copy className="w-3.5 h-3.5 text-[#22D3EE]" />
                   )}
                   <span>{copiedUrl ? tr('Copiado', 'Copied', '已复制') : tr('Copiar', 'Copy', '复制')}</span>
                 </button>
               </div>
+
+              {socialShareIntents && (
+                <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                  <span className="text-[11px] text-zinc-400 mr-1">
+                    {tr('Compartir directo:', 'Quick share:', '一键分享到：')}
+                  </span>
+                  <a
+                    href={socialShareIntents.whatsapp}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-2.5 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/35 text-[11px] font-semibold text-emerald-300 transition-colors whitespace-nowrap"
+                  >
+                    WhatsApp
+                  </a>
+                  <a
+                    href={socialShareIntents.facebook}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-2.5 py-1.5 rounded-lg bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/35 text-[11px] font-semibold text-sky-300 transition-colors whitespace-nowrap"
+                  >
+                    Facebook
+                  </a>
+                  <a
+                    href={socialShareIntents.x}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-white/[0.12] text-[11px] font-semibold text-zinc-200 transition-colors whitespace-nowrap"
+                  >
+                    X / Twitter
+                  </a>
+                  <a
+                    href={socialShareIntents.telegram}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-2.5 py-1.5 rounded-lg bg-cyan-600/20 hover:bg-cyan-600/35 border border-cyan-500/35 text-[11px] font-semibold text-cyan-300 transition-colors whitespace-nowrap"
+                  >
+                    Telegram
+                  </a>
+                </div>
+              )}
             </div>
 
             {/* Color Palette Theme Selector */}
             <div className="space-y-2">
-              <div className="text-xs font-semibold text-zinc-200 flex items-center gap-1.5">
-                <Palette className="w-3.5 h-3.5 text-amber-400" />
+              <div className="text-xs font-semibold text-[#F1F5F9] flex items-center gap-1.5">
+                <Palette className="w-3.5 h-3.5 text-[#22D3EE]" />
                 <span>
                   {tr(
                     'Estilo personalizado de la tarjeta QR',
@@ -696,8 +815,8 @@ export const StoreQrShareModal: React.FC<StoreQrShareModalProps> = ({
                       onClick={() => setSelectedTheme(item.key)}
                       className={`min-h-[40px] px-2.5 py-2 rounded-lg border text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer ${
                         active
-                          ? 'bg-amber-400/15 border-amber-400 text-amber-200'
-                          : 'bg-[#09090b] border-white/[0.1] text-zinc-300 hover:border-white/25'
+                          ? 'aurora-nav-active border-[#22D3EE]/60 text-cyan-200'
+                          : 'bg-[#0B0F1E]/75 border-cyan-400/15 text-slate-300 hover:border-[#22D3EE]/35'
                       }`}
                     >
                       <span
@@ -716,9 +835,9 @@ export const StoreQrShareModal: React.FC<StoreQrShareModalProps> = ({
               <div>
                 <label
                   htmlFor="store-qr-tagline"
-                  className="text-xs font-semibold text-zinc-200 flex items-center gap-1.5 mb-1.5"
+                  className="text-xs font-semibold text-[#F1F5F9] flex items-center gap-1.5 mb-1.5"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                  <Sparkles className="w-3.5 h-3.5 text-[#8B5CF6]" />
                   <span>
                     {tr(
                       'Mensaje en la tarjeta para redes sociales',
@@ -734,16 +853,16 @@ export const StoreQrShareModal: React.FC<StoreQrShareModalProps> = ({
                   value={customTagline}
                   onChange={(e) => setCustomTagline(e.target.value)}
                   placeholder={defaultTagline}
-                  className="w-full px-3 py-2.5 rounded-lg bg-[#09090b] border border-white/[0.1] text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-amber-400"
+                  className="w-full px-3 py-2.5 rounded-lg aurora-input text-xs placeholder:text-slate-500"
                 />
               </div>
 
-              <label className="flex items-center gap-2.5 text-xs text-zinc-300 cursor-pointer select-none">
+              <label className="flex items-center gap-2.5 text-xs text-slate-300 cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={includeEmblem}
                   onChange={(e) => setIncludeEmblem(e.target.checked)}
-                  className="w-4 h-4 accent-amber-400 rounded"
+                  className="w-4 h-4 accent-[#22D3EE] rounded"
                 />
                 <span>
                   {tr(
@@ -757,16 +876,16 @@ export const StoreQrShareModal: React.FC<StoreQrShareModalProps> = ({
 
             {/* Primary Download & Share Actions */}
             <div className="space-y-2.5 pt-1">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <button
                   type="button"
                   disabled={!posterDataUrl}
                   onClick={() => triggerDownload(posterDataUrl, `qr-redes-${cleanSlug}.png`)}
-                  className="min-h-[44px] px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-zinc-950 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                  className="min-h-[44px] px-3 py-2.5 rounded-xl aurora-btn-primary disabled:opacity-50 text-xs flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Download className="w-4 h-4 shrink-0" />
                   <span>
-                    {tr('Descargar Tarjeta PNG', 'Download Social Card PNG', '下载社交海报 PNG')}
+                    {tr('Tarjeta PNG', 'Social Card PNG', '社交海报 PNG')}
                   </span>
                 </button>
 
@@ -774,71 +893,46 @@ export const StoreQrShareModal: React.FC<StoreQrShareModalProps> = ({
                   type="button"
                   disabled={!soloQrDataUrl}
                   onClick={() => triggerDownload(soloQrDataUrl, `qr-${cleanSlug}.png`)}
-                  className="min-h-[44px] px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 disabled:opacity-50 border border-white/[0.12] text-zinc-100 font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                  className="min-h-[44px] px-3 py-2.5 rounded-xl aurora-btn-secondary disabled:opacity-50 font-semibold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <ImageIcon className="w-4 h-4 text-amber-400 shrink-0" />
-                  <span>{tr('Descargar Solo QR', 'Download QR Only', '仅下载二维码图片')}</span>
+                  <ImageIcon className="w-4 h-4 text-[#22D3EE] shrink-0" />
+                  <span>{tr('Solo QR PNG', 'QR PNG Only', '仅二维码 PNG')}</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={!soloQrSvg}
+                  onClick={() => {
+                    if (!soloQrSvg) return;
+                    const blob = new Blob([soloQrSvg], { type: 'image/svg+xml;charset=utf-8' });
+                    const svgUrl = URL.createObjectURL(blob);
+                    triggerDownload(svgUrl, `qr-${cleanSlug}.svg`);
+                    URL.revokeObjectURL(svgUrl);
+                  }}
+                  className="min-h-[44px] px-3 py-2.5 rounded-xl aurora-btn-secondary disabled:opacity-50 font-semibold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Download className="w-4 h-4 text-[#8B5CF6] shrink-0" />
+                  <span>{tr('Vector SVG', 'Vector SVG', '矢量 SVG')}</span>
                 </button>
               </div>
 
               <button
                 type="button"
                 onClick={handleNativeSocialShare}
-                className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#34D399]/15 hover:bg-[#34D399]/25 border border-[#34D399]/40 text-[#34D399] font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer transition-colors"
               >
                 <Share2 className="w-4 h-4 shrink-0" />
                 <span>
                   {tr(
-                    'Compartir Tarjeta QR en Redes / Instagram / TikTok / WhatsApp',
-                    'Share QR Card on Social Media / Instagram / TikTok / WhatsApp',
-                    '分享二维码海报至社交媒体 / Instagram / TikTok / WhatsApp'
+                    'Compartir Tarjeta QR de la Tienda',
+                    'Share Store QR Card',
+                    '分享店铺专属二维码海报'
                   )}
                 </span>
               </button>
 
-              {shareIntents && (
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <span className="text-[11px] text-zinc-400 mr-1">
-                    {tr('Compartir enlace rápido:', 'Quick link share:', '快速分享链接：')}
-                  </span>
-                  <a
-                    href={shareIntents.whatsapp}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#09090b] border border-emerald-500/30 hover:border-emerald-400 text-emerald-300 text-xs font-semibold inline-flex items-center gap-1.5"
-                  >
-                    <MessageCircle className="w-3.5 h-3.5" />
-                    <span>WhatsApp</span>
-                  </a>
-                  <a
-                    href={shareIntents.facebook}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#09090b] border border-white/[0.1] hover:border-sky-400/50 text-zinc-200 text-xs font-semibold inline-flex items-center gap-1"
-                  >
-                    <span>Facebook</span>
-                  </a>
-                  <a
-                    href={shareIntents.x}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#09090b] border border-white/[0.1] hover:border-white/30 text-zinc-200 text-xs font-semibold inline-flex items-center gap-1"
-                  >
-                    <span>X</span>
-                  </a>
-                  <a
-                    href={shareIntents.telegram}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#09090b] border border-white/[0.1] hover:border-sky-400/50 text-sky-300 text-xs font-semibold inline-flex items-center gap-1"
-                  >
-                    <span>Telegram</span>
-                  </a>
-                </div>
-              )}
-
               {shareFeedback && (
-                <p className="text-xs text-emerald-400 font-medium pt-1">{shareFeedback}</p>
+                <p className="text-xs text-[#34D399] font-medium pt-1">{shareFeedback}</p>
               )}
             </div>
           </div>

@@ -809,17 +809,17 @@ export const VectorAssistantWidget: React.FC<VectorAssistantWidgetProps> = ({
         <button
           onClick={() => setIsOpen(true)}
           aria-label={uiCopy.assistantTitle}
-          className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-5 left-3 md:left-5 z-40 flex items-center gap-2 sm:gap-2.5 px-3 sm:px-3.5 py-2.5 min-h-[48px] rounded-full sm:rounded-xl bg-[#111114] hover:bg-zinc-900 active:scale-95 border border-amber-400/35 text-zinc-100 shadow-2xl shadow-black/80 transition-all group"
+          className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-5 left-3 md:left-5 z-40 flex items-center gap-2 sm:gap-2.5 px-3 sm:px-3.5 py-2.5 min-h-[48px] rounded-full sm:rounded-xl aurora-glass-deep hover:border-[#22D3EE]/55 active:scale-95 text-[#F1F5F9] shadow-2xl shadow-black/80 transition-all group neon-glow-cyan"
         >
-          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full sm:rounded-lg bg-amber-400/15 border border-amber-400/30 flex items-center justify-center text-amber-400 shrink-0">
+          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full sm:rounded-lg bg-gradient-to-br from-[#22D3EE]/20 to-[#8B5CF6]/25 border border-[#22D3EE]/40 flex items-center justify-center text-[#22D3EE] shrink-0">
             <Compass className="w-4 h-4" />
           </div>
           <div className="text-left">
-            <div className="text-xs font-bold tracking-tight text-zinc-50 flex items-center gap-1">
+            <div className="text-xs font-semibold tracking-tight text-[#F1F5F9] flex items-center gap-1 font-display">
               <span>Vector</span>
-              <span className="text-[10px] font-mono text-amber-400 hidden sm:inline">维克托</span>
+              <span className="text-[10px] font-mono text-[#22D3EE] hidden sm:inline">维克托</span>
             </div>
-            <div className="text-[10px] text-zinc-400 truncate max-w-[110px] sm:max-w-[140px] hidden sm:block">
+            <div className="text-[10px] text-[#94A3B8] truncate max-w-[110px] sm:max-w-[140px] hidden sm:block">
               {activeStore
                 ? activeStore.storeName
                 : userRole === 'seller'
@@ -830,18 +830,18 @@ export const VectorAssistantWidget: React.FC<VectorAssistantWidgetProps> = ({
         </button>
       )}
 
-      {/* Slide-up Obsidian Noir Drawer */}
+      {/* Slide-up Aurora-Glass Drawer */}
       {isOpen && (
-        <aside className="fixed inset-x-2 top-16 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] sm:top-auto sm:inset-auto sm:left-5 sm:bottom-5 sm:w-[430px] sm:h-[585px] sm:max-h-[84dvh] z-[60] bg-[#0c0c0f] border border-white/[0.12] rounded-2xl shadow-2xl shadow-black flex flex-col overflow-hidden">
+        <aside className="fixed inset-x-2 top-16 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] sm:top-auto sm:inset-auto sm:left-5 sm:bottom-5 sm:w-[430px] sm:h-[585px] sm:max-h-[84dvh] z-[60] aurora-glass-deep aurora-enter rounded-2xl shadow-2xl shadow-black flex flex-col overflow-hidden">
           {/* Header */}
-          <div className="px-4 py-3 bg-[#111114] border-b border-white/[0.08] flex items-center justify-between gap-2">
+          <div className="px-4 py-3 bg-[#0B0F1E]/90 border-b border-cyan-400/15 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-amber-400/15 border border-amber-400/30 flex items-center justify-center text-amber-400 shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#22D3EE]/20 to-[#8B5CF6]/25 border border-[#22D3EE]/35 flex items-center justify-center text-[#22D3EE] shrink-0">
                 <Compass className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <h2 className="text-xs font-bold text-zinc-50 truncate">{uiCopy.assistantTitle}</h2>
-                <p className="text-[10px] text-zinc-400 truncate">{uiCopy.subtitle}</p>
+                <h2 className="text-xs font-semibold text-[#F1F5F9] font-display truncate">{uiCopy.assistantTitle}</h2>
+                <p className="text-[10px] text-[#94A3B8] truncate">{uiCopy.subtitle}</p>
               </div>
             </div>
 
@@ -856,8 +856,8 @@ export const VectorAssistantWidget: React.FC<VectorAssistantWidgetProps> = ({
                   }}
                   className={`px-1.5 py-0.5 rounded text-[10px] font-mono uppercase border transition-colors ${
                     vectorLang === code
-                      ? 'bg-amber-400/20 border-amber-400/40 text-amber-300 font-bold'
-                      : 'bg-zinc-900 border-white/[0.08] text-zinc-400 hover:text-zinc-200'
+                      ? 'bg-[#22D3EE]/18 border-[#22D3EE]/50 text-[#22D3EE] font-bold'
+                      : 'bg-[#0B0F1E]/75 border-cyan-400/15 text-[#94A3B8] hover:text-[#F1F5F9]'
                   }`}
                 >
                   {code === 'zh' ? '中文' : code}
@@ -868,7 +868,7 @@ export const VectorAssistantWidget: React.FC<VectorAssistantWidgetProps> = ({
                 onClick={() => downloadTrilingualPlatformGuidePDF('all')}
                 title={uiCopy.downloadGuideTitle}
                 aria-label={uiCopy.downloadGuideTitle}
-                className="min-w-[36px] min-h-[36px] p-1.5 rounded-lg bg-zinc-900 border border-white/[0.08] text-amber-400 hover:bg-zinc-800 flex items-center justify-center"
+                className="min-w-[36px] min-h-[36px] p-1.5 rounded-lg bg-[#0B0F1E]/75 border border-cyan-400/15 text-[#8B5CF6] hover:text-[#22D3EE] hover:border-[#22D3EE]/40 flex items-center justify-center transition-colors"
               >
                 <FileDown className="w-4 h-4" />
               </button>
@@ -880,14 +880,14 @@ export const VectorAssistantWidget: React.FC<VectorAssistantWidgetProps> = ({
                   if (!next) stopVectorAudio();
                 }}
                 title={uiCopy.hdVoiceTitle}
-                className="min-w-[36px] min-h-[36px] p-1.5 rounded-lg bg-zinc-900 border border-white/[0.08] text-zinc-400 hover:text-amber-400 flex items-center justify-center"
+                className="min-w-[36px] min-h-[36px] p-1.5 rounded-lg bg-[#0B0F1E]/75 border border-cyan-400/15 text-[#94A3B8] hover:text-[#22D3EE] flex items-center justify-center transition-colors"
               >
-                {voiceEnabled ? <Volume2 className="w-4 h-4 text-amber-400" /> : <VolumeX className="w-4 h-4" />}
+                {voiceEnabled ? <Volume2 className="w-4 h-4 text-[#22D3EE]" /> : <VolumeX className="w-4 h-4" />}
               </button>
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                className="min-w-[36px] min-h-[36px] p-1.5 rounded-lg bg-zinc-900 border border-white/[0.08] text-zinc-400 hover:text-zinc-100 flex items-center justify-center"
+                className="min-w-[36px] min-h-[36px] p-1.5 rounded-lg bg-[#0B0F1E]/75 border border-cyan-400/15 text-[#94A3B8] hover:text-[#F1F5F9] flex items-center justify-center transition-colors"
                 aria-label={uiCopy.closeAriaLabel}
               >
                 <Minus className="w-4 h-4" />
@@ -896,19 +896,19 @@ export const VectorAssistantWidget: React.FC<VectorAssistantWidgetProps> = ({
           </div>
 
           {/* Buyer vs. Seller Mode Switcher Bar */}
-          <div className="px-3.5 py-1.5 bg-[#0e0e12] border-b border-white/[0.07] flex items-center justify-between gap-2 text-[10px]">
-            <span className="text-zinc-400 shrink-0">{uiCopy.roleLabel}</span>
+          <div className="px-3.5 py-1.5 bg-[#0B0F1E]/80 border-b border-cyan-400/10 flex items-center justify-between gap-2 text-[10px]">
+            <span className="text-[#94A3B8] shrink-0">{uiCopy.roleLabel}</span>
             <div className="flex items-center gap-1.5 min-w-0">
               <button
                 type="button"
                 onClick={() => onChangeUserRole('buyer')}
                 className={`px-2.5 py-1 rounded-md border text-[10px] font-semibold whitespace-nowrap flex items-center gap-1 transition-colors ${
                   userRole === 'buyer'
-                    ? 'bg-zinc-800 border-zinc-500/60 text-white'
-                    : 'bg-zinc-950 border-white/[0.08] text-zinc-400 hover:text-zinc-200'
+                    ? 'bg-[#22D3EE]/15 border-[#22D3EE]/50 text-[#22D3EE]'
+                    : 'bg-[#141A33]/65 border-cyan-400/15 text-[#94A3B8] hover:text-[#F1F5F9]'
                 }`}
               >
-                <ShoppingBag className="w-3 h-3 text-amber-400" />
+                <ShoppingBag className="w-3 h-3 text-[#22D3EE]" />
                 <span>{uiCopy.roleBuyer}</span>
               </button>
               <button
@@ -916,26 +916,26 @@ export const VectorAssistantWidget: React.FC<VectorAssistantWidgetProps> = ({
                 onClick={() => onChangeUserRole('seller')}
                 className={`px-2.5 py-1 rounded-md border text-[10px] font-semibold whitespace-nowrap flex items-center gap-1 transition-colors ${
                   userRole === 'seller'
-                    ? 'bg-amber-400/20 border-amber-400/50 text-amber-300'
-                    : 'bg-zinc-950 border-white/[0.08] text-zinc-400 hover:text-zinc-200'
+                    ? 'bg-[#8B5CF6]/20 border-[#8B5CF6]/55 text-violet-200'
+                    : 'bg-[#141A33]/65 border-cyan-400/15 text-[#94A3B8] hover:text-[#F1F5F9]'
                 }`}
               >
-                <Store className="w-3 h-3 text-amber-400" />
+                <Store className="w-3 h-3 text-[#8B5CF6]" />
                 <span>{uiCopy.roleSeller}</span>
               </button>
             </div>
           </div>
 
           {/* Strict Brand Isolation + Neural Voice Bar */}
-          <div className="px-3.5 py-1.5 bg-zinc-950 border-b border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-[10px]">
-            <div className="flex items-center gap-1.5 text-zinc-400 truncate">
-              <Globe2 className="w-3 h-3 text-amber-400 shrink-0" />
+          <div className="px-3.5 py-1.5 bg-[#0B0F1E]/90 border-b border-cyan-400/10 flex flex-wrap items-center justify-between gap-2 text-[10px]">
+            <div className="flex items-center gap-1.5 text-[#94A3B8] truncate">
+              <Globe2 className="w-3 h-3 text-[#22D3EE] shrink-0" />
               <span>{uiCopy.isolatedBrand}</span>
-              <span className="font-semibold text-zinc-200 truncate">{brandName}</span>
+              <span className="font-semibold text-[#F1F5F9] truncate">{brandName}</span>
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              <label className="flex items-center gap-1 text-zinc-400">
+              <label className="flex items-center gap-1 text-[#94A3B8]">
                 <span>{uiCopy.voiceLabel}</span>
                 <select
                   value={voicePreset}
@@ -944,7 +944,7 @@ export const VectorAssistantWidget: React.FC<VectorAssistantWidgetProps> = ({
                     setVoicePreset(next);
                     saveVectorVoicePreset(next);
                   }}
-                  className="bg-zinc-900 border border-white/[0.1] rounded px-1.5 py-0.5 text-[10px] text-amber-300 font-mono focus:outline-none"
+                  className="bg-[#141A33]/85 border border-cyan-400/20 rounded px-1.5 py-0.5 text-[10px] text-[#22D3EE] font-mono focus:outline-none focus:border-[#22D3EE]"
                 >
                   {VOICE_OPTIONS_BY_LANG[vectorLang].map((v) => (
                     <option key={v.id} value={v.id}>
@@ -955,7 +955,7 @@ export const VectorAssistantWidget: React.FC<VectorAssistantWidgetProps> = ({
               </label>
 
               {isSuperAdminUser(user) && (
-                <span className="flex items-center gap-1 text-emerald-400 font-mono shrink-0">
+                <span className="flex items-center gap-1 text-[#34D399] font-mono shrink-0">
                   <UserCheck className="w-3 h-3" />
                   <span>{uiCopy.adminVerified}</span>
                 </span>
@@ -964,14 +964,14 @@ export const VectorAssistantWidget: React.FC<VectorAssistantWidgetProps> = ({
           </div>
 
           {voiceNotice && (
-            <div className="px-3.5 py-1 bg-amber-950/60 border-b border-amber-500/30 text-[10px] text-amber-200 font-mono">
+            <div className="px-3.5 py-1 bg-[#FBBF24]/15 border-b border-[#FBBF24]/30 text-[10px] text-[#FBBF24] font-mono">
               {voiceNotice}
             </div>
           )}
 
           {/* Open Ticket Indicator */}
           {openTicketForBrand && (
-            <div className="px-3.5 py-1.5 bg-amber-400/10 border-b border-amber-400/20 flex items-center justify-between text-[10px] text-amber-300">
+            <div className="px-3.5 py-1.5 bg-[#FBBF24]/10 border-b border-[#FBBF24]/25 flex items-center justify-between text-[10px] text-[#FBBF24]">
               <span className="font-mono">
                 Ticket {openTicketForBrand.ticketNumber} · {openTicketForBrand.level} ({openTicketForBrand.priority})
               </span>
@@ -980,7 +980,7 @@ export const VectorAssistantWidget: React.FC<VectorAssistantWidgetProps> = ({
           )}
 
           {/* Chat Messages */}
-          <div className="flex-1 overflow-y-auto p-3.5 space-y-3 bg-[#09090b]">
+          <div className="flex-1 overflow-y-auto p-3.5 space-y-3 bg-[#0B0F1E]/75">
             {currentMessages.map((msg) => {
               const recommended = (msg.recommendedProductIds || [])
                 .map((id) => activeProducts.find((p) => p.id === id))
@@ -997,10 +997,10 @@ export const VectorAssistantWidget: React.FC<VectorAssistantWidgetProps> = ({
                   <div
                     className={`max-w-[88%] rounded-xl px-3 py-2 text-xs leading-relaxed whitespace-pre-line ${
                       msg.role === 'user'
-                        ? 'bg-amber-400 text-zinc-950 font-medium'
+                        ? 'bg-gradient-to-r from-[#22D3EE] to-[#8B5CF6] text-[#070B16] font-semibold'
                         : msg.blockedSecurityNotice
-                          ? 'bg-rose-950/60 border border-rose-500/40 text-rose-200'
-                          : 'bg-[#111114] border border-white/[0.08] text-zinc-200'
+                          ? 'bg-[#FB7185]/15 border border-[#FB7185]/40 text-rose-200'
+                          : 'bg-[#141A33]/85 border border-cyan-400/20 text-[#F1F5F9]'
                     }`}
                   >
                     {msg.text}
@@ -1018,8 +1018,8 @@ export const VectorAssistantWidget: React.FC<VectorAssistantWidgetProps> = ({
                             act.type === 'navigate_merchant' ||
                             act.type === 'prompt_google_auth' ||
                             act.type === 'download_guide'
-                              ? 'bg-amber-400 hover:bg-amber-300 text-zinc-950'
-                              : 'bg-[#111114] hover:bg-zinc-800 border border-white/[0.12] text-zinc-100'
+                              ? 'aurora-btn-primary'
+                              : 'aurora-btn-secondary'
                           }`}
                         >
                           {act.type === 'prompt_google_auth' ? (
@@ -1029,7 +1029,7 @@ export const VectorAssistantWidget: React.FC<VectorAssistantWidgetProps> = ({
                           ) : act.type === 'download_guide' ? (
                             <FileDown className="w-3 h-3 shrink-0" />
                           ) : (
-                            <ExternalLink className="w-3 h-3 shrink-0 text-amber-400" />
+                            <ExternalLink className="w-3 h-3 shrink-0 text-[#22D3EE]" />
                           )}
                           <span>{act.label}</span>
                         </button>
@@ -1043,13 +1043,13 @@ export const VectorAssistantWidget: React.FC<VectorAssistantWidgetProps> = ({
                       {recommended.map((prod) => (
                         <div
                           key={prod.id}
-                          className="p-2 rounded-lg bg-[#111114] border border-white/[0.08] flex items-center justify-between gap-2"
+                          className="p-2 rounded-lg aurora-card flex items-center justify-between gap-2"
                         >
                           <div className="min-w-0">
-                            <div className="text-[11px] font-semibold text-zinc-100 truncate">
+                            <div className="text-[11px] font-semibold text-[#F1F5F9] truncate">
                               {prod.name}
                             </div>
-                            <div className="text-[10px] font-mono text-amber-400 tabular-nums">
+                            <div className="text-[10px] font-mono text-[#22D3EE] tabular-nums">
                               ${prod.priceUSD.toFixed(2)} · {(prod.priceUSD * exchangeRate).toFixed(2)} Bs · {uiCopy.stockLabel} {prod.stock}
                             </div>
                           </div>
@@ -1057,7 +1057,7 @@ export const VectorAssistantWidget: React.FC<VectorAssistantWidgetProps> = ({
                             <button
                               type="button"
                               onClick={() => onAddProductToCart(prod)}
-                              className="px-2 py-1 rounded bg-amber-400 hover:bg-amber-300 text-zinc-950 text-[10px] font-bold shrink-0"
+                              className="px-2 py-1 rounded aurora-btn-primary text-[10px] shrink-0"
                             >
                               {uiCopy.addCart}
                             </button>
@@ -1068,7 +1068,7 @@ export const VectorAssistantWidget: React.FC<VectorAssistantWidgetProps> = ({
                         <button
                           type="button"
                           onClick={onOpenCartDrawer}
-                          className="w-full py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-amber-400/30 text-amber-300 text-[10px] font-semibold flex items-center justify-center gap-1"
+                          className="w-full py-1.5 rounded-lg aurora-btn-secondary text-[#22D3EE] text-[10px] font-semibold flex items-center justify-center gap-1"
                         >
                           <ShoppingCart className="w-3 h-3" />
                           <span>
@@ -1082,8 +1082,8 @@ export const VectorAssistantWidget: React.FC<VectorAssistantWidgetProps> = ({
                   {/* Verified Levers Evidence */}
                   {msg.leversUsed && msg.leversUsed.length > 0 && msg.leverEvidence && msg.leverEvidence.length > 0 && (
                     <div className="mt-1 flex flex-wrap gap-1 max-w-[88%]">
-                      <span className="inline-flex items-center gap-1 text-[9px] font-mono text-zinc-500">
-                        <Sparkles className="w-2.5 h-2.5 text-amber-400" />
+                      <span className="inline-flex items-center gap-1 text-[9px] font-mono text-[#94A3B8]">
+                        <Sparkles className="w-2.5 h-2.5 text-[#8B5CF6]" />
                         {uiCopy.realEvidencePrefix} {msg.leverEvidence[0]}
                       </span>
                     </div>
@@ -1091,33 +1091,33 @@ export const VectorAssistantWidget: React.FC<VectorAssistantWidgetProps> = ({
 
                   {/* Escalation Packet + Admin Report Notice */}
                   {msg.escalationTicketNumber && (
-                    <div className="mt-1.5 w-[88%] p-2 rounded-lg bg-zinc-950 border border-amber-400/30 text-[10px] text-zinc-300 space-y-1">
-                      <div className="font-mono font-bold text-amber-400 flex items-center gap-1">
+                    <div className="mt-1.5 w-[88%] p-2 rounded-lg bg-[#141A33]/80 backdrop-blur-sm border border-[#FBBF24]/35 text-[10px] text-[#F1F5F9] space-y-1">
+                      <div className="font-mono font-bold text-[#FBBF24] flex items-center gap-1">
                         <ShieldAlert className="w-3 h-3" />
                         <span>{uiCopy.handoffRecorded(msg.escalationTicketNumber)}</span>
                       </div>
                       {msg.handoffPacketText && (
-                        <p className="text-[9px] text-zinc-400 break-words">{msg.handoffPacketText}</p>
+                        <p className="text-[9px] text-[#94A3B8] break-words">{msg.handoffPacketText}</p>
                       )}
                     </div>
                   )}
 
                   <div className="mt-0.5 flex items-center gap-2">
-                    <span className="text-[9px] text-zinc-600 font-mono">{msg.timestamp}</span>
+                    <span className="text-[9px] text-slate-500 font-mono">{msg.timestamp}</span>
                     {msg.role === 'assistant' && (
                       <button
                         type="button"
                         onClick={() =>
                           playVectorNeuralVoice(msg.text, msg.language || vectorLang, msg.id, true)
                         }
-                        className="inline-flex items-center gap-1 text-[9px] font-mono text-zinc-400 hover:text-amber-300 transition-colors"
+                        className="inline-flex items-center gap-1 text-[9px] font-mono text-[#94A3B8] hover:text-[#22D3EE] transition-colors"
                       >
                         {isLoadingVoice ? (
-                          <Loader2 className="w-2.5 h-2.5 animate-spin text-amber-400" />
+                          <Loader2 className="w-2.5 h-2.5 animate-spin text-[#22D3EE]" />
                         ) : isPlaying ? (
-                          <Square className="w-2.5 h-2.5 text-amber-400" />
+                          <Square className="w-2.5 h-2.5 text-[#22D3EE]" />
                         ) : (
-                          <Play className="w-2.5 h-2.5 text-amber-400" />
+                          <Play className="w-2.5 h-2.5 text-[#22D3EE]" />
                         )}
                         <span>{isPlaying ? uiCopy.stopBtn : uiCopy.listenBtn}</span>
                       </button>
@@ -1128,7 +1128,7 @@ export const VectorAssistantWidget: React.FC<VectorAssistantWidgetProps> = ({
             })}
 
             {isThinking && (
-              <div className="text-[11px] text-zinc-500 font-mono animate-pulse">
+              <div className="text-[11px] text-[#22D3EE]/80 font-mono animate-pulse">
                 {uiCopy.thinking}
               </div>
             )}
@@ -1136,11 +1136,11 @@ export const VectorAssistantWidget: React.FC<VectorAssistantWidgetProps> = ({
           </div>
 
           {/* Persistent Offer Consent Capture Bar (§1.3 & §12) */}
-          <div className="px-3 py-1.5 bg-[#111114] border-t border-white/[0.06] flex items-center justify-between gap-2 text-[10px]">
-            <span className="text-zinc-400 truncate">{uiCopy.consentLabel}</span>
+          <div className="px-3 py-1.5 bg-[#0B0F1E]/90 border-t border-cyan-400/15 flex items-center justify-between gap-2 text-[10px]">
+            <span className="text-[#94A3B8] truncate">{uiCopy.consentLabel}</span>
             <div className="flex items-center gap-1 shrink-0">
               {currentConsent === 'no' ? (
-                <span className="flex items-center gap-1 text-zinc-400 font-mono">
+                <span className="flex items-center gap-1 text-slate-400 font-mono">
                   <BellOff className="w-3 h-3 text-rose-400" /> {uiCopy.stopActive}
                 </span>
               ) : (
@@ -1151,7 +1151,7 @@ export const VectorAssistantWidget: React.FC<VectorAssistantWidgetProps> = ({
                     className={`px-1.5 py-0.5 rounded border text-[9px] ${
                       currentConsent === 'si'
                         ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
-                        : 'bg-zinc-900 border-white/[0.08] text-zinc-300 hover:text-white'
+                        : 'bg-slate-950/75 border-cyan-400/15 text-slate-300 hover:text-white'
                     }`}
                   >
                     {uiCopy.consentYes}
@@ -1162,7 +1162,7 @@ export const VectorAssistantWidget: React.FC<VectorAssistantWidgetProps> = ({
                     className={`px-1.5 py-0.5 rounded border text-[9px] ${
                       currentConsent === 'solo_importante'
                         ? 'bg-amber-400/20 border-amber-400/40 text-amber-300'
-                        : 'bg-zinc-900 border-white/[0.08] text-zinc-300 hover:text-white'
+                        : 'bg-slate-950/75 border-cyan-400/15 text-slate-300 hover:text-white'
                     }`}
                   >
                     {uiCopy.consentImportant}
@@ -1170,7 +1170,7 @@ export const VectorAssistantWidget: React.FC<VectorAssistantWidgetProps> = ({
                   <button
                     type="button"
                     onClick={() => handleSaveConsent('no')}
-                    className="px-1.5 py-0.5 rounded border bg-zinc-900 border-white/[0.08] text-zinc-400 hover:text-rose-300 text-[9px]"
+                    className="px-1.5 py-0.5 rounded border bg-slate-950/75 border-cyan-400/15 text-slate-400 hover:text-rose-300 text-[9px]"
                   >
                     {uiCopy.consentNo}
                   </button>
@@ -1180,20 +1180,20 @@ export const VectorAssistantWidget: React.FC<VectorAssistantWidgetProps> = ({
           </div>
 
           {/* Contextual Quick Chips (Role & Storefront Aware) */}
-          <div className="px-3 py-1.5 bg-[#0c0c0f] border-t border-white/[0.05] flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+          <div className="px-3 py-1.5 bg-[#0B0F1E]/90 border-t border-cyan-400/10 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
             {activeStore ? (
               <>
                 <button
                   type="button"
                   onClick={() => handleSend(uiCopy.quickCatalog)}
-                  className="px-2.5 py-1.5 min-h-[34px] rounded-md bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-[11px] sm:text-[10px] text-zinc-300 whitespace-nowrap"
+                  className="px-2.5 py-1.5 min-h-[34px] rounded-md aurora-btn-secondary text-[11px] sm:text-[10px] whitespace-nowrap"
                 >
                   {uiCopy.quickCatalog}
                 </button>
                 <button
                   type="button"
                   onClick={() => handleSend(uiCopy.quickShipping)}
-                  className="px-2.5 py-1.5 min-h-[34px] rounded-md bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-[11px] sm:text-[10px] text-zinc-300 whitespace-nowrap"
+                  className="px-2.5 py-1.5 min-h-[34px] rounded-md aurora-btn-secondary text-[11px] sm:text-[10px] whitespace-nowrap"
                 >
                   {uiCopy.quickShipping}
                 </button>
@@ -1203,21 +1203,21 @@ export const VectorAssistantWidget: React.FC<VectorAssistantWidgetProps> = ({
                 <button
                   type="button"
                   onClick={() => handleSend(uiCopy.quickRegisterGuide)}
-                  className="px-2.5 py-1.5 min-h-[34px] rounded-md bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/35 text-[11px] sm:text-[10px] text-amber-300 font-semibold whitespace-nowrap"
+                  className="px-2.5 py-1.5 min-h-[34px] rounded-md bg-[#22D3EE]/15 hover:bg-[#22D3EE]/25 border border-[#22D3EE]/40 text-[11px] sm:text-[10px] text-[#22D3EE] font-semibold whitespace-nowrap"
                 >
                   {uiCopy.quickRegisterGuide}
                 </button>
                 <button
                   type="button"
                   onClick={() => handleSend(uiCopy.quickStep2)}
-                  className="px-2.5 py-1.5 min-h-[34px] rounded-md bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-[11px] sm:text-[10px] text-zinc-300 whitespace-nowrap"
+                  className="px-2.5 py-1.5 min-h-[34px] rounded-md aurora-btn-secondary text-[11px] sm:text-[10px] whitespace-nowrap"
                 >
                   {uiCopy.quickStep2}
                 </button>
                 <button
                   type="button"
                   onClick={() => handleSend(uiCopy.quickStep3)}
-                  className="px-2.5 py-1.5 min-h-[34px] rounded-md bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-[11px] sm:text-[10px] text-zinc-300 whitespace-nowrap"
+                  className="px-2.5 py-1.5 min-h-[34px] rounded-md aurora-btn-secondary text-[11px] sm:text-[10px] whitespace-nowrap"
                 >
                   {uiCopy.quickStep3}
                 </button>
@@ -1227,14 +1227,14 @@ export const VectorAssistantWidget: React.FC<VectorAssistantWidgetProps> = ({
                 <button
                   type="button"
                   onClick={() => handleSend(uiCopy.quickHowBuy)}
-                  className="px-2.5 py-1.5 min-h-[34px] rounded-md bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-[11px] sm:text-[10px] text-zinc-300 whitespace-nowrap"
+                  className="px-2.5 py-1.5 min-h-[34px] rounded-md aurora-btn-secondary text-[11px] sm:text-[10px] whitespace-nowrap"
                 >
                   {uiCopy.quickHowBuy}
                 </button>
                 <button
                   type="button"
                   onClick={() => handleSend(uiCopy.quickRegisterGuide, 'seller')}
-                  className="px-2.5 py-1.5 min-h-[34px] rounded-md bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/35 text-[11px] sm:text-[10px] text-amber-300 font-semibold whitespace-nowrap"
+                  className="px-2.5 py-1.5 min-h-[34px] rounded-md bg-[#22D3EE]/15 hover:bg-[#22D3EE]/25 border border-[#22D3EE]/40 text-[11px] sm:text-[10px] text-[#22D3EE] font-semibold whitespace-nowrap"
                 >
                   {uiCopy.quickRegisterGuide}
                 </button>
@@ -1245,7 +1245,7 @@ export const VectorAssistantWidget: React.FC<VectorAssistantWidgetProps> = ({
                     onNavigateView('marketplace');
                     setIsOpen(false);
                   }}
-                  className="px-2.5 py-1.5 min-h-[34px] rounded-md bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-[11px] sm:text-[10px] text-zinc-300 whitespace-nowrap"
+                  className="px-2.5 py-1.5 min-h-[34px] rounded-md aurora-btn-secondary text-[11px] sm:text-[10px] whitespace-nowrap"
                 >
                   {uiCopy.quickBrowseStores}
                 </button>
@@ -1254,7 +1254,7 @@ export const VectorAssistantWidget: React.FC<VectorAssistantWidgetProps> = ({
             <button
               type="button"
               onClick={() => downloadTrilingualPlatformGuidePDF('all')}
-              className="px-2.5 py-1.5 min-h-[34px] rounded-md bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-[11px] sm:text-[10px] text-emerald-300 font-semibold whitespace-nowrap flex items-center gap-1"
+              className="px-2.5 py-1.5 min-h-[34px] rounded-md bg-[#34D399]/15 hover:bg-[#34D399]/25 border border-[#34D399]/35 text-[11px] sm:text-[10px] text-[#34D399] font-semibold whitespace-nowrap flex items-center gap-1"
             >
               <FileDown className="w-3 h-3 shrink-0" />
               <span>{uiCopy.quickGuidePdf}</span>
@@ -1270,7 +1270,7 @@ export const VectorAssistantWidget: React.FC<VectorAssistantWidgetProps> = ({
                       : 'Quiero hablar con una persona'
                 )
               }
-              className="px-2.5 py-1.5 min-h-[34px] rounded-md bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-[11px] sm:text-[10px] text-amber-300 whitespace-nowrap"
+              className="px-2.5 py-1.5 min-h-[34px] rounded-md aurora-btn-secondary text-[11px] sm:text-[10px] text-[#22D3EE] whitespace-nowrap"
             >
               {uiCopy.quickHuman}
             </button>
@@ -1282,19 +1282,19 @@ export const VectorAssistantWidget: React.FC<VectorAssistantWidgetProps> = ({
               e.preventDefault();
               handleSend();
             }}
-            className="p-2.5 bg-[#111114] border-t border-white/[0.08] flex items-center gap-2 shrink-0"
+            className="p-2.5 bg-[#0B0F1E]/95 border-t border-cyan-400/15 flex items-center gap-2 shrink-0"
           >
             <input
               type="text"
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
               placeholder={uiCopy.inputPlaceholder}
-              className="flex-1 min-h-[42px] bg-zinc-950 border border-white/[0.1] rounded-xl px-3 py-2 text-base sm:text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-amber-400/50"
+              className="flex-1 min-h-[42px] aurora-input rounded-xl px-3 py-2 text-base sm:text-xs placeholder:text-slate-500"
             />
             <button
               type="submit"
               disabled={!inputText.trim() || isThinking}
-              className="min-w-[44px] min-h-[44px] p-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 active:scale-95 disabled:opacity-40 text-zinc-950 transition-all flex items-center justify-center shrink-0"
+              className="min-w-[44px] min-h-[44px] p-2.5 rounded-xl aurora-btn-primary active:scale-95 disabled:opacity-40 flex items-center justify-center shrink-0"
             >
               <Send className="w-4 h-4" />
             </button>
