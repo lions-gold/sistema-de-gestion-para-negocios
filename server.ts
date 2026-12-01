@@ -3,7 +3,8 @@ import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { fetchOfficialBCVData, OfficialBCVPayload } from './lib/bcvServer';
+import { getCachedOrLiveBCVData } from './lib/bcvServer';
+import { buildProductionReadinessReport } from './lib/healthServer';
 import {
   AdminEmailDispatchPayload,
   handleAdminEmailDispatch,
@@ -90,30 +91,30 @@ app.use((req, res, next) => {
   next();
 });
 
-// In-memory cache for BCV rate
-let cachedRate: OfficialBCVPayload | null = null;
+// Production readiness diagnostics endpoint (boolean-only, shared with Vercel api/health)
+app.get('/api/health', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  return res.json(buildProductionReadinessReport('express-node'));
+});
 
-const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes cache
-
-// Real-time official BCV API proxy route
+// Real-time official BCV & Binance P2P Express API proxy route (shared with Vercel api/bcv)
 app.get('/api/bcv', async (req, res) => {
-  const now = Date.now();
-  const forceRefresh = req.query.refresh === '1' || req.query.refresh === 'true';
-
-  if (!forceRefresh && cachedRate && now - cachedRate.timestamp < CACHE_TTL_MS) {
-    res.setHeader('Cache-Control', 'public, max-age=60');
-    return res.json({ ...cachedRate, cached: true });
+  try {
+    const forceRefresh = req.query.refresh === '1' || req.query.refresh === 'true';
+    const latest = await getCachedOrLiveBCVData(forceRefresh);
+    if (forceRefresh) {
+      res.setHeader('Cache-Control', 'no-store');
+    } else {
+      res.setHeader('Cache-Control', 'public, max-age=60');
+    }
+    return res.json(latest);
+  } catch (err) {
+    console.error('Server /api/bcv error:', err);
+    return res.status(500).json({
+      ok: false,
+      error: 'Error al consultar la tasa oficial BCV y Binance P2P.',
+    });
   }
-
-  if (forceRefresh) {
-    res.setHeader('Cache-Control', 'no-store');
-  } else {
-    res.setHeader('Cache-Control', 'public, max-age=60');
-  }
-
-  const latest = await fetchOfficialBCVData(cachedRate);
-  cachedRate = latest;
-  return res.json(latest);
 });
 
 // Super Admin Individual & Collective Email Dispatch Endpoint (shared with Vercel api/admin/send-email)
@@ -458,6 +459,7 @@ Disallow: /superadmin
 Disallow: /404
 Disallow: /.env
 Disallow: /.git
+Disallow: /firebase-applet-config.json
 
 Sitemap: ${baseUrl}/sitemap.xml
 `

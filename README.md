@@ -15,10 +15,10 @@
 
 ## Instalación y Desarrollo Local
 
-1. Clonar tu repositorio y entrar a la carpeta del proyecto:
+1. Clonar el repositorio (ajusta `<TU_USUARIO>` y el nombre real de tu repo si lo renombraste en GitHub):
    ```bash
-   git clone <URL_DE_TU_REPOSITORIO>
-   cd <NOMBRE_DEL_REPOSITORIO>
+   git clone https://github.com/<TU_USUARIO>/smith-solutions-ecommerce.git
+   cd smith-solutions-ecommerce
    ```
 
 2. Instalar dependencias respetando el lockfile:
@@ -42,6 +42,9 @@
    npm run lint
    npm run build
    ```
+
+6. Verificar estado de integraciones tras desplegar:
+   - Consulta `GET /api/health` para comprobar qué capacidades (`geminiAi`, `transactionalEmail`, `openSourceGoogleOAuth`, `supabaseServerBackup`) están activas sin exponer secretos.
 
 ---
 

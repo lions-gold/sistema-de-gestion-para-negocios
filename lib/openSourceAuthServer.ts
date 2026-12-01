@@ -106,7 +106,7 @@ export function resolveRequestOrigin(req: IncomingMessage): string {
     return `${forwardedProto.split(',')[0].trim()}://${forwardedHost.split(',')[0].trim()}`;
   }
   if (explicitAuthUrl) return explicitAuthUrl;
-  return 'http://localhost:3000';
+  return `http://localhost:${Number(process.env.PORT) || 3000}`;
 }
 
 function isSecureCookieRequest(req: IncomingMessage): boolean {

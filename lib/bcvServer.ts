@@ -308,3 +308,19 @@ export async function fetchOfficialBCVData(
     cached: false,
   };
 }
+
+let sharedBcvCache: OfficialBCVPayload | null = null;
+const SHARED_BCV_CACHE_TTL_MS = 5 * 60 * 1000;
+
+export async function getCachedOrLiveBCVData(
+  forceRefresh = false
+): Promise<OfficialBCVPayload> {
+  const now = Date.now();
+  if (!forceRefresh && sharedBcvCache && now - sharedBcvCache.timestamp < SHARED_BCV_CACHE_TTL_MS) {
+    return { ...sharedBcvCache, cached: true };
+  }
+  const latest = await fetchOfficialBCVData(sharedBcvCache);
+  sharedBcvCache = latest;
+  return latest;
+}
+

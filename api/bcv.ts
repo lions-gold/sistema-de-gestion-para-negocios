@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { fetchOfficialBCVData } from '../lib/bcvServer';
+import { getCachedOrLiveBCVData } from '../lib/bcvServer';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'GET') {
@@ -8,7 +8,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     const forceRefresh = req.query.refresh === '1' || req.query.refresh === 'true';
-    const latest = await fetchOfficialBCVData();
+    const latest = await getCachedOrLiveBCVData(forceRefresh);
 
     if (forceRefresh) {
       res.setHeader('Cache-Control', 'no-store');
