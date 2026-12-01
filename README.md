@@ -1,77 +1,78 @@
-# Gestor de Almacenes La Taberna Lions Gold
+# Smith Solutions E-Commerce
 
-> **Sistema integral de control de almacén, punto de venta multidivisa (Bs/USD), libreta de fiados con WhatsApp y cuadre de caja.**  
-> Diseñado y desarrollado con excelencia por **Smith Bussines Solutions 2026** para el comercio en Venezuela.
-
----
-
-## 🌟 Características Principales
-
-- **Control de Inventario y Almacén en Tiempo Real**:
-  - Seguimiento de existencias de licores finos, cajas de cerveza, vinos y víveres.
-  - Alertas automáticas de stock mínimo para reposición oportuna.
-  - Ajustes rápidos de entrada (+), salida (-) y mermas.
-  - Valoración total del almacén calculada en USD y Bolívares.
-
-- **Punto de Venta Rápido (POS) Multidivisa**:
-  - Facturación ágil para mostrador y barra.
-  - Tasa de cambio oficial/paralela (BCV) en tiempo real con conversor instantáneo.
-  - Métodos de pago venezolanos: **Pago Móvil**, **Efectivo USD** (con cálculo de vuelto), **Efectivo Bs**, **Punto de Venta (Tarjeta)** y **Zelle**.
-  - Emisión de comprobantes digitales enviables en 1 clic a WhatsApp.
-
-- **Libreta Digital de Fiados & Deudas**:
-  - Control de cuentas por cobrar para clientes de confianza.
-  - Recordatorios de cobro automáticos con mensaje preformateado para WhatsApp con el monto en $ y Bs al cambio del día.
-  - Registro de abonos parciales e historial detallado de transacciones.
-
-- **Control de Caja Chica & Gastos Operativos**:
-  - Libro de ingresos y egresos diarios (compras de hielo, fletes, bolsas, suministros, nómina).
-  - Balance neto y cuadre de caja en tiempo real.
+> **Plataforma Multi-SaaS de comercio electrónico, almacenes, punto de venta multidivisa (BCV / USDT Binance P2P), catálogos sociales con QR individual y modo offline PWA.**
 
 ---
 
-## 🛠️ Stack Tecnológico
+## Arquitectura de Despliegue
 
-- **Frontend**: React 19 + TypeScript + Vite
-- **Estilos**: Tailwind CSS v4 con paleta personalizada dorada ámbar y azul pizarra
-- **Iconos**: Lucide React
-- **Animaciones**: Motion
-- **Soporte Multimoneda**: Sistema dinámico dual USD / Bs.S con tasa en vivo
+- **Frontend SPA + PWA:** React 19 + TypeScript + Vite 8 + Tailwind CSS v4 (`npm run build` → `dist/`).
+- **Funciones Serverless en Vercel (`api/**/*.ts`):** Endpoints independientes que comparten lógica de negocio desde `lib/*.ts` (BCV/Binance, correo administrativo/tienda, recordatorios persistentes, OAuth PKCE, anti-bot HMAC, respaldo Supabase y resolución de tiendas).
+- **Servidor Node/Express (`server.ts`):** Usado en desarrollo local (`npm run dev`), Cloud Run o Railway. Escucha dinámicamente en `process.env.PORT || 3000`.
+- **GitHub Pages (Estático):** Workflow `.github/workflows/deploy-pages.yml` usando `npm ci` + `npm run build:gh`.
 
 ---
 
-## 🚀 Instalación y Ejecución Local
+## Instalación y Desarrollo Local
 
-1. Clonar el repositorio:
+1. Clonar tu repositorio y entrar a la carpeta del proyecto:
    ```bash
-   git clone https://github.com/TU_USUARIO/gestor-almacenes-la-taberna-lions-gold.git
-   cd gestor-almacenes-la-taberna-lions-gold
+   git clone <URL_DE_TU_REPOSITORIO>
+   cd <NOMBRE_DEL_REPOSITORIO>
    ```
 
-2. Instalar dependencias:
+2. Instalar dependencias respetando el lockfile:
    ```bash
-   npm install
+   npm ci
    ```
 
-3. Iniciar el servidor de desarrollo:
+3. Configurar variables locales (opcional; nunca subas `.env` a Git):
+   ```bash
+   cp .env.example .env
+   ```
+
+4. Iniciar servidor de desarrollo (puerto `3000` o `PORT` asignado):
    ```bash
    npm run dev
    ```
+   > El Service Worker de desarrollo está desactivado (`devOptions.enabled: false` en `vite.config.ts`) para evitar generar artefactos en `dev-dist/`; el Service Worker completo se genera únicamente al compilar para producción (`npm run build`).
 
-4. Construir para producción:
+5. Verificar tipos y construir para producción:
    ```bash
+   npm run lint
    npm run build
    ```
 
 ---
 
-## 👨‍💻 Firma del Desarrollador & Contacto
+## Variables de Entorno Requeridas en Vercel (Producción)
 
-- **Desarrollador / Empresa**: Smith Bussines Solutions 2026
-- **Correo Electrónico**: [empresaalhadiqainvest@gmail.com](mailto:empresaalhadiqainvest@gmail.com)
-- **Teléfono & WhatsApp (Venezuela)**: [+58 422 027 3766](https://wa.me/584220273766)
-- **Titular de la Cuenta**: zambranogonzalezcarlossmith@gmail.com
+### Secretos Exclusivos de Servidor (SIN prefijo `VITE_`)
+Configúralos únicamente en **Vercel → Project Settings → Environment Variables** (o Railway/Cloud Run):
+
+| Variable | Uso |
+| --- | --- |
+| `AUTH_SECRET` | Firma HMAC de sesiones HTTP-only y tokens anti-bot (`>= 32` bytes aleatorios) |
+| `AUTH_URL` | URL pública canónica (ej. `https://tu-dominio.vercel.app`) |
+| `GOOGLE_CLIENT_ID` | Client ID de Google OAuth 2.0 para `/api/auth/google` |
+| `GOOGLE_CLIENT_SECRET` | Client Secret de Google OAuth 2.0 (solo servidor) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Envío SMTP real de alertas, recordatorios y correos administrativos (o `RESEND_API_KEY`) |
+| `SUPABASE_URL` | URL pública de tu instancia Supabase self-hosted |
+| `SUPABASE_SERVICE_ROLE_KEY` | JWT `service_role` de Supabase para `/api/auth/sync-backup` |
+| `GEMINI_API_KEY` | Clave de servidor para Vector AI (chat, campañas y TTS) |
+| `FIREBASE_API_KEY` | Opcional en servidor para verificar tokens sin depender solo del JSON |
+
+### Variables Públicas de Cliente (`VITE_*`)
+| Variable | Uso |
+| --- | --- |
+| `VITE_USE_SAME_ORIGIN_AUTH` | `true` en Vercel (requiere agregar `https://<tu-dominio>/__/auth/handler` en Google Cloud OAuth) |
+| `VITE_SUPABASE_URL` | URL pública de Supabase para failover cliente |
+| `VITE_SUPABASE_ANON_KEY` | JWT público `anon` de Supabase |
+| `VITE_GA_MEASUREMENT_ID` | ID de Google Analytics 4 |
+| `VITE_GSC_VERIFICATION` | Token de verificación de Google Search Console |
 
 ---
 
-© 2026 Gestor de Almacenes La Taberna Lions Gold. Todos los derechos reservados.
+## Seguridad de Firebase en Producción
+
+El archivo `firebase-applet-config.json` contiene la configuración pública estándar del SDK web de Firebase (`apiKey` de navegador). Para evitar uso no autorizado fuera de tus dominios en producción, restringe esa clave en **Google Cloud Console → APIs y servicios → Credenciales → Restricciones de aplicación (Referentes HTTP)** permitiendo únicamente tus dominios de Vercel, GitHub Pages y Cloud Run.

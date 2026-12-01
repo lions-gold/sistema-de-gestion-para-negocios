@@ -4,8 +4,8 @@ import type { Request, Response, NextFunction } from 'express';
 const EPHEMERAL_HMAC_SECRET = crypto.randomBytes(32);
 
 function getHmacKey(): Buffer {
-  const configured = process.env.ANTIBOT_HMAC_SECRET?.trim();
-  if (configured && configured.length >= 16) {
+  const configured = (process.env.ANTIBOT_HMAC_SECRET || process.env.AUTH_SECRET || '').trim();
+  if (configured.length >= 16) {
     return crypto.createHash('sha256').update(configured).digest();
   }
   return EPHEMERAL_HMAC_SECRET;

@@ -15,6 +15,8 @@ let cachedFirebaseCfg: FirebaseServerCfg | null = null;
 
 function getFirebaseServerCfg(): FirebaseServerCfg {
   if (cachedFirebaseCfg) return cachedFirebaseCfg;
+
+  let fileCfg: FirebaseServerCfg = {};
   const candidatePaths = [
     path.resolve(__dirname, '..', 'firebase-applet-config.json'),
     path.resolve(process.cwd(), 'firebase-applet-config.json'),
@@ -24,14 +26,28 @@ function getFirebaseServerCfg(): FirebaseServerCfg {
     try {
       if (fs.existsSync(cfgPath)) {
         const raw = fs.readFileSync(cfgPath, 'utf8');
-        cachedFirebaseCfg = JSON.parse(raw) as FirebaseServerCfg;
-        return cachedFirebaseCfg;
+        fileCfg = JSON.parse(raw) as FirebaseServerCfg;
+        break;
       }
     } catch {
       // try next path
     }
   }
-  cachedFirebaseCfg = {};
+
+  cachedFirebaseCfg = {
+    projectId:
+      process.env.FIREBASE_PROJECT_ID?.trim() ||
+      process.env.VITE_FIREBASE_PROJECT_ID?.trim() ||
+      fileCfg.projectId,
+    firestoreDatabaseId:
+      process.env.FIREBASE_FIRESTORE_DATABASE_ID?.trim() ||
+      process.env.VITE_FIREBASE_FIRESTORE_DATABASE_ID?.trim() ||
+      fileCfg.firestoreDatabaseId,
+    apiKey:
+      process.env.FIREBASE_API_KEY?.trim() ||
+      process.env.VITE_FIREBASE_API_KEY?.trim() ||
+      fileCfg.apiKey,
+  };
   return cachedFirebaseCfg;
 }
 
