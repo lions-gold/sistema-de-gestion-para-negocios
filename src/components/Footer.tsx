@@ -7,6 +7,7 @@ import { LanguageSwitcher } from '../i18n/LanguageSwitcher';
 
 import { PWAInstallButton } from './PWAInstallButton';
 import { downloadTrilingualPlatformGuidePDF } from '../utils/platformGuideExport';
+import { downloadCloudflareDeployGuidePDF } from '../utils/cloudflareGuideExport';
 
 interface FooterProps {
   onOpenApp: (tab?: 'inventory' | 'pos' | 'debtors' | 'cashier' | 'sales') => void;
@@ -141,6 +142,22 @@ export const Footer: React.FC<FooterProps> = ({
                 >
                   <FileDown className="w-3.5 h-3.5 shrink-0" />
                   <span>{t.footer.downloadGuide}</span>
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={downloadCloudflareDeployGuidePDF}
+                  className="hover:text-[#22D3EE] text-[#22D3EE]/90 transition-colors font-medium inline-flex items-center gap-1.5 text-left"
+                >
+                  <FileDown className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    {tr(
+                      'Guía PDF Despliegue Cloudflare',
+                      'Cloudflare Deploy PDF Guide',
+                      'Cloudflare 部署 PDF 指南'
+                    )}
+                  </span>
                 </button>
               </li>
               {onOpenVideoGuides && (

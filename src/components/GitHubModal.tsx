@@ -8,8 +8,10 @@ import {
   Terminal,
   X,
   Sparkles,
+  FileDown,
 } from 'lucide-react';
 import { useSubsectionTranslation } from './LanguageSettings';
+import { downloadCloudflareDeployGuidePDF } from '../utils/cloudflareGuideExport';
 
 interface GitHubModalProps {
   isOpen: boolean;
@@ -86,7 +88,7 @@ npm run deploy:gh
               {tr('Estado de Despliegue:', 'Deployment Status:', '部署状态：')}
             </span>
             <span className="font-mono text-[#34D399] font-bold">
-              {tr('GitHub Pages + Vercel Listos', 'GitHub Pages + Vercel Ready', 'GitHub Pages + Vercel 已就绪')}
+              {tr('Cloudflare + Vercel + GitHub Listos', 'Cloudflare + Vercel + GitHub Ready', 'Cloudflare + Vercel + GitHub 已就绪')}
             </span>
           </div>
 
@@ -96,8 +98,8 @@ npm run deploy:gh
               <span className="text-[#F1F5F9] font-mono font-medium">main</span>
             </div>
             <div>
-              <span>{tr('Workflow CI:', 'CI Workflow:', 'CI 工作流：')}</span>{' '}
-              <span className="text-[#F1F5F9] font-mono font-medium">.github/workflows/deploy-pages.yml</span>
+              <span>{tr('Cloudflare Pages:', 'Cloudflare Pages:', 'Cloudflare Pages：')}</span>{' '}
+              <span className="text-[#F1F5F9] font-mono font-medium">wrangler.toml + functions/</span>
             </div>
             <div>
               <span>{tr('Correo Git:', 'Git Email:', 'Git 邮箱：')}</span>{' '}
@@ -167,16 +169,32 @@ npm run deploy:gh
         </div>
 
         {/* Actions */}
-        <div className="pt-2 flex items-center justify-between border-t border-cyan-400/15">
-          <a
-            href="https://github.com/new"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-xs text-[#22D3EE] hover:text-cyan-200 flex items-center gap-1.5 underline underline-offset-4"
-          >
-            <span>{tr('Crear nuevo repositorio en GitHub.com', 'Create new repo on GitHub.com', '前往 GitHub.com 新建仓库')}</span>
-            <ExternalLink className="w-3.5 h-3.5" />
-          </a>
+        <div className="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-cyan-400/15">
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={downloadCloudflareDeployGuidePDF}
+              className="px-3.5 py-2 rounded-xl border border-cyan-400/40 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-200 font-semibold text-xs inline-flex items-center gap-1.5 transition-colors"
+            >
+              <FileDown className="w-3.5 h-3.5 text-[#22D3EE]" />
+              <span>
+                {tr(
+                  'Descargar Guía PDF Cloudflare',
+                  'Download Cloudflare PDF Guide',
+                  '下载 Cloudflare 部署 PDF 指南'
+                )}
+              </span>
+            </button>
+            <a
+              href="https://github.com/new"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs text-[#22D3EE] hover:text-cyan-200 flex items-center gap-1.5 underline underline-offset-4"
+            >
+              <span>{tr('Crear repo en GitHub.com', 'Create repo on GitHub.com', '前往 GitHub.com 新建仓库')}</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+          </div>
 
           <button
             onClick={onClose}

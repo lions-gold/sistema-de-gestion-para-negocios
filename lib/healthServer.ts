@@ -1,11 +1,12 @@
 import fs from 'fs';
 import path from 'path';
+import firebaseConfig from '../firebase-applet-config.json';
 import { isOpenSourceOAuthConfigured } from './openSourceAuthServer';
 
 export interface ProductionReadinessReport {
   ok: true;
   timestamp: string;
-  runtime: 'vercel-serverless' | 'express-node';
+  runtime: 'vercel-serverless' | 'cloudflare-pages' | 'express-node';
   capabilities: {
     bcvAndBinanceRates: true;
     geminiAi: boolean;
@@ -22,6 +23,9 @@ function hasFirebaseConfig(): boolean {
   if ((process.env.FIREBASE_API_KEY || process.env.VITE_FIREBASE_API_KEY || '').trim()) {
     return true;
   }
+  if (firebaseConfig && typeof firebaseConfig.apiKey === 'string' && firebaseConfig.apiKey) {
+    return true;
+  }
   try {
     const cfgPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
     if (fs.existsSync(cfgPath)) {
@@ -35,7 +39,7 @@ function hasFirebaseConfig(): boolean {
 }
 
 export function buildProductionReadinessReport(
-  runtime: 'vercel-serverless' | 'express-node'
+  runtime: 'vercel-serverless' | 'cloudflare-pages' | 'express-node'
 ): ProductionReadinessReport {
   const hasSmtp = Boolean(
     process.env.SMTP_HOST?.trim() &&

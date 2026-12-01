@@ -7,6 +7,7 @@
 ## Arquitectura de Despliegue
 
 - **Frontend SPA + PWA:** React 19 + TypeScript + Vite 8 + Tailwind CSS v4 (`npm run build` → `dist/`).
+- **Cloudflare Pages + Functions (`wrangler.toml` + `functions/`):** Soporte nativo para Cloudflare Pages con `nodejs_compat`, enrutador `/api/*`, proxy ` /__/auth/*`, fallback SPA 200 (evitando errores 404 en rutas `/@tienda`), SEO dinámico y guía paso a paso descargable (`/guia-despliegue-cloudflare.pdf` o desde el botón en el pie de página).
 - **Funciones Serverless en Vercel (`api/**/*.ts`):** Endpoints independientes que comparten lógica de negocio desde `lib/*.ts` (BCV/Binance, correo administrativo/tienda, recordatorios persistentes, OAuth PKCE, anti-bot HMAC, respaldo Supabase y resolución de tiendas).
 - **Servidor Node/Express (`server.ts`):** Usado en desarrollo local (`npm run dev`), Cloud Run o Railway. Escucha dinámicamente en `process.env.PORT || 3000`.
 - **GitHub Pages (Estático):** Workflow `.github/workflows/deploy-pages.yml` usando `npm ci` + `npm run build:gh`.

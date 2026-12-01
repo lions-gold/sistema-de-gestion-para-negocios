@@ -129,63 +129,82 @@ function parseVenezuelanNumber(raw: string): number | null {
   return num;
 }
 
-function fetchBcvOfficialHtml(timeoutMs = 4500): Promise<{ rate: number; fechaValor?: string } | null> {
-  return new Promise((resolve) => {
-    const req = https.request(
-      'https://www.bcv.org.ve/',
-      {
-        method: 'GET',
-        timeout: timeoutMs,
-        // bcv.org.ve often omits its intermediate CA certificate on Linux trust stores
-        rejectUnauthorized: false,
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (compatible; SmithSolutionsBCVSync/1.0)',
-          Accept: 'text/html,application/xhtml+xml',
-        },
-      },
-      (res) => {
-        if (!res.statusCode || res.statusCode < 200 || res.statusCode >= 400) {
-          res.resume();
-          resolve(null);
-          return;
-        }
-        let html = '';
-        res.setEncoding('utf8');
-        res.on('data', (chunk) => {
-          html += chunk;
-          if (html.length > 512 * 1024) {
-            req.destroy();
-          }
-        });
-        res.on('end', () => {
-          const dolarMatch = html.match(/id="dolar"[\s\S]{0,600}?<strong[^>]*>\s*([\d.,]+)\s*<\/strong>/i);
-          if (!dolarMatch) {
-            resolve(null);
-            return;
-          }
-          const parsedRate = parseVenezuelanNumber(dolarMatch[1]);
-          if (!parsedRate) {
-            resolve(null);
-            return;
-          }
-          const fechaMatch = html.match(/Fecha\s+Valor:\s*<span[^>]*content="([^"]+)"/i);
-          resolve({
-            rate: parsedRate,
-            fechaValor: fechaMatch?.[1],
-          });
-        });
-      }
-    );
+function extractBcvRateFromHtml(html: string): { rate: number; fechaValor?: string } | null {
+  const dolarMatch = html.match(/id="dolar"[\s\S]{0,600}?<strong[^>]*>\s*([\d.,]+)\s*<\/strong>/i);
+  if (!dolarMatch) return null;
+  const parsedRate = parseVenezuelanNumber(dolarMatch[1]);
+  if (!parsedRate) return null;
+  const fechaMatch = html.match(/Fecha\s+Valor:\s*<span[^>]*content="([^"]+)"/i);
+  return {
+    rate: parsedRate,
+    fechaValor: fechaMatch?.[1],
+  };
+}
 
-    req.on('timeout', () => {
-      req.destroy();
+async function fetchBcvOfficialHtml(timeoutMs = 4500): Promise<{ rate: number; fechaValor?: string } | null> {
+  const viaNodeHttps = await new Promise<{ rate: number; fechaValor?: string } | null>((resolve) => {
+    try {
+      const req = https.request(
+        'https://www.bcv.org.ve/',
+        {
+          method: 'GET',
+          timeout: timeoutMs,
+          // bcv.org.ve often omits its intermediate CA certificate on Linux trust stores
+          rejectUnauthorized: false,
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (compatible; SmithSolutionsBCVSync/1.0)',
+            Accept: 'text/html,application/xhtml+xml',
+          },
+        },
+        (res) => {
+          if (!res.statusCode || res.statusCode < 200 || res.statusCode >= 400) {
+            res.resume();
+            resolve(null);
+            return;
+          }
+          let html = '';
+          res.setEncoding('utf8');
+          res.on('data', (chunk) => {
+            html += chunk;
+            if (html.length > 512 * 1024) {
+              req.destroy();
+            }
+          });
+          res.on('end', () => {
+            resolve(extractBcvRateFromHtml(html));
+          });
+        }
+      );
+
+      req.on('timeout', () => {
+        req.destroy();
+        resolve(null);
+      });
+      req.on('error', () => {
+        resolve(null);
+      });
+      req.end();
+    } catch {
       resolve(null);
-    });
-    req.on('error', () => {
-      resolve(null);
-    });
-    req.end();
+    }
   });
+
+  if (viaNodeHttps) return viaNodeHttps;
+
+  try {
+    const resp = await fetch('https://www.bcv.org.ve/', {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (compatible; SmithSolutionsBCVSync/1.0)',
+        Accept: 'text/html,application/xhtml+xml',
+      },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!resp.ok) return null;
+    const html = await resp.text();
+    return extractBcvRateFromHtml(html);
+  } catch {
+    return null;
+  }
 }
 
 async function fetchDolarApiRates(timeoutMs = 4500): Promise<{

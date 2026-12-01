@@ -1,9 +1,18 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import firebaseConfig from '../firebase-applet-config.json';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+function getSafeDirname(): string {
+  try {
+    if (typeof import.meta !== 'undefined' && typeof import.meta.url === 'string' && import.meta.url) {
+      return path.dirname(fileURLToPath(import.meta.url));
+    }
+  } catch {
+    // bundled worker runtime without file URL
+  }
+  return '.';
+}
 
 interface FirebaseServerCfg {
   projectId?: string;
@@ -16,21 +25,32 @@ let cachedFirebaseCfg: FirebaseServerCfg | null = null;
 function getFirebaseServerCfg(): FirebaseServerCfg {
   if (cachedFirebaseCfg) return cachedFirebaseCfg;
 
-  let fileCfg: FirebaseServerCfg = {};
-  const candidatePaths = [
-    path.resolve(__dirname, '..', 'firebase-applet-config.json'),
-    path.resolve(process.cwd(), 'firebase-applet-config.json'),
-    path.resolve(__dirname, 'firebase-applet-config.json'),
-  ];
-  for (const cfgPath of candidatePaths) {
-    try {
-      if (fs.existsSync(cfgPath)) {
-        const raw = fs.readFileSync(cfgPath, 'utf8');
-        fileCfg = JSON.parse(raw) as FirebaseServerCfg;
-        break;
+  let fileCfg: FirebaseServerCfg = {
+    projectId: typeof firebaseConfig?.projectId === 'string' ? firebaseConfig.projectId : undefined,
+    firestoreDatabaseId:
+      typeof firebaseConfig?.firestoreDatabaseId === 'string'
+        ? firebaseConfig.firestoreDatabaseId
+        : undefined,
+    apiKey: typeof firebaseConfig?.apiKey === 'string' ? firebaseConfig.apiKey : undefined,
+  };
+
+  if (!fileCfg.projectId || !fileCfg.firestoreDatabaseId) {
+    const baseDir = getSafeDirname();
+    const candidatePaths = [
+      path.resolve(baseDir, '..', 'firebase-applet-config.json'),
+      path.resolve(process.cwd(), 'firebase-applet-config.json'),
+      path.resolve(baseDir, 'firebase-applet-config.json'),
+    ];
+    for (const cfgPath of candidatePaths) {
+      try {
+        if (fs.existsSync(cfgPath)) {
+          const raw = fs.readFileSync(cfgPath, 'utf8');
+          fileCfg = JSON.parse(raw) as FirebaseServerCfg;
+          break;
+        }
+      } catch {
+        // try next path
       }
-    } catch {
-      // try next path
     }
   }
 

@@ -9,6 +9,8 @@
     "build": "vite build",
     "build:gh": "GITHUB_PAGES=true vite build",
     "deploy:gh": "npm run build:gh && gh-pages -d dist",
+    "cf:dev": "npx wrangler pages dev dist --compatibility-flag=nodejs_compat",
+    "deploy:cf": "npm run build && npx wrangler pages deploy dist --project-name=smith-solutions-ecommerce",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit"

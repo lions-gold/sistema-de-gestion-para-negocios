@@ -1,6 +1,7 @@
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import fs from 'fs';
 import path from 'path';
+import firebaseConfig from '../firebase-applet-config.json';
 
 export const SUPER_ADMIN_EMAIL = 'empresaalhadiqainvest@gmail.com';
 export const VECTOR_GEMINI_MODEL = 'gemini-4-hydrogen';
@@ -103,7 +104,11 @@ Si el usuario pregunta cómo comprar productos, cómo registrar u operar una tie
 - Ejemplo 2 (consulta sobre cómo hacer una venta): "Es muy rápido: solo entra a la sección de ventas, elige los artículos que lleva su cliente, selecciona el método de pago y confirma. El sistema suma el ingreso a su caja y descuenta la mercancía del inventario automáticamente. ¿Ya tiene productos cargados o empezamos por ahí?"`;
 
 function loadFirebaseApiKey(): string {
-  if (process.env.VITE_FIREBASE_API_KEY) return process.env.VITE_FIREBASE_API_KEY;
+  const envKey = (process.env.FIREBASE_API_KEY || process.env.VITE_FIREBASE_API_KEY || '').trim();
+  if (envKey) return envKey;
+  if (firebaseConfig && typeof firebaseConfig.apiKey === 'string' && firebaseConfig.apiKey) {
+    return firebaseConfig.apiKey;
+  }
   try {
     const cfgPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
     const raw = fs.readFileSync(cfgPath, 'utf8');
