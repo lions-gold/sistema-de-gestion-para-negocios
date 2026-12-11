@@ -10,6 +10,7 @@ export interface Product {
   unit: string;
   barcode: string;
   image?: string;
+  imageUrls?: string[];
   description?: string;
   rating?: number;
   turnoverRate?: 'Alta' | 'Media' | 'Baja';
@@ -381,9 +382,12 @@ export interface StoreTenant {
   registeredOwnerName: string;
   rif?: string;
   logoUrl?: string;
+  bannerUrl?: string;
   businessWhatsapp: string;
   category?: string;
   description?: string;
+  physicalAddress?: string;
+  businessHours?: string;
   socialLinks?: StoreSocialLinks;
   status: StoreStatus;
   subscriptionPriceUSD: number;
@@ -525,6 +529,7 @@ export interface StoreProduct {
   rating: number;
   reviewCount?: number;
   imageUrl?: string;
+  imageUrls?: string[];
   category?: string;
   sku?: string;
   stock: number;

@@ -520,7 +520,12 @@ export function applyStorefrontMetaTags(
         name: p.name,
         category: p.category || cat,
         ...(p.description ? { description: p.description } : {}),
-        ...(isSafeHttpUrl(p.imageUrl) ? { image: p.imageUrl } : {}),
+        ...(() => {
+          const rawList = [p.imageUrl, ...(p.imageUrls || [])].filter((u): u is string => Boolean(u));
+          const uniqueSafe = Array.from(new Set(rawList)).filter(isSafeHttpUrl);
+          if (uniqueSafe.length === 0) return {};
+          return { image: uniqueSafe.length === 1 ? uniqueSafe[0] : uniqueSafe };
+        })(),
         ...(typeof p.rating === 'number' && p.rating > 0
           ? {
               aggregateRating: {

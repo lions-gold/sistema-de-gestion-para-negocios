@@ -64,9 +64,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
   bcvRate = 916.65,
 }) => {
   const { t, tr } = useLanguage();
-  const [gifError, setGifError] = useState(false);
   const [streamMode, setStreamMode] = useState<BusinessStreamMode>('commerce');
-  const logoGifSrc = `${import.meta.env.BASE_URL}smith-logo-animated.gif`;
 
   const svgCurve = useMemo(() => {
     return buildSmoothSvgPath(MODE_POINTS[streamMode], 320, 88);
@@ -244,21 +242,9 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
               {/* Subtle radial Aurora Cyan-Violet aura behind emblem */}
               <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-56 h-56 rounded-full bg-gradient-to-tr from-[#22D3EE]/[0.16] to-[#8B5CF6]/[0.16] blur-[72px] pointer-events-none aurora-energy-aura" />
 
-              {/* Animated Platform Emblem */}
-              <div className="relative flex-1 flex items-center justify-center py-2">
-                <div className="relative p-3 rounded-3xl border border-[#22D3EE]/25 bg-[#0B0F1E]/65 backdrop-blur-md shadow-[0_0_40px_-12px_rgba(34,211,238,0.35),0_0_32px_-14px_rgba(139,92,246,0.35)]">
-                  {!gifError ? (
-                    <img
-                      src={logoGifSrc}
-                      alt="Smith Solutions E-Commerce Animated Platform Logo"
-                      referrerPolicy="no-referrer"
-                      onError={() => setGifError(true)}
-                      className="w-36 h-36 sm:w-44 sm:h-44 lg:w-48 lg:h-48 object-contain rounded-2xl select-none max-w-full"
-                    />
-                  ) : (
-                    <MaterialAssembleLogo size="xl" showText={false} useAnimatedGif={false} />
-                  )}
-                </div>
+              {/* Interactive 3D Kinetic Platform Emblem */}
+              <div className="relative flex-1 flex items-center justify-center py-6 sm:py-8">
+                <MaterialAssembleLogo size="xl" showText={false} heroShowcase />
               </div>
 
               {/* Aurora Digital Commerce Growth & Rate Preview (No trading candlesticks) */}

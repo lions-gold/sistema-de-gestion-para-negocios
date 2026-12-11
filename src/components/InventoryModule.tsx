@@ -40,6 +40,8 @@ import {
   Image as ImageIcon,
   Store,
   RefreshCw,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { EmailAlertConfigModal } from './EmailAlertConfigModal';
 import { AnimatedNumber } from './AnimatedNumber';
@@ -66,7 +68,12 @@ import {
   downloadInventoryCSVTemplate,
   parseInventoryImportFile,
 } from '../utils/inventoryCatalogIO';
-import { compressImageFileToDataURL } from '../services/saasService';
+import {
+  compressImageFileToDataURL,
+  getProductImages,
+  MAX_PRODUCT_IMAGES,
+  MAX_PRODUCT_IMAGES_TOTAL_BYTES,
+} from '../services/saasService';
 import { useSubsectionTranslation } from './LanguageSettings';
 import { SizeTagBuilder } from './SizeTagBuilder';
 import { normalizeSizeList } from '../utils/clothingSizes';
@@ -171,7 +178,8 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
   const [newTurnover, setNewTurnover] = useState<'Alta' | 'Media' | 'Baja'>('Media');
   const [newLocation, setNewLocation] = useState<Product['location']>('Depósito Principal');
   const [newSupplier, setNewSupplier] = useState('');
-  const [newImage, setNewImage] = useState('');
+  const [newImages, setNewImages] = useState<string[]>([]);
+  const [newImageUrlInput, setNewImageUrlInput] = useState('');
   const [newDescription, setNewDescription] = useState('');
   const [newRating, setNewRating] = useState('5.0');
   const [newSizes, setNewSizes] = useState<string[]>([]);
@@ -372,12 +380,70 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
     onUpdateProductStock(id, delta);
   };
 
+  const estimateNewImagesBytes = (images: string[]) =>
+    images.reduce((acc, item) => acc + item.length, 0);
+
+  const handleAddNewImageUrl = () => {
+    const cleanUrl = newImageUrlInput.trim();
+    if (!cleanUrl) return;
+    if (!/^https?:\/\//i.test(cleanUrl) && !cleanUrl.startsWith('data:image/')) {
+      setImportFeedback({
+        type: 'error',
+        text: tr(
+          'Ingresa una URL válida que empiece con https:// o sube fotos desde tu dispositivo.',
+          'Enter a valid URL starting with https:// or upload photos from your device.',
+          '请输入以 https:// 开头的有效图片链接，或从设备上传照片。'
+        ),
+      });
+      return;
+    }
+    if (newImages.includes(cleanUrl)) {
+      setNewImageUrlInput('');
+      return;
+    }
+    if (newImages.length >= MAX_PRODUCT_IMAGES) {
+      setImportFeedback({
+        type: 'error',
+        text: tr(
+          `Máximo ${MAX_PRODUCT_IMAGES} fotos por producto.`,
+          `Maximum ${MAX_PRODUCT_IMAGES} photos per product.`,
+          `每个商品最多 ${MAX_PRODUCT_IMAGES} 张照片。`
+        ),
+      });
+      return;
+    }
+    if (estimateNewImagesBytes([...newImages, cleanUrl]) > MAX_PRODUCT_IMAGES_TOTAL_BYTES) {
+      setImportFeedback({
+        type: 'error',
+        text: tr(
+          'El tamaño combinado de las fotos excede el límite permitido. Usa una URL externa o reemplaza una foto.',
+          'Combined photo size exceeds the allowed limit. Use an external URL or replace a photo.',
+          '照片总大小超出限制，请使用外部链接或替换照片。'
+        ),
+      });
+      return;
+    }
+    setNewImages((prev) => [...prev, cleanUrl].slice(0, MAX_PRODUCT_IMAGES));
+    setNewImageUrlInput('');
+  };
+
   const handleCreateProduct = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newName.trim()) return;
 
     const cleanCategory = newCategory.trim() || 'General';
     const parsedRating = Math.max(1, Math.min(5, parseFloat(newRating) || 5));
+    const finalImages = [...newImages];
+    const pendingUrl = newImageUrlInput.trim();
+    if (
+      pendingUrl &&
+      (/^https?:\/\//i.test(pendingUrl) || pendingUrl.startsWith('data:image/')) &&
+      !finalImages.includes(pendingUrl) &&
+      finalImages.length < MAX_PRODUCT_IMAGES &&
+      estimateNewImagesBytes([...finalImages, pendingUrl]) <= MAX_PRODUCT_IMAGES_TOTAL_BYTES
+    ) {
+      finalImages.push(pendingUrl);
+    }
 
     onAddProduct(
       {
@@ -390,7 +456,8 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
         priceUSD: parseFloat(newPriceUSD) || 0,
         unit: newUnit,
         barcode: `759${Math.floor(1000000000 + Math.random() * 9000000000)}`,
-        image: newImage.trim() || undefined,
+        image: finalImages[0] || undefined,
+        imageUrls: finalImages.length > 0 ? finalImages : undefined,
         description: newDescription.trim() || undefined,
         rating: Number(parsedRating.toFixed(1)),
         turnoverRate: newTurnover,
@@ -406,7 +473,8 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
 
     setNewName('');
     setNewSKU('');
-    setNewImage('');
+    setNewImages([]);
+    setNewImageUrlInput('');
     setNewDescription('');
     setNewRating('5.0');
     setNewSizes([]);
@@ -415,12 +483,54 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
   };
 
   const handleNewProductImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const files: File[] = e.target.files ? Array.from(e.target.files) : [];
+    e.target.value = '';
+    if (files.length === 0) return;
+
+    const remainingSlots = MAX_PRODUCT_IMAGES - newImages.length;
+    if (remainingSlots <= 0) {
+      setImportFeedback({
+        type: 'error',
+        text: tr(
+          `Ya alcanzaste el máximo de ${MAX_PRODUCT_IMAGES} fotos para este producto.`,
+          `Maximum of ${MAX_PRODUCT_IMAGES} photos reached for this product.`,
+          `已达到该商品最多 ${MAX_PRODUCT_IMAGES} 张照片的上限。`
+        ),
+      });
+      return;
+    }
+
     setIsUploadingImage(true);
     try {
-      const dataUrl = await compressImageFileToDataURL(file, 420, 0.72);
-      setNewImage(dataUrl);
+      const candidateFiles = files.slice(0, remainingSlots);
+      const nextImages = [...newImages];
+      let addedCount = 0;
+      let skippedBudget = false;
+
+      for (const file of candidateFiles) {
+        const dataUrl = await compressImageFileToDataURL(file, 400, 0.68, 75000);
+        if (nextImages.includes(dataUrl)) continue;
+        if (estimateNewImagesBytes([...nextImages, dataUrl]) > MAX_PRODUCT_IMAGES_TOTAL_BYTES) {
+          skippedBudget = true;
+          break;
+        }
+        nextImages.push(dataUrl);
+        addedCount++;
+      }
+
+      if (addedCount > 0) {
+        setNewImages(nextImages.slice(0, MAX_PRODUCT_IMAGES));
+      }
+      if (skippedBudget) {
+        setImportFeedback({
+          type: 'error',
+          text: tr(
+            'Se alcanzó el límite de tamaño para fotos subidas. Puedes agregar más fotos usando enlaces https://.',
+            'Upload size limit reached. You can add more photos using https:// links.',
+            '上传照片体积已达上限，可通过 https:// 链接添加更多。'
+          ),
+        });
+      }
     } catch {
       setImportFeedback({
         type: 'error',
@@ -432,7 +542,6 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
       });
     } finally {
       setIsUploadingImage(false);
-      e.target.value = '';
     }
   };
 
@@ -1150,9 +1259,9 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                       key={`${item.sku}-${idx}`}
                       className="flex items-center gap-2.5 p-2 rounded-xl bg-[#0B0F1E]/75 border border-[#22D3EE]/18 text-xs"
                     >
-                      {item.image ? (
+                      {getProductImages(item)[0] ? (
                         <img
-                          src={item.image}
+                          src={getProductImages(item)[0]}
                           alt={item.name}
                           className="w-10 h-10 rounded-md object-cover border border-white/[0.1] shrink-0"
                         />
@@ -1296,17 +1405,27 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2.5">
-                      {p.image ? (
-                        <img
-                          src={p.image}
-                          alt={p.name}
-                          className="w-12 h-12 rounded-xl object-cover border border-white/[0.1] shrink-0 mt-0.5"
-                        />
-                      ) : (
-                        <div className="w-12 h-12 rounded-xl bg-[#0B0F1E]/80 border border-white/[0.1] flex items-center justify-center text-slate-500 shrink-0 mt-0.5">
-                          <Package className="w-5 h-5" />
-                        </div>
-                      )}
+                      {(() => {
+                        const pImgs = getProductImages(p);
+                        return pImgs[0] ? (
+                          <div className="relative w-12 h-12 shrink-0 mt-0.5">
+                            <img
+                              src={pImgs[0]}
+                              alt={p.name}
+                              className="w-12 h-12 rounded-xl object-cover border border-white/[0.1]"
+                            />
+                            {pImgs.length > 1 && (
+                              <span className="absolute -bottom-1 -right-1 px-1 rounded bg-[#0B0F1E]/90 text-[9px] font-mono font-bold text-[#22D3EE] border border-[#22D3EE]/35">
+                                +{pImgs.length - 1}
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="w-12 h-12 rounded-xl bg-[#0B0F1E]/80 border border-white/[0.1] flex items-center justify-center text-slate-500 shrink-0 mt-0.5">
+                            <Package className="w-5 h-5" />
+                          </div>
+                        );
+                      })()}
 
                       <div className="flex-1 min-w-0 pr-1">
                         <div className="flex items-center gap-1.5 flex-wrap">
@@ -1480,17 +1599,27 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                         >
                           <td className="py-3 px-4">
                             <div className="flex items-center gap-3">
-                              {p.image ? (
-                                <img
-                                  src={p.image}
-                                  alt={p.name}
-                                  className="w-10 h-10 rounded-lg object-cover border border-white/[0.1] shrink-0"
-                                />
-                              ) : (
-                                <div className="w-10 h-10 rounded-lg bg-[#0B0F1E]/80 border border-white/[0.1] flex items-center justify-center text-slate-500 shrink-0">
-                                  <Package className="w-4 h-4" />
-                                </div>
-                              )}
+                              {(() => {
+                                const pImgs = getProductImages(p);
+                                return pImgs[0] ? (
+                                  <div className="relative w-10 h-10 shrink-0">
+                                    <img
+                                      src={pImgs[0]}
+                                      alt={p.name}
+                                      className="w-10 h-10 rounded-lg object-cover border border-white/[0.1]"
+                                    />
+                                    {pImgs.length > 1 && (
+                                      <span className="absolute -bottom-1 -right-1 px-1 rounded bg-[#0B0F1E]/90 text-[9px] font-mono font-bold text-[#22D3EE] border border-[#22D3EE]/35">
+                                        +{pImgs.length - 1}
+                                      </span>
+                                    )}
+                                  </div>
+                                ) : (
+                                  <div className="w-10 h-10 rounded-lg bg-[#0B0F1E]/80 border border-white/[0.1] flex items-center justify-center text-slate-500 shrink-0">
+                                    <Package className="w-4 h-4" />
+                                  </div>
+                                );
+                              })()}
                               <div className="min-w-0">
                                 <div className="font-medium text-[#F1F5F9] flex items-center gap-2 flex-wrap">
                                   <span>{p.name}</span>
@@ -2744,43 +2873,135 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                 compact
               />
 
-              <div>
-                <label className="block text-slate-300 font-medium mb-1">
-                  {tr('Foto del Producto (Subir o pegar URL)', 'Product Photo (Upload or paste URL)', '商品图片（上传或粘贴链接）')}
-                </label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    placeholder={tr('https://... o sube una foto', 'https://... or upload a photo', 'https://... 或上传图片')}
-                    value={newImage}
-                    onChange={(e) => setNewImage(e.target.value)}
-                    className="flex-1 aurora-input rounded-xl p-2.5"
-                  />
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="block text-slate-300 font-medium">
+                    {tr('Fotos del Producto (Subir o pegar URLs)', 'Product Photos (Upload or paste URLs)', '商品图片（上传或粘贴链接）')}
+                  </label>
+                  <span className="text-[11px] font-mono text-[#22D3EE]">
+                    {newImages.length} / {MAX_PRODUCT_IMAGES}
+                  </span>
+                </div>
+                <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
                   <label className="px-3 py-2.5 rounded-xl aurora-btn-secondary text-[#22D3EE] font-semibold cursor-pointer shrink-0 flex items-center gap-1.5">
                     <Upload className="w-3.5 h-3.5" />
-                    <span>{isUploadingImage ? '...' : tr('Subir', 'Upload', '上传')}</span>
+                    <span>{isUploadingImage ? '...' : tr('Subir fotos', 'Upload photos', '上传多图')}</span>
                     <input
                       type="file"
                       accept="image/*"
+                      multiple
+                      disabled={isUploadingImage || newImages.length >= MAX_PRODUCT_IMAGES}
                       onChange={handleNewProductImageUpload}
                       className="hidden"
                     />
                   </label>
+                  <input
+                    type="text"
+                    placeholder={tr('https://... (pega una URL y presiona Agregar)', 'https://... (paste URL and click Add)', 'https://...（粘贴链接并点击添加）')}
+                    value={newImageUrlInput}
+                    onChange={(e) => setNewImageUrlInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleAddNewImageUrl();
+                      }
+                    }}
+                    className="flex-1 min-w-[140px] aurora-input rounded-xl p-2.5"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddNewImageUrl}
+                    disabled={!newImageUrlInput.trim() || newImages.length >= MAX_PRODUCT_IMAGES}
+                    className="px-3 py-2.5 rounded-xl aurora-btn-secondary text-[#22D3EE] font-semibold shrink-0 disabled:opacity-40 cursor-pointer"
+                  >
+                    + {tr('Agregar', 'Add', '添加')}
+                  </button>
                 </div>
-                {newImage && (
-                  <div className="mt-2 flex items-center gap-2">
-                    <img
-                      src={newImage}
-                      alt={tr('Vista previa', 'Preview', '预览')}
-                      className="w-12 h-12 rounded-lg object-cover border border-white/[0.1]"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setNewImage('')}
-                      className="text-[11px] text-[#FB7185] hover:underline"
-                    >
-                      {tr('Quitar foto', 'Remove photo', '移除图片')}
-                    </button>
+                <p className="text-[11px] text-slate-400">
+                  {tr(
+                    `Agrega más de 3 fotos (hasta ${MAX_PRODUCT_IMAGES} por producto). La primera será la portada.`,
+                    `Add more than 3 photos (up to ${MAX_PRODUCT_IMAGES} per product). First one is the cover.`,
+                    `可添加超过3张照片（最多 ${MAX_PRODUCT_IMAGES} 张），首张将作为封面。`
+                  )}
+                </p>
+                {newImages.length > 0 && (
+                  <div className="grid grid-cols-4 gap-2 pt-1">
+                    {newImages.map((imgSrc, imgIdx) => (
+                      <div
+                        key={`${imgIdx}-${imgSrc.slice(0, 28)}`}
+                        className={`relative rounded-xl overflow-hidden border bg-[#0B0F1E]/85 aspect-square ${
+                          imgIdx === 0 ? 'border-[#22D3EE]/70 ring-1 ring-[#22D3EE]/35' : 'border-white/[0.12]'
+                        }`}
+                      >
+                        <img
+                          src={imgSrc}
+                          alt={`${tr('Vista previa', 'Preview', '预览')} ${imgIdx + 1}`}
+                          className="w-full h-full object-cover"
+                        />
+                        {imgIdx === 0 && (
+                          <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-[#0B0F1E]/90 text-[9px] font-bold text-[#22D3EE] border border-[#22D3EE]/35">
+                            {tr('Portada', 'Cover', '封面')}
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setNewImages((prev) => prev.filter((_, i) => i !== imgIdx))}
+                          className="absolute top-1 right-1 w-5 h-5 rounded-md bg-rose-950/90 hover:bg-rose-800 border border-rose-400/40 text-rose-200 flex items-center justify-center cursor-pointer"
+                          title={tr('Quitar foto', 'Remove photo', '移除图片')}
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                        <div className="absolute inset-x-0 bottom-0 p-1 bg-gradient-to-t from-[#0B0F1E]/95 via-[#0B0F1E]/75 to-transparent flex items-center justify-between gap-1">
+                          <button
+                            type="button"
+                            disabled={imgIdx === 0}
+                            onClick={() =>
+                              setNewImages((prev) => {
+                                if (imgIdx === 0) return prev;
+                                const copy = [...prev];
+                                [copy[imgIdx - 1], copy[imgIdx]] = [copy[imgIdx], copy[imgIdx - 1]];
+                                return copy;
+                              })
+                            }
+                            className="w-5 h-5 rounded bg-[#141A33]/90 text-slate-200 disabled:opacity-30 flex items-center justify-center cursor-pointer"
+                          >
+                            <ChevronLeft className="w-3 h-3" />
+                          </button>
+                          {imgIdx !== 0 ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setNewImages((prev) => {
+                                  const selected = prev[imgIdx];
+                                  return [selected, ...prev.filter((_, i) => i !== imgIdx)];
+                                })
+                              }
+                              title={tr('Usar como portada', 'Set as cover', '设为封面')}
+                              className="px-1 h-5 rounded bg-cyan-500/20 border border-cyan-400/35 text-[9px] font-semibold text-cyan-200 flex items-center justify-center cursor-pointer"
+                            >
+                              ★
+                            </button>
+                          ) : (
+                            <span className="text-[9px] font-mono text-[#22D3EE] font-bold">#1</span>
+                          )}
+                          <button
+                            type="button"
+                            disabled={imgIdx === newImages.length - 1}
+                            onClick={() =>
+                              setNewImages((prev) => {
+                                if (imgIdx >= prev.length - 1) return prev;
+                                const copy = [...prev];
+                                [copy[imgIdx], copy[imgIdx + 1]] = [copy[imgIdx + 1], copy[imgIdx]];
+                                return copy;
+                              })
+                            }
+                            className="w-5 h-5 rounded bg-[#141A33]/90 text-slate-200 disabled:opacity-30 flex items-center justify-center cursor-pointer"
+                          >
+                            <ChevronRight className="w-3 h-3" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>

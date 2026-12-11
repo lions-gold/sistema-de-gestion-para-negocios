@@ -9,7 +9,6 @@ import {
   Trash2,
   Edit3,
   Star,
-  Truck,
   CheckCircle2,
   Clock,
   AlertTriangle,
@@ -43,6 +42,10 @@ import {
   Link2,
   Lock,
   ClipboardList,
+  ChevronLeft,
+  ChevronRight,
+  Image as ImageIcon,
+  MapPin,
 } from 'lucide-react';
 import { MerchantVectorTab } from './MerchantVectorTab';
 import { EmailProviderConfigPanel } from './EmailProviderConfigPanel';
@@ -107,9 +110,12 @@ import {
   exportStoreSalesToCSV,
   fetchStoreOrderItems,
   getPlatformBillingSettings,
+  getProductImages,
   importStoreProductsBatch,
   isStoreSlugAvailable,
   markStoreInboxMessageRead,
+  MAX_PRODUCT_IMAGES,
+  MAX_PRODUCT_IMAGES_TOTAL_BYTES,
   normalizeReferralCode,
   parseImportedDatabaseFile,
   PaymentVoucherDispatchResult,
@@ -268,9 +274,14 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
   const [regOwnerName, setRegOwnerName] = useState('');
   const [regRif, setRegRif] = useState('');
   const [regLogoUrl, setRegLogoUrl] = useState('');
+  const [regBannerUrl, setRegBannerUrl] = useState('');
+  const [isUploadingLogo, setIsUploadingLogo] = useState(false);
+  const [isUploadingBanner, setIsUploadingBanner] = useState(false);
   const [regWhatsapp, setRegWhatsapp] = useState('+58 ');
   const [regCategory, setRegCategory] = useState('Comercio General');
   const [regDescription, setRegDescription] = useState('');
+  const [regPhysicalAddress, setRegPhysicalAddress] = useState('');
+  const [regBusinessHours, setRegBusinessHours] = useState('');
   const [regSocialLinks, setRegSocialLinks] = useState<StoreSocialLinks>({});
   const [showStoreQrModal, setShowStoreQrModal] = useState(false);
   const [regNationalEnabled, setRegNationalEnabled] = useState(true);
@@ -312,7 +323,9 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
   const [prodPrice, setProdPrice] = useState('');
   const [prodCost, setProdCost] = useState('');
   const [prodRating, setProdRating] = useState('5');
-  const [prodImage, setProdImage] = useState('');
+  const [prodImages, setProdImages] = useState<string[]>([]);
+  const [prodImageUrlInput, setProdImageUrlInput] = useState('');
+  const [isUploadingProdPhotos, setIsUploadingProdPhotos] = useState(false);
   const [prodCategory, setProdCategory] = useState('General');
   const [prodSku, setProdSku] = useState('');
   const [prodStock, setProdStock] = useState('15');
@@ -680,10 +693,13 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
     setRegOwnerName(activeStore.registeredOwnerName);
     setRegRif(activeStore.rif || '');
     setRegLogoUrl(activeStore.logoUrl || '');
+    setRegBannerUrl(activeStore.bannerUrl || '');
     setRegWhatsapp(activeStore.businessWhatsapp);
     setPayWhatsapp((prev) => prev || activeStore.businessWhatsapp || '');
     setRegCategory(activeStore.category || 'Comercio General');
     setRegDescription(activeStore.description || '');
+    setRegPhysicalAddress(activeStore.physicalAddress || '');
+    setRegBusinessHours(activeStore.businessHours || '');
     setRegSocialLinks(activeStore.socialLinks || {});
     setRegNationalEnabled(activeStore.nationalShippingEnabled);
     setRegNationalCouriers(activeStore.nationalCouriers || 'MRW, Zoom, Tealca');
@@ -712,24 +728,140 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
 
   const handleUploadLogo = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
+    setIsUploadingLogo(true);
     try {
-      const dataUrl = await compressImageFileToDataURL(file, 320, 0.78);
+      const dataUrl = await compressImageFileToDataURL(file, 320, 0.78, 135000);
       setRegLogoUrl(dataUrl);
       notify(tr('Logo cargado y optimizado.', 'Logo uploaded and optimized.', '徽标已上传并优化。'));
     } catch (err) {
       notifyError(err instanceof Error ? err.message : tr('Error al procesar logo.', 'Error processing logo.', '处理徽标时出错。'));
+    } finally {
+      setIsUploadingLogo(false);
     }
   };
 
-  const handleUploadProductPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleUploadBanner = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
+    setIsUploadingBanner(true);
     try {
-      const dataUrl = await compressImageFileToDataURL(file, 420, 0.72);
-      setProdImage(dataUrl);
+      const dataUrl = await compressImageFileToDataURL(file, 960, 0.74, 135000);
+      setRegBannerUrl(dataUrl);
+      notify(tr('Portada cargada y optimizada.', 'Store banner uploaded and optimized.', '店铺横幅已上传并优化。'));
+    } catch (err) {
+      notifyError(err instanceof Error ? err.message : tr('Error al procesar portada.', 'Error processing banner.', '处理横幅时出错。'));
+    } finally {
+      setIsUploadingBanner(false);
+    }
+  };
+
+  const estimateProdImagesBytes = (images: string[]) =>
+    images.reduce((acc, item) => acc + item.length, 0);
+
+  const handleAddProductImageUrl = () => {
+    const cleanUrl = prodImageUrlInput.trim();
+    if (!cleanUrl) return;
+    if (!/^https?:\/\//i.test(cleanUrl) && !cleanUrl.startsWith('data:image/')) {
+      notifyError(
+        tr(
+          'Ingresa una URL válida que empiece con https:// o sube fotos desde tu dispositivo.',
+          'Enter a valid URL starting with https:// or upload photos from your device.',
+          '请输入以 https:// 开头的有效图片链接，或从设备上传照片。'
+        )
+      );
+      return;
+    }
+    if (prodImages.includes(cleanUrl)) {
+      setProdImageUrlInput('');
+      return;
+    }
+    if (prodImages.length >= MAX_PRODUCT_IMAGES) {
+      notifyError(
+        tr(
+          `Máximo ${MAX_PRODUCT_IMAGES} fotos por producto.`,
+          `Maximum ${MAX_PRODUCT_IMAGES} photos per product.`,
+          `每个商品最多上传 ${MAX_PRODUCT_IMAGES} 张照片。`
+        )
+      );
+      return;
+    }
+    if (estimateProdImagesBytes([...prodImages, cleanUrl]) > MAX_PRODUCT_IMAGES_TOTAL_BYTES) {
+      notifyError(
+        tr(
+          'El tamaño combinado de las fotos excede el límite permitido. Usa un enlace https:// o reemplaza una foto.',
+          'Combined photo size exceeds the limit. Use an https:// link or replace a photo.',
+          '照片总大小超出限制，请使用 https:// 链接或替换照片。'
+        )
+      );
+      return;
+    }
+    setProdImages((prev) => [...prev, cleanUrl].slice(0, MAX_PRODUCT_IMAGES));
+    setProdImageUrlInput('');
+  };
+
+  const handleUploadProductPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files: File[] = e.target.files ? Array.from(e.target.files) : [];
+    e.target.value = '';
+    if (files.length === 0) return;
+
+    const remainingSlots = MAX_PRODUCT_IMAGES - prodImages.length;
+    if (remainingSlots <= 0) {
+      notifyError(
+        tr(
+          `Ya alcanzaste el máximo de ${MAX_PRODUCT_IMAGES} fotos para este producto.`,
+          `Maximum of ${MAX_PRODUCT_IMAGES} photos reached for this product.`,
+          `已达到该商品最多 ${MAX_PRODUCT_IMAGES} 张照片的上限。`
+        )
+      );
+      return;
+    }
+
+    setIsUploadingProdPhotos(true);
+    try {
+      const candidateFiles = files.slice(0, remainingSlots);
+      const nextImages = [...prodImages];
+      let addedCount = 0;
+      let skippedBudget = false;
+
+      for (const file of candidateFiles) {
+        const dataUrl = await compressImageFileToDataURL(file, 400, 0.68, 75000);
+        if (nextImages.includes(dataUrl)) continue;
+        if (estimateProdImagesBytes([...nextImages, dataUrl]) > MAX_PRODUCT_IMAGES_TOTAL_BYTES) {
+          skippedBudget = true;
+          break;
+        }
+        nextImages.push(dataUrl);
+        addedCount++;
+      }
+
+      if (addedCount > 0) {
+        setProdImages(nextImages.slice(0, MAX_PRODUCT_IMAGES));
+      }
+
+      if (files.length > remainingSlots) {
+        notify(
+          tr(
+            `Se agregaron ${addedCount} foto(s). El límite máximo es de ${MAX_PRODUCT_IMAGES} fotos por producto.`,
+            `Added ${addedCount} photo(s). Maximum limit is ${MAX_PRODUCT_IMAGES} photos per product.`,
+            `已添加 ${addedCount} 张照片，每个商品最多 ${MAX_PRODUCT_IMAGES} 张。`
+          )
+        );
+      } else if (skippedBudget) {
+        notifyError(
+          tr(
+            'Se alcanzó el límite de almacenamiento del documento para fotos subidas. Puedes agregar más usando enlaces https://.',
+            'Document size limit reached for uploaded photos. You can add more via https:// links.',
+            '上传照片体积已接近文档上限，可通过 https:// 链接继续添加。'
+          )
+        );
+      }
     } catch (err) {
       notifyError(err instanceof Error ? err.message : tr('Error al procesar imagen.', 'Error processing image.', '处理图片时出错。'));
+    } finally {
+      setIsUploadingProdPhotos(false);
     }
   };
 
@@ -744,9 +876,12 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
         registeredOwnerName: regOwnerName,
         rif: regRif,
         logoUrl: regLogoUrl,
+        bannerUrl: regBannerUrl,
         businessWhatsapp: regWhatsapp,
         category: regCategory,
         description: regDescription,
+        physicalAddress: regPhysicalAddress,
+        businessHours: regBusinessHours,
         socialLinks: sanitizeSocialLinksMap(regSocialLinks),
         nationalShippingEnabled: regNationalEnabled,
         nationalCouriers: regNationalCouriers,
@@ -781,9 +916,12 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
         registeredOwnerName: regOwnerName,
         rif: regRif,
         logoUrl: regLogoUrl,
+        bannerUrl: regBannerUrl,
         businessWhatsapp: regWhatsapp,
         category: regCategory,
         description: regDescription,
+        physicalAddress: regPhysicalAddress,
+        businessHours: regBusinessHours,
         socialLinks: sanitizeSocialLinksMap(regSocialLinks),
         nationalShippingEnabled: regNationalEnabled,
         nationalCouriers: regNationalCouriers,
@@ -796,9 +934,9 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
       });
       notify(
         tr(
-          'Datos, enlace directo del perfil, redes sociales y envíos actualizados.',
-          'Store details, direct profile link, social profiles, and shipping updated.',
-          '店铺资料、平台直达链接、社交主页与配送设置已更新。'
+          'Perfil de tienda, logo, portada, redes sociales y envíos actualizados.',
+          'Store profile, logo, banner, social profiles, and shipping updated.',
+          '店铺资料、徽标、横幅、社交主页与配送设置已更新。'
         )
       );
     } catch (err) {
@@ -1017,6 +1155,18 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
     if (!activeStore || !effectiveUid) return;
     const normalizedSizes = normalizeSizeList(prodAvailableSizes);
     const cleanSizeGuide = prodSizeGuide.trim();
+    const finalImages = [...prodImages];
+    const pendingUrl = prodImageUrlInput.trim();
+    if (
+      pendingUrl &&
+      (/^https?:\/\//i.test(pendingUrl) || pendingUrl.startsWith('data:image/')) &&
+      !finalImages.includes(pendingUrl) &&
+      finalImages.length < MAX_PRODUCT_IMAGES &&
+      estimateProdImagesBytes([...finalImages, pendingUrl]) <= MAX_PRODUCT_IMAGES_TOTAL_BYTES
+    ) {
+      finalImages.push(pendingUrl);
+    }
+
     const productInput: StoreProductInput = {
       id: editingProduct?.id,
       name: prodName,
@@ -1024,7 +1174,8 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
       priceUSD: Number(prodPrice) || 0,
       costUSD: prodCost ? Number(prodCost) : undefined,
       rating: Number(prodRating) || 5,
-      imageUrl: prodImage,
+      imageUrl: finalImages[0] || '',
+      imageUrls: finalImages.length > 0 ? finalImages : undefined,
       category: prodCategory,
       sku: prodSku,
       stock: Number(prodStock) || 0,
@@ -1041,7 +1192,8 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
       setProdPrice('');
       setProdCost('');
       setProdRating('5');
-      setProdImage('');
+      setProdImages([]);
+      setProdImageUrlInput('');
       setProdSku('');
       setProdStock('15');
       setProdAvailableSizes([]);
@@ -1058,7 +1210,8 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
         priceUSD: Math.max(0, productInput.priceUSD),
         costUSD: productInput.costUSD,
         rating: productInput.rating,
-        imageUrl: productInput.imageUrl,
+        imageUrl: finalImages[0] || '',
+        ...(finalImages.length > 0 ? { imageUrls: finalImages } : {}),
         category: productInput.category,
         sku: productInput.sku,
         stock: Math.max(0, productInput.stock),
@@ -2200,17 +2353,26 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
       {/* Top Merchant Header & Store Selector */}
       <div className="aurora-card rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 min-w-0">
         <div className="flex items-center gap-3.5 sm:gap-4 min-w-0 flex-1">
-          <div className="w-14 h-14 rounded-xl bg-[#0B0F1E]/85 border border-cyan-400/35 overflow-hidden shrink-0 flex items-center justify-center">
+          <button
+            type="button"
+            onClick={() => setActiveTab('settings')}
+            title={tr('Editar perfil y logo de la tienda', 'Edit store profile and logo', '编辑店铺主页与徽标')}
+            className="w-14 h-14 rounded-xl bg-[#0B0F1E]/85 border border-cyan-400/35 hover:border-cyan-300 overflow-hidden shrink-0 flex items-center justify-center relative group cursor-pointer transition-colors"
+          >
             {activeStore.logoUrl ? (
               <img
                 src={activeStore.logoUrl}
                 alt={activeStore.storeName}
+                referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"
               />
             ) : (
               <Store className="w-7 h-7 text-cyan-400" />
             )}
-          </div>
+            <span className="absolute inset-0 bg-[#0B0F1E]/70 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+              <Edit3 className="w-4 h-4 text-cyan-300" />
+            </span>
+          </button>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-lg sm:text-xl font-semibold text-slate-100 font-display break-words">
@@ -2254,6 +2416,18 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               ))}
             </select>
           )}
+          <button
+            type="button"
+            onClick={() => setActiveTab('settings')}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 min-h-[40px] whitespace-nowrap transition-colors cursor-pointer ${
+              activeTab === 'settings'
+                ? 'aurora-btn-primary'
+                : 'aurora-btn-secondary text-cyan-200 border border-cyan-400/35 hover:border-cyan-300'
+            }`}
+          >
+            <Edit3 className="w-3.5 h-3.5 shrink-0" />
+            <span>{tr('Editar Perfil', 'Edit Profile', '编辑资料')}</span>
+          </button>
           {activeStore.status === 'active' && (
             <button
               onClick={() => onOpenStorefront(activeStore.slug)}
@@ -2275,8 +2449,14 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
           <button
             onClick={() => {
               setIsCreatingNewStore(true);
+              setRegStoreName('');
               setRegSlug('');
               setRegSlugManuallyEdited(false);
+              setRegLogoUrl('');
+              setRegBannerUrl('');
+              setRegDescription('');
+              setRegPhysicalAddress('');
+              setRegBusinessHours('');
               setRegSocialLinks({});
             }}
             className="aurora-btn-secondary px-3.5 py-2 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 min-h-[40px] whitespace-nowrap"
@@ -2680,7 +2860,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
           },
           { id: 'vector', label: tr('Asistente Vector', 'Vector Assistant', 'Vector 助手'), icon: Compass },
           { id: 'email_smtp', label: tr('SMTP / Alertas', 'SMTP / Alerts', 'SMTP / 提醒'), icon: Server },
-          { id: 'settings', label: t.merchant.tabSettings, icon: Truck },
+          { id: 'settings', label: t.merchant.tabSettings, icon: Store },
         ].map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
@@ -3503,28 +3683,151 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                 </div>
               </div>
 
-              <div>
-                <label className="text-[11px] text-slate-400 block mb-1">
-                  {t.merchant.prodPhoto}
-                </label>
-                <div className="flex items-center gap-2">
-                  <label className="aurora-btn-secondary px-3 py-2 rounded-xl text-xs text-slate-100 cursor-pointer shrink-0">
-                    {t.merchant.uploadPhoto}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-[11px] text-slate-300 font-medium flex items-center gap-1.5">
+                    <ImageIcon className="w-3.5 h-3.5 text-cyan-400" />
+                    <span>{t.merchant.prodPhoto}</span>
+                  </label>
+                  <span className="text-[10px] font-mono text-cyan-300">
+                    {prodImages.length} / {MAX_PRODUCT_IMAGES}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                  <label className="aurora-btn-secondary px-3 py-2 rounded-xl text-xs text-slate-100 cursor-pointer shrink-0 flex items-center gap-1.5">
+                    <Upload className="w-3.5 h-3.5 text-cyan-300" />
+                    <span>
+                      {isUploadingProdPhotos
+                        ? tr('Cargando...', 'Uploading...', '上传中...')
+                        : tr('Subir fotos', 'Upload photos', '上传多图')}
+                    </span>
                     <input
                       type="file"
                       accept="image/*"
+                      multiple
+                      disabled={isUploadingProdPhotos || prodImages.length >= MAX_PRODUCT_IMAGES}
                       onChange={handleUploadProductPhoto}
                       className="hidden"
                     />
                   </label>
                   <input
                     type="text"
-                    value={prodImage.startsWith('data:') ? tr('Foto cargada', 'Photo loaded', '已加载图片') : prodImage}
-                    onChange={(e) => setProdImage(e.target.value)}
-                    placeholder="https://..."
-                    className="aurora-input w-full px-3 py-2 rounded-xl text-xs text-slate-100"
+                    value={prodImageUrlInput}
+                    onChange={(e) => setProdImageUrlInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleAddProductImageUrl();
+                      }
+                    }}
+                    placeholder="https://... (URL de imagen)"
+                    className="aurora-input flex-1 min-w-[140px] px-3 py-2 rounded-xl text-xs text-slate-100"
                   />
+                  <button
+                    type="button"
+                    onClick={handleAddProductImageUrl}
+                    disabled={!prodImageUrlInput.trim() || prodImages.length >= MAX_PRODUCT_IMAGES}
+                    className="aurora-btn-secondary px-3 py-2 rounded-xl text-xs text-cyan-300 font-semibold shrink-0 disabled:opacity-40 cursor-pointer"
+                  >
+                    + {tr('Agregar', 'Add', '添加')}
+                  </button>
                 </div>
+
+                <p className="text-[10px] text-slate-400">
+                  {tr(
+                    `Puedes subir o enlazar hasta ${MAX_PRODUCT_IMAGES} fotos por producto. La primera es la portada.`,
+                    `Upload or link up to ${MAX_PRODUCT_IMAGES} photos per product. The first one is the cover.`,
+                    `每个商品最多可上传或添加 ${MAX_PRODUCT_IMAGES} 张图片，第一张将作为封面。`
+                  )}
+                </p>
+
+                {prodImages.length > 0 && (
+                  <div className="grid grid-cols-4 gap-2 pt-1">
+                    {prodImages.map((imgSrc, imgIdx) => (
+                      <div
+                        key={`${imgIdx}-${imgSrc.slice(0, 28)}`}
+                        className={`relative group rounded-xl overflow-hidden border bg-[#0B0F1E]/85 aspect-square ${
+                          imgIdx === 0 ? 'border-cyan-400/70 ring-1 ring-cyan-400/35' : 'border-white/[0.12]'
+                        }`}
+                      >
+                        <img
+                          src={imgSrc}
+                          alt={`${prodName || 'Producto'} ${imgIdx + 1}`}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
+                        {imgIdx === 0 && (
+                          <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-[#0B0F1E]/90 text-[9px] font-bold text-cyan-300 border border-cyan-400/35">
+                            {tr('Portada', 'Cover', '封面')}
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setProdImages((prev) => prev.filter((_, i) => i !== imgIdx))
+                          }
+                          title={tr('Eliminar foto', 'Remove photo', '删除图片')}
+                          aria-label={tr('Eliminar foto', 'Remove photo', '删除图片')}
+                          className="absolute top-1 right-1 w-5 h-5 rounded-md bg-rose-950/90 hover:bg-rose-800 border border-rose-400/40 text-rose-200 flex items-center justify-center cursor-pointer"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                        <div className="absolute inset-x-0 bottom-0 p-1 bg-gradient-to-t from-[#0B0F1E]/95 via-[#0B0F1E]/75 to-transparent flex items-center justify-between gap-1">
+                          <button
+                            type="button"
+                            disabled={imgIdx === 0}
+                            onClick={() =>
+                              setProdImages((prev) => {
+                                if (imgIdx === 0) return prev;
+                                const copy = [...prev];
+                                [copy[imgIdx - 1], copy[imgIdx]] = [copy[imgIdx], copy[imgIdx - 1]];
+                                return copy;
+                              })
+                            }
+                            title={tr('Mover izquierda', 'Move left', '左移')}
+                            className="w-5 h-5 rounded bg-[#141A33]/90 text-slate-200 disabled:opacity-30 flex items-center justify-center cursor-pointer"
+                          >
+                            <ChevronLeft className="w-3 h-3" />
+                          </button>
+                          {imgIdx !== 0 ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setProdImages((prev) => {
+                                  const selected = prev[imgIdx];
+                                  return [selected, ...prev.filter((_, i) => i !== imgIdx)];
+                                })
+                              }
+                              title={tr('Usar como portada', 'Set as cover', '设为封面')}
+                              className="px-1 h-5 rounded bg-cyan-500/20 border border-cyan-400/35 text-[9px] font-semibold text-cyan-200 flex items-center justify-center cursor-pointer"
+                            >
+                              ★
+                            </button>
+                          ) : (
+                            <span className="text-[9px] font-mono text-cyan-300 font-bold">#1</span>
+                          )}
+                          <button
+                            type="button"
+                            disabled={imgIdx === prodImages.length - 1}
+                            onClick={() =>
+                              setProdImages((prev) => {
+                                if (imgIdx >= prev.length - 1) return prev;
+                                const copy = [...prev];
+                                [copy[imgIdx], copy[imgIdx + 1]] = [copy[imgIdx + 1], copy[imgIdx]];
+                                return copy;
+                              })
+                            }
+                            title={tr('Mover derecha', 'Move right', '右移')}
+                            className="w-5 h-5 rounded bg-[#141A33]/90 text-slate-200 disabled:opacity-30 flex items-center justify-center cursor-pointer"
+                          >
+                            <ChevronRight className="w-3 h-3" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* Universal Size Configurator for any Product (Clothes, Footwear, Variants) */}
@@ -3554,7 +3857,11 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                       setProdName('');
                       setProdDesc('');
                       setProdPrice('');
-                      setProdImage('');
+                      setProdCost('');
+                      setProdImages([]);
+                      setProdImageUrlInput('');
+                      setProdSku('');
+                      setProdStock('15');
                       setProdAvailableSizes([]);
                       setProdSizeGuide('');
                     }}
@@ -3565,7 +3872,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                 )}
                 <button
                   type="submit"
-                  disabled={isBusy}
+                  disabled={isBusy || isUploadingProdPhotos}
                   className="aurora-btn-primary flex-1 py-2.5 rounded-xl font-bold text-xs min-h-[40px]"
                 >
                   {editingProduct ? t.merchant.updateProduct : t.merchant.saveProduct}
@@ -3582,22 +3889,28 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               ) : (
                 products.map((prod) => {
                   const pSizes = normalizeSizeList(prod.availableSizes);
+                  const prodGallery = getProductImages(prod);
                   return (
                     <div
                       key={prod.id}
                       className="aurora-card rounded-xl p-3.5 flex items-center justify-between gap-3"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-12 h-12 rounded-lg bg-[#0B0F1E]/85 border border-cyan-400/25 overflow-hidden shrink-0 flex items-center justify-center">
-                          {prod.imageUrl ? (
+                        <div className="relative w-12 h-12 rounded-lg bg-[#0B0F1E]/85 border border-cyan-400/25 overflow-hidden shrink-0 flex items-center justify-center">
+                          {prodGallery[0] ? (
                             <img
-                              src={prod.imageUrl}
+                              src={prodGallery[0]}
                               alt={prod.name}
                               referrerPolicy="no-referrer"
                               className="w-full h-full object-cover"
                             />
                           ) : (
                             <Package className="w-5 h-5 text-slate-500" />
+                          )}
+                          {prodGallery.length > 1 && (
+                            <span className="absolute bottom-0.5 right-0.5 px-1 rounded bg-[#0B0F1E]/90 text-[9px] font-mono font-bold text-cyan-300 border border-cyan-400/35">
+                              +{prodGallery.length - 1}
+                            </span>
                           )}
                         </div>
                         <div className="min-w-0">
@@ -3616,6 +3929,14 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                             </span>
                             <span className="text-slate-500">·</span>
                             <span className="text-slate-400">{t.common.stock}: {prod.stock}</span>
+                            {prodGallery.length > 1 && (
+                              <>
+                                <span className="text-slate-500">·</span>
+                                <span className="font-mono text-cyan-300/90">
+                                  {prodGallery.length} {tr('fotos', 'photos', '张图')}
+                                </span>
+                              </>
+                            )}
                             {pSizes.length > 0 && (
                               <>
                                 <span className="text-slate-500">·</span>
@@ -3637,7 +3958,8 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                             setProdPrice(String(prod.priceUSD));
                             setProdCost(prod.costUSD ? String(prod.costUSD) : '');
                             setProdRating(String(prod.rating));
-                            setProdImage(prod.imageUrl || '');
+                            setProdImages(getProductImages(prod));
+                            setProdImageUrlInput('');
                             setProdCategory(prod.category || 'General');
                             setProdSku(prod.sku || '');
                             setProdStock(String(prod.stock));
@@ -4482,78 +4804,304 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
         </div>
       )}
 
-      {/* TAB 6: STORE DATA, CLOTHING SIZES & SHIPPING SETTINGS */}
+      {/* TAB 6: STORE PROFILE EDITOR, BRANDING, SIZES & SHIPPING SETTINGS */}
       {activeTab === 'settings' && (
         <div className="space-y-6">
           <LanguageSettings />
 
           <form
             onSubmit={handleSaveStoreSettings}
-            className="aurora-card rounded-2xl p-6 space-y-5"
+            className="aurora-card rounded-2xl p-5 sm:p-6 space-y-6"
           >
-            <h2 className="text-base font-bold text-slate-100 font-display">
-              {t.merchant.settingsTitle}
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-cyan-400/15 pb-4">
+              <div>
+                <h2 className="text-base sm:text-lg font-bold text-slate-100 font-display flex items-center gap-2">
+                  <Store className="w-5 h-5 text-cyan-400 shrink-0" />
+                  <span>{t.merchant.settingsTitle}</span>
+                </h2>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  {tr(
+                    'Personaliza el logo, imagen de portada, biografía, dirección, horarios, enlaces y métodos de entrega visibles en tu perfil público.',
+                    'Customize your logo, cover banner, bio, address, hours, links, and delivery methods shown on your public storefront.',
+                    '自定义展示在公开店铺主页的徽标、封面横幅、简介、地址、营业时间、社交链接与配送方式。'
+                  )}
+                </p>
+              </div>
+              {activeStore.status === 'active' && (
+                <button
+                  type="button"
+                  onClick={() => onOpenStorefront(activeStore.slug)}
+                  className="aurora-btn-secondary px-3.5 py-2 rounded-xl text-xs font-semibold text-cyan-300 inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>{tr('Ver Perfil Público', 'View Public Profile', '预览公开主页')}</span>
+                </button>
+              )}
+            </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="text-xs text-slate-400 block mb-1">{t.merchant.storeNameLabel}</label>
-              <input
-                required
-                type="text"
-                value={regStoreName}
-                onChange={(e) => setRegStoreName(e.target.value)}
-                className="aurora-input w-full px-3 py-2.5 rounded-xl text-xs"
-              />
+            {/* Live Store Profile Visual Preview */}
+            <div className="rounded-2xl overflow-hidden border border-cyan-400/25 bg-[#0B0F1E]/90">
+              <div className="relative h-28 sm:h-36 bg-gradient-to-br from-[#141A33] via-[#0B0F1E] to-[#111936] overflow-hidden">
+                {regBannerUrl ? (
+                  <img
+                    src={regBannerUrl}
+                    alt={regStoreName || activeStore.storeName}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover object-center opacity-70"
+                  />
+                ) : (
+                  <div className="w-full h-full bg-gradient-to-r from-cyan-500/15 via-violet-500/15 to-emerald-500/10" />
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0B0F1E] via-[#0B0F1E]/45 to-transparent" />
+                <span className="absolute top-3 right-3 text-[11px] font-mono text-cyan-300 bg-[#0B0F1E]/85 px-2.5 py-0.5 rounded-md border border-cyan-400/25">
+                  {tr('Vista previa en vivo', 'Live preview', '实时预览')}
+                </span>
+              </div>
+              <div className="px-4 sm:px-5 pb-4 -mt-8 relative flex flex-col sm:flex-row sm:items-end gap-3.5">
+                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-[#0B0F1E] border-2 border-[#0B0F1E] ring-1 ring-cyan-400/45 overflow-hidden shrink-0 flex items-center justify-center shadow-lg">
+                  {regLogoUrl ? (
+                    <img
+                      src={regLogoUrl}
+                      alt={regStoreName || activeStore.storeName}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <Store className="w-7 h-7 text-cyan-400" />
+                  )}
+                </div>
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-base sm:text-lg font-bold text-slate-100 font-display truncate">
+                      {regStoreName.trim() || activeStore.storeName}
+                    </span>
+                    {regCategory.trim() && (
+                      <span className="text-xs font-mono text-cyan-300">
+                        · {translateCategoryLabel(regCategory, lang)}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-slate-400">
+                    <span className="font-mono text-slate-300">/@{regSlug || activeStore.slug}</span>
+                    {regPhysicalAddress.trim() && (
+                      <span className="inline-flex items-center gap-1">
+                        <span>·</span>
+                        <MapPin className="w-3 h-3 text-cyan-400 shrink-0" />
+                        <span className="truncate max-w-[260px]">{regPhysicalAddress}</span>
+                      </span>
+                    )}
+                    {regBusinessHours.trim() && (
+                      <span className="inline-flex items-center gap-1">
+                        <span>·</span>
+                        <Clock className="w-3 h-3 text-emerald-400 shrink-0" />
+                        <span>{regBusinessHours}</span>
+                      </span>
+                    )}
+                  </div>
+                  {regDescription.trim() && (
+                    <p className="text-xs text-slate-300 line-clamp-2 pt-0.5">{regDescription}</p>
+                  )}
+                </div>
+              </div>
             </div>
-            <div>
-              <label className="text-xs text-slate-400 block mb-1">{t.merchant.ownerNameLabel}</label>
-              <input
-                required
-                type="text"
-                value={regOwnerName}
-                onChange={(e) => setRegOwnerName(e.target.value)}
-                className="aurora-input w-full px-3 py-2.5 rounded-xl text-xs"
-              />
+
+            {/* Brand Visuals: Logo & Cover Banner */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="aurora-glass-deep rounded-xl p-4 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+                    <ImageIcon className="w-3.5 h-3.5 text-cyan-400" />
+                    <span>{t.merchant.logoLabel}</span>
+                  </label>
+                  {regLogoUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setRegLogoUrl('')}
+                      className="text-[11px] text-rose-300 hover:text-rose-200 hover:underline cursor-pointer"
+                    >
+                      {tr('Quitar logo', 'Remove logo', '移除徽标')}
+                    </button>
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  <label className="aurora-btn-secondary px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer shrink-0 flex items-center gap-1.5">
+                    <Upload className="w-3.5 h-3.5 text-cyan-300" />
+                    <span>
+                      {isUploadingLogo
+                        ? tr('Cargando...', 'Uploading...', '上传中...')
+                        : t.merchant.uploadLogoBtn}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      disabled={isUploadingLogo}
+                      onChange={handleUploadLogo}
+                      className="hidden"
+                    />
+                  </label>
+                  <input
+                    type="text"
+                    value={regLogoUrl.startsWith('data:') ? tr('Logo cargado desde archivo', 'Logo uploaded from file', '已上传本地徽标') : regLogoUrl}
+                    onChange={(e) => setRegLogoUrl(e.target.value)}
+                    placeholder="https://... (URL de tu logo)"
+                    className="aurora-input w-full px-3 py-2 rounded-xl text-xs text-slate-100"
+                  />
+                </div>
+                <p className="text-[11px] text-slate-400">
+                  {tr('Formato cuadrado recomendado (320×320 px).', 'Square format recommended (320×320 px).', '建议上传正方形徽标（320×320 像素）。')}
+                </p>
+              </div>
+
+              <div className="aurora-glass-deep rounded-xl p-4 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+                    <ImageIcon className="w-3.5 h-3.5 text-violet-400" />
+                    <span>{tr('Imagen de Portada / Banner (Opcional)', 'Store Cover Banner (Optional)', '店铺主页横幅图片（可选）')}</span>
+                  </label>
+                  {regBannerUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setRegBannerUrl('')}
+                      className="text-[11px] text-rose-300 hover:text-rose-200 hover:underline cursor-pointer"
+                    >
+                      {tr('Restaurar predeterminada', 'Reset default', '恢复默认')}
+                    </button>
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  <label className="aurora-btn-secondary px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer shrink-0 flex items-center gap-1.5">
+                    <Upload className="w-3.5 h-3.5 text-violet-300" />
+                    <span>
+                      {isUploadingBanner
+                        ? tr('Cargando...', 'Uploading...', '上传中...')
+                        : tr('Subir Portada', 'Upload Banner', '上传横幅')}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      disabled={isUploadingBanner}
+                      onChange={handleUploadBanner}
+                      className="hidden"
+                    />
+                  </label>
+                  <input
+                    type="text"
+                    value={regBannerUrl.startsWith('data:') ? tr('Portada cargada desde archivo', 'Banner uploaded from file', '已上传本地横幅') : regBannerUrl}
+                    onChange={(e) => setRegBannerUrl(e.target.value)}
+                    placeholder="https://... (URL de portada panorámica)"
+                    className="aurora-input w-full px-3 py-2 rounded-xl text-xs text-slate-100"
+                  />
+                </div>
+                <p className="text-[11px] text-slate-400">
+                  {tr('Formato panorámico (16:9) para el encabezado de tu tienda.', 'Wide landscape format (16:9) for your storefront header.', '建议使用 16:9 宽屏横幅作为店铺头部背景。')}
+                </p>
+              </div>
             </div>
-            <div>
-              <label className="text-xs text-slate-400 block mb-1">{t.merchant.rifLabel}</label>
-              <input
-                type="text"
-                value={regRif}
-                onChange={(e) => setRegRif(e.target.value)}
-                className="aurora-input w-full px-3 py-2.5 rounded-xl text-xs"
-              />
+
+            {/* Identity, Contact, Location & Bio */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="text-xs text-slate-400 block mb-1">{t.merchant.storeNameLabel}</label>
+                <input
+                  required
+                  type="text"
+                  maxLength={100}
+                  value={regStoreName}
+                  onChange={(e) => setRegStoreName(e.target.value)}
+                  className="aurora-input w-full px-3 py-2.5 rounded-xl text-xs"
+                />
+              </div>
+              <div>
+                <label className="text-xs text-slate-400 block mb-1">{t.merchant.ownerNameLabel}</label>
+                <input
+                  required
+                  type="text"
+                  maxLength={100}
+                  value={regOwnerName}
+                  onChange={(e) => setRegOwnerName(e.target.value)}
+                  className="aurora-input w-full px-3 py-2.5 rounded-xl text-xs"
+                />
+              </div>
+              <div>
+                <label className="text-xs text-slate-400 block mb-1">{t.merchant.rifLabel}</label>
+                <input
+                  type="text"
+                  maxLength={30}
+                  value={regRif}
+                  onChange={(e) => setRegRif(e.target.value)}
+                  placeholder="J-50123456-7"
+                  className="aurora-input w-full px-3 py-2.5 rounded-xl text-xs font-mono"
+                />
+              </div>
+              <div>
+                <label className="text-xs text-slate-400 block mb-1">{t.merchant.waLabel}</label>
+                <input
+                  required
+                  type="text"
+                  maxLength={25}
+                  value={regWhatsapp}
+                  onChange={(e) => setRegWhatsapp(e.target.value)}
+                  placeholder="+58 414 1234567"
+                  className="aurora-input w-full px-3 py-2.5 rounded-xl text-xs font-mono"
+                />
+              </div>
+              <div>
+                <label className="text-xs text-slate-400 block mb-1">{t.merchant.categoryLabel}</label>
+                <input
+                  type="text"
+                  maxLength={60}
+                  value={regCategory}
+                  onChange={(e) => setRegCategory(e.target.value)}
+                  className="aurora-input w-full px-3 py-2.5 rounded-xl text-xs"
+                />
+              </div>
+              <div>
+                <label className="text-xs text-slate-400 block mb-1">
+                  {tr('Horario de Atención (Opcional)', 'Business Hours (Optional)', '营业时间（可选）')}
+                </label>
+                <input
+                  type="text"
+                  maxLength={120}
+                  value={regBusinessHours}
+                  onChange={(e) => setRegBusinessHours(e.target.value)}
+                  placeholder={tr('Ej: Lun-Sáb 9:00 AM - 6:00 PM', 'Ex: Mon-Sat 9:00 AM - 6:00 PM', '例：周一至周六 9:00 - 18:00')}
+                  className="aurora-input w-full px-3 py-2.5 rounded-xl text-xs"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="text-xs text-slate-400 block mb-1">
+                  {tr('Dirección Física / Punto de Retiro (Opcional)', 'Store Physical Address / Pickup Point (Optional)', '门店地址 / 自提点（可选）')}
+                </label>
+                <input
+                  type="text"
+                  maxLength={220}
+                  value={regPhysicalAddress}
+                  onChange={(e) => setRegPhysicalAddress(e.target.value)}
+                  placeholder={tr('Ej: Av. Francisco de Miranda, CC Plaza, Nivel 2, Local 14, Caracas', 'Ex: Main Ave, Suite 14, Caracas', '例：某大道商业中心 2 楼 14 号铺')}
+                  className="aurora-input w-full px-3 py-2.5 rounded-xl text-xs"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-xs text-slate-400">{t.merchant.descLabel}</label>
+                  <span className="text-[11px] font-mono text-slate-500 tabular-nums">
+                    {regDescription.length}/500
+                  </span>
+                </div>
+                <textarea
+                  rows={3}
+                  maxLength={500}
+                  value={regDescription}
+                  onChange={(e) => setRegDescription(e.target.value)}
+                  placeholder={tr(
+                    'Describe tu tienda, marcas que vendes, garantías o propuesta de valor...',
+                    'Describe your store, featured brands, warranty, or value proposition...',
+                    '介绍您的店铺特色、主营品牌或服务保障...'
+                  )}
+                  className="aurora-input w-full px-3 py-2.5 rounded-xl text-xs leading-relaxed"
+                />
+              </div>
             </div>
-            <div>
-              <label className="text-xs text-slate-400 block mb-1">{t.merchant.waLabel}</label>
-              <input
-                required
-                type="text"
-                value={regWhatsapp}
-                onChange={(e) => setRegWhatsapp(e.target.value)}
-                className="aurora-input w-full px-3 py-2.5 rounded-xl text-xs"
-              />
-            </div>
-            <div>
-              <label className="text-xs text-slate-400 block mb-1">{t.merchant.categoryLabel}</label>
-              <input
-                type="text"
-                value={regCategory}
-                onChange={(e) => setRegCategory(e.target.value)}
-                className="aurora-input w-full px-3 py-2.5 rounded-xl text-xs"
-              />
-            </div>
-            <div>
-              <label className="text-xs text-slate-400 block mb-1">{t.merchant.descLabel}</label>
-              <input
-                type="text"
-                value={regDescription}
-                onChange={(e) => setRegDescription(e.target.value)}
-                className="aurora-input w-full px-3 py-2.5 rounded-xl text-xs"
-              />
-            </div>
-          </div>
 
           {/* Store Platform Profile URL Customization */}
           <div className="aurora-glass-deep border border-cyan-400/25 rounded-xl p-4 space-y-2.5">
@@ -4723,7 +5271,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
             )}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-cyan-400/15">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-cyan-400/15">
             <div className="aurora-glass-deep rounded-xl p-4 space-y-2">
               <label className="flex items-center gap-2 text-xs font-bold text-slate-100 cursor-pointer">
                 <input
@@ -4736,6 +5284,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               </label>
               <input
                 type="text"
+                maxLength={200}
                 value={regNationalCouriers}
                 onChange={(e) => setRegNationalCouriers(e.target.value)}
                 placeholder="MRW, Zoom, Tealca, Domesa"
@@ -4758,6 +5307,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   type="number"
                   step="0.5"
                   min="0"
+                  max="500"
                   value={regLocalFee}
                   onChange={(e) => setRegLocalFee(e.target.value)}
                   placeholder="USD"
@@ -4765,6 +5315,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                 />
                 <input
                   type="text"
+                  maxLength={150}
                   value={regLocalZone}
                   onChange={(e) => setRegLocalZone(e.target.value)}
                   placeholder={tr('Zona de entrega', 'Delivery zone', '配送区域')}
@@ -4772,15 +5323,47 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                 />
               </div>
             </div>
+
+            <div className="aurora-glass-deep rounded-xl p-4 space-y-2">
+              <label className="flex items-center gap-2 text-xs font-bold text-slate-100 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={regPickupEnabled}
+                  onChange={(e) => setRegPickupEnabled(e.target.checked)}
+                  className="accent-cyan-400"
+                />
+                <span>{tr('Ofrecer Retiro en Tienda', 'Offer Store Pickup', '开启门店自提')}</span>
+              </label>
+              <p className="text-[11px] text-slate-400 leading-relaxed">
+                {tr(
+                  'Permite que tus clientes retiren pedidos sin costo en tu dirección física o punto acordado.',
+                  'Allow customers to pick up orders free of charge at your physical store or pickup point.',
+                  '允许顾客免费前往您的门店或指定自提点取货。'
+                )}
+              </p>
+            </div>
           </div>
 
-          <button
-            type="submit"
-            disabled={isBusy}
-            className="aurora-btn-primary px-6 py-3 rounded-xl font-bold text-xs sm:text-sm min-h-[44px]"
-          >
-            {t.merchant.saveSettingsBtn}
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="submit"
+              disabled={isBusy || isUploadingLogo || isUploadingBanner}
+              className="aurora-btn-primary px-6 py-3 rounded-xl font-bold text-xs sm:text-sm min-h-[44px] flex items-center gap-2 cursor-pointer"
+            >
+              <Save className="w-4 h-4" />
+              <span>{t.merchant.saveSettingsBtn}</span>
+            </button>
+            {activeStore.status === 'active' && (
+              <button
+                type="button"
+                onClick={() => onOpenStorefront(activeStore.slug)}
+                className="aurora-btn-secondary px-4 py-3 rounded-xl font-semibold text-xs text-slate-200 min-h-[44px] flex items-center gap-1.5 cursor-pointer"
+              >
+                <ExternalLink className="w-4 h-4 text-cyan-400" />
+                <span>{t.merchant.viewPublicStore}</span>
+              </button>
+            )}
+          </div>
           </form>
         </div>
       )}

@@ -27,6 +27,11 @@ import {
   X,
   Video,
   Play,
+  Upload,
+  Image as ImageIcon,
+  Globe,
+  MapPin,
+  Clock,
 } from 'lucide-react';
 import { AdminVectorHub } from './AdminVectorHub';
 import { LanguageSettings } from './LanguageSettings';
@@ -43,6 +48,7 @@ import {
   SalesPaymentMethod,
   StoreOwnerClaim,
   StoreReferral,
+  StoreSocialLinks,
   StoreStatus,
   StoreSubscriptionPaymentMethod,
   StoreTenant,
@@ -58,6 +64,7 @@ import {
   adminSetStoreStatus,
   adminSetStoreWarehousePos,
   adminUpdateStoreAndOwner,
+  compressImageFileToDataURL,
   DEFAULT_BILLING_SETTINGS,
   deletePlatformPaymentMethod,
   deleteSalesPaymentMethod,
@@ -96,6 +103,7 @@ import {
   buildYouTubeWatchUrl,
   extractYouTubeVideoId,
 } from '../utils/youtube';
+import { normalizeStoreSubdomainSlug } from '../utils/socialLinks';
 import { GoogleAuthButton } from './GoogleAuthButton';
 import { useLanguage } from '../i18n/LanguageContext';
 import { translateCategoryLabel } from '../utils/categoryI18n';
@@ -151,13 +159,23 @@ export const SuperAdminPanel: React.FC<SuperAdminPanelProps> = ({ onOpenWarehous
   const [manualOwnerEmail, setManualOwnerEmail] = useState('');
   const [manualWhatsapp, setManualWhatsapp] = useState('+58 ');
   const [manualStoreName, setManualStoreName] = useState('');
+  const [manualSlug, setManualSlug] = useState('');
   const [manualRif, setManualRif] = useState('');
   const [manualCategory, setManualCategory] = useState('Comercio General');
+  const [manualDescription, setManualDescription] = useState('');
+  const [manualPhysicalAddress, setManualPhysicalAddress] = useState('');
+  const [manualBusinessHours, setManualBusinessHours] = useState('');
+  const [manualLogoUrl, setManualLogoUrl] = useState('');
+  const [manualBannerUrl, setManualBannerUrl] = useState('');
+  const [manualNationalCouriers, setManualNationalCouriers] = useState('MRW, Zoom, Tealca');
+  const [manualLocalFee, setManualLocalFee] = useState('0');
+  const [manualLocalZone, setManualLocalZone] = useState('');
   const [manualStatus, setManualStatus] = useState<StoreStatus>('active');
   const [manualWarehousePos, setManualWarehousePos] = useState(true);
   const [manualNationalShipping, setManualNationalShipping] = useState(true);
   const [manualLocalDelivery, setManualLocalDelivery] = useState(true);
   const [manualPickupEnabled, setManualPickupEnabled] = useState(true);
+  const [manualSocialLinks, setManualSocialLinks] = useState<StoreSocialLinks>({});
 
   // Manual Subscription Payment Method Form State
   const [editingMethodTarget, setEditingMethodTarget] = useState<PlatformPaymentMethod | null>(null);
@@ -848,13 +866,23 @@ export const SuperAdminPanel: React.FC<SuperAdminPanelProps> = ({ onOpenWarehous
     setManualOwnerEmail('');
     setManualWhatsapp('+58 ');
     setManualStoreName('');
+    setManualSlug('');
     setManualRif('');
     setManualCategory(tr('Comercio General', 'General Retail', '综合零售'));
+    setManualDescription('');
+    setManualPhysicalAddress('');
+    setManualBusinessHours('');
+    setManualLogoUrl('');
+    setManualBannerUrl('');
+    setManualNationalCouriers('MRW, Zoom, Tealca');
+    setManualLocalFee('0');
+    setManualLocalZone('');
     setManualStatus('active');
     setManualWarehousePos(true);
     setManualNationalShipping(true);
     setManualLocalDelivery(true);
     setManualPickupEnabled(true);
+    setManualSocialLinks({});
     setShowOwnerModal(true);
   };
 
@@ -864,14 +892,48 @@ export const SuperAdminPanel: React.FC<SuperAdminPanelProps> = ({ onOpenWarehous
     setManualOwnerEmail(ownerEmailMap[store.id] || '');
     setManualWhatsapp(store.businessWhatsapp || '+58 ');
     setManualStoreName(store.storeName);
+    setManualSlug(store.slug || '');
     setManualRif(store.rif || '');
     setManualCategory(store.category || 'Comercio General');
+    setManualDescription(store.description || '');
+    setManualPhysicalAddress(store.physicalAddress || '');
+    setManualBusinessHours(store.businessHours || '');
+    setManualLogoUrl(store.logoUrl || '');
+    setManualBannerUrl(store.bannerUrl || '');
+    setManualNationalCouriers(store.nationalCouriers || 'MRW, Zoom, Tealca');
+    setManualLocalFee(String(store.localDeliveryFeeUSD ?? 0));
+    setManualLocalZone(store.localDeliveryZone || '');
     setManualStatus(store.status);
     setManualWarehousePos(Boolean(store.warehousePosEnabled));
     setManualNationalShipping(store.nationalShippingEnabled);
     setManualLocalDelivery(store.localDeliveryEnabled);
     setManualPickupEnabled(store.pickupEnabled);
+    setManualSocialLinks(store.socialLinks || {});
     setShowOwnerModal(true);
+  };
+
+  const handleAdminUploadStoreLogo = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const dataUrl = await compressImageFileToDataURL(file, 320, 0.78, 135000);
+      setManualLogoUrl(dataUrl);
+    } catch (err) {
+      setErrorNotice(err instanceof Error ? err.message : tr('Error procesando logo.', 'Error processing logo.', '处理徽标出错。'));
+    }
+  };
+
+  const handleAdminUploadStoreBanner = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const dataUrl = await compressImageFileToDataURL(file, 960, 0.74, 135000);
+      setManualBannerUrl(dataUrl);
+    } catch (err) {
+      setErrorNotice(err instanceof Error ? err.message : tr('Error procesando portada.', 'Error processing banner.', '处理横幅出错。'));
+    }
   };
 
   const handleSubmitManualStoreOwner = async (e: React.FormEvent) => {
@@ -888,8 +950,23 @@ export const SuperAdminPanel: React.FC<SuperAdminPanelProps> = ({ onOpenWarehous
             ownerEmail: manualOwnerEmail,
             businessWhatsapp: manualWhatsapp,
             storeName: manualStoreName,
+            slug: manualSlug.trim() || editingStoreTarget.slug,
             rif: manualRif,
             category: manualCategory,
+            description: manualDescription,
+            physicalAddress: manualPhysicalAddress,
+            businessHours: manualBusinessHours,
+            logoUrl: manualLogoUrl,
+            bannerUrl: manualBannerUrl,
+            socialLinks: manualSocialLinks,
+            status: manualStatus,
+            warehousePosEnabled: manualWarehousePos,
+            nationalShippingEnabled: manualNationalShipping,
+            nationalCouriers: manualNationalCouriers,
+            localDeliveryEnabled: manualLocalDelivery,
+            localDeliveryFeeUSD: Number(manualLocalFee) || 0,
+            localDeliveryZone: manualLocalZone,
+            pickupEnabled: manualPickupEnabled,
           },
           claim
         );
@@ -899,9 +976,9 @@ export const SuperAdminPanel: React.FC<SuperAdminPanelProps> = ({ onOpenWarehous
         }));
         showNotice(
           tr(
-            `Datos del dueño "${manualOwnerName}" y tienda "${manualStoreName}" actualizados correctamente.`,
-            `Owner "${manualOwnerName}" and store "${manualStoreName}" updated successfully.`,
-            `店主 "${manualOwnerName}" 和商店 "${manualStoreName}" 信息更新成功。`
+            `Perfil completo de "${manualStoreName}" y titular "${manualOwnerName}" actualizados correctamente.`,
+            `Store profile "${manualStoreName}" and owner "${manualOwnerName}" updated successfully.`,
+            `商店 "${manualStoreName}" 资料与店主 "${manualOwnerName}" 信息更新成功。`
           )
         );
       } else {
@@ -1388,7 +1465,7 @@ export const SuperAdminPanel: React.FC<SuperAdminPanelProps> = ({ onOpenWarehous
                         className="aurora-btn-secondary px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 min-h-[40px] text-slate-200 whitespace-nowrap"
                       >
                         <Edit3 className="w-3.5 h-3.5 text-cyan-400" />
-                        <span>{tr('Editar Dueño', 'Edit Owner', '编辑店主')}</span>
+                        <span>{tr('Editar Perfil', 'Edit Profile', '编辑店铺')}</span>
                       </button>
 
                       <button
@@ -1467,12 +1544,12 @@ export const SuperAdminPanel: React.FC<SuperAdminPanelProps> = ({ onOpenWarehous
                     <div>
                       <h3 className="text-base font-semibold text-slate-100 font-display">
                         {editingStoreTarget
-                          ? `${tr('Editar Dueño y Tienda', 'Edit Owner & Store', '编辑店主与商店')} · ${editingStoreTarget.storeName}`
+                          ? `${tr('Editar Perfil de Tienda y Dueño', 'Edit Store Profile & Owner', '编辑店铺资料与店主')} · ${editingStoreTarget.storeName}`
                           : tr('Registrar Dueño de Tienda Manualmente', 'Manually Register Store Owner', '手动登记店主')}
                       </h3>
                       <p className="text-xs text-slate-400">
                         {editingStoreTarget
-                          ? tr('Actualiza los datos personales de contacto del propietario y su negocio.', 'Update owner contact details and business info.', '更新店主个人联系信息及商店资料。')
+                          ? tr('Actualiza marca, enlace, horarios, dirección, contacto del titular, estado y envíos de la tienda.', 'Update branding, slug, hours, address, owner contact, status, and shipping settings.', '更新品牌形象、链接、营业时间、地址、店主联系信息、状态与配送。')
                           : tr('Crea la tienda y asigna el correo Google de la persona dueña para que herede su panel al iniciar sesión.', 'Create the store and assign the owner Google email so they inherit their dashboard on sign-in.', '创建商店并指定店主的 Google 邮箱，登录后即可继承管理面板。')}
                       </p>
                     </div>
@@ -1573,66 +1650,192 @@ export const SuperAdminPanel: React.FC<SuperAdminPanelProps> = ({ onOpenWarehous
                   </div>
                 </div>
 
-                {!editingStoreTarget && (
-                  <div className="space-y-3 border-t border-cyan-400/15 pt-3">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      <div>
-                        <label className="text-xs text-slate-300 block mb-1">{tr('Estado Inicial', 'Initial Status', '初始状态')}</label>
-                        <select
-                          value={manualStatus}
-                          onChange={(e) => setManualStatus(e.target.value as StoreStatus)}
-                          className="aurora-input w-full px-3.5 py-2.5 min-h-[42px] rounded-xl text-xs text-slate-100"
-                        >
-                          <option value="active">{tr('Activa (Visible en Directorio)', 'Active (Visible in Directory)', '已激活（目录可见）')}</option>
-                          <option value="pending">{tr('Pendiente de Pago ($25/mes)', 'Pending Payment ($25/mo)', '待付款（$25/月）')}</option>
-                          <option value="suspended">{tr('Suspendida', 'Suspended', '已停用')}</option>
-                        </select>
+                {editingStoreTarget && (
+                  <div className="space-y-3.5 border-t border-cyan-400/15 pt-3.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="aurora-glass-deep rounded-xl p-3 space-y-2">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-semibold text-slate-200 flex items-center gap-1.5">
+                            <ImageIcon className="w-3.5 h-3.5 text-cyan-400" />
+                            {tr('Logo de la Tienda', 'Store Logo', '店铺徽标')}
+                          </span>
+                          {manualLogoUrl && (
+                            <button
+                              type="button"
+                              onClick={() => setManualLogoUrl('')}
+                              className="text-[11px] text-rose-300 hover:underline cursor-pointer"
+                            >
+                              {tr('Quitar', 'Remove', '移除')}
+                            </button>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <label className="aurora-btn-secondary px-2.5 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer shrink-0 flex items-center gap-1">
+                            <Upload className="w-3 h-3 text-cyan-300" />
+                            <span>{tr('Subir', 'Upload', '上传')}</span>
+                            <input type="file" accept="image/*" onChange={handleAdminUploadStoreLogo} className="hidden" />
+                          </label>
+                          <input
+                            type="text"
+                            value={manualLogoUrl.startsWith('data:') ? tr('Logo cargado', 'Logo loaded', '已加载') : manualLogoUrl}
+                            onChange={(e) => setManualLogoUrl(e.target.value)}
+                            placeholder="https://..."
+                            className="aurora-input flex-1 px-2.5 py-1.5 rounded-lg text-xs"
+                          />
+                        </div>
                       </div>
 
-                      <div className="flex items-end">
-                        <label className="aurora-glass-deep w-full px-3.5 py-2.5 min-h-[42px] rounded-xl flex items-center gap-2.5 text-xs text-slate-200 cursor-pointer">
+                      <div className="aurora-glass-deep rounded-xl p-3 space-y-2">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-semibold text-slate-200 flex items-center gap-1.5">
+                            <ImageIcon className="w-3.5 h-3.5 text-violet-400" />
+                            {tr('Portada / Banner', 'Cover Banner', '店铺横幅')}
+                          </span>
+                          {manualBannerUrl && (
+                            <button
+                              type="button"
+                              onClick={() => setManualBannerUrl('')}
+                              className="text-[11px] text-rose-300 hover:underline cursor-pointer"
+                            >
+                              {tr('Quitar', 'Remove', '移除')}
+                            </button>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <label className="aurora-btn-secondary px-2.5 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer shrink-0 flex items-center gap-1">
+                            <Upload className="w-3 h-3 text-violet-300" />
+                            <span>{tr('Subir', 'Upload', '上传')}</span>
+                            <input type="file" accept="image/*" onChange={handleAdminUploadStoreBanner} className="hidden" />
+                          </label>
                           <input
-                            type="checkbox"
-                            checked={manualWarehousePos}
-                            onChange={(e) => setManualWarehousePos(e.target.checked)}
-                            className="accent-cyan-400"
+                            type="text"
+                            value={manualBannerUrl.startsWith('data:') ? tr('Portada cargada', 'Banner loaded', '已加载') : manualBannerUrl}
+                            onChange={(e) => setManualBannerUrl(e.target.value)}
+                            placeholder="https://..."
+                            className="aurora-input flex-1 px-2.5 py-1.5 rounded-lg text-xs"
                           />
-                          <span>{tr('Activar Almacén & POS para esta tienda', 'Enable Warehouse & POS for this store', '为此商店启用仓库与 POS')}</span>
-                        </label>
+                        </div>
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-                      <label className="aurora-glass-deep px-3 py-2.5 rounded-xl flex items-center gap-2 text-slate-300 cursor-pointer">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="text-xs text-slate-300 mb-1 flex items-center gap-1">
+                          <Globe className="w-3 h-3 text-cyan-400" />
+                          <span>{tr('Enlace Directo (/@slug)', 'Profile Slug (/@slug)', '直达链接后缀')}</span>
+                        </label>
                         <input
-                          type="checkbox"
-                          checked={manualNationalShipping}
-                          onChange={(e) => setManualNationalShipping(e.target.checked)}
-                          className="accent-cyan-400"
+                          type="text"
+                          maxLength={60}
+                          value={manualSlug}
+                          onChange={(e) => setManualSlug(normalizeStoreSubdomainSlug(e.target.value))}
+                          className="aurora-input w-full px-3 py-2 rounded-xl text-xs font-mono text-slate-100"
                         />
-                        <span>{tr('Envío Nacional', 'National Shipping', '全国配送')}</span>
-                      </label>
-                      <label className="aurora-glass-deep px-3 py-2.5 rounded-xl flex items-center gap-2 text-slate-300 cursor-pointer">
+                      </div>
+                      <div>
+                        <label className="text-xs text-slate-300 mb-1 flex items-center gap-1">
+                          <Clock className="w-3 h-3 text-emerald-400" />
+                          <span>{tr('Horario de Atención', 'Business Hours', '营业时间')}</span>
+                        </label>
                         <input
-                          type="checkbox"
-                          checked={manualLocalDelivery}
-                          onChange={(e) => setManualLocalDelivery(e.target.checked)}
-                          className="accent-cyan-400"
+                          type="text"
+                          maxLength={120}
+                          value={manualBusinessHours}
+                          onChange={(e) => setManualBusinessHours(e.target.value)}
+                          placeholder="Lun-Sáb 9:00 AM - 6:00 PM"
+                          className="aurora-input w-full px-3 py-2 rounded-xl text-xs text-slate-100"
                         />
-                        <span>{tr('Delivery Local', 'Local Delivery', '同城配送')}</span>
-                      </label>
-                      <label className="aurora-glass-deep px-3 py-2.5 rounded-xl flex items-center gap-2 text-slate-300 cursor-pointer">
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="text-xs text-slate-300 mb-1 flex items-center gap-1">
+                          <MapPin className="w-3 h-3 text-cyan-400" />
+                          <span>{tr('Dirección Física / Punto de Retiro', 'Physical Address', '门店地址')}</span>
+                        </label>
                         <input
-                          type="checkbox"
-                          checked={manualPickupEnabled}
-                          onChange={(e) => setManualPickupEnabled(e.target.checked)}
-                          className="accent-cyan-400"
+                          type="text"
+                          maxLength={220}
+                          value={manualPhysicalAddress}
+                          onChange={(e) => setManualPhysicalAddress(e.target.value)}
+                          placeholder={tr('Dirección física de la tienda...', 'Physical store address...', '门店物理地址...')}
+                          className="aurora-input w-full px-3 py-2 rounded-xl text-xs text-slate-100"
                         />
-                        <span>{tr('Retiro en Tienda', 'Store Pickup', '门店自提')}</span>
-                      </label>
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="text-xs text-slate-300 block mb-1">
+                          {tr('Descripción del Perfil', 'Store Bio / Description', '店铺简介')}
+                        </label>
+                        <textarea
+                          rows={2}
+                          maxLength={500}
+                          value={manualDescription}
+                          onChange={(e) => setManualDescription(e.target.value)}
+                          className="aurora-input w-full px-3 py-2 rounded-xl text-xs text-slate-100"
+                        />
+                      </div>
                     </div>
                   </div>
                 )}
+
+                <div className="space-y-3 border-t border-cyan-400/15 pt-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label className="text-xs text-slate-300 block mb-1">
+                        {editingStoreTarget ? tr('Estado de la Tienda', 'Store Status', '店铺状态') : tr('Estado Inicial', 'Initial Status', '初始状态')}
+                      </label>
+                      <select
+                        value={manualStatus}
+                        onChange={(e) => setManualStatus(e.target.value as StoreStatus)}
+                        className="aurora-input w-full px-3.5 py-2.5 min-h-[42px] rounded-xl text-xs text-slate-100"
+                      >
+                        <option value="active">{tr('Activa (Visible en Directorio)', 'Active (Visible in Directory)', '已激活（目录可见）')}</option>
+                        <option value="pending">{tr('Pendiente de Pago ($25/mes)', 'Pending Payment ($25/mo)', '待付款（$25/月）')}</option>
+                        <option value="suspended">{tr('Suspendida', 'Suspended', '已停用')}</option>
+                      </select>
+                    </div>
+
+                    <div className="flex items-end">
+                      <label className="aurora-glass-deep w-full px-3.5 py-2.5 min-h-[42px] rounded-xl flex items-center gap-2.5 text-xs text-slate-200 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={manualWarehousePos}
+                          onChange={(e) => setManualWarehousePos(e.target.checked)}
+                          className="accent-cyan-400"
+                        />
+                        <span>{tr('Activar Almacén & POS para esta tienda', 'Enable Warehouse & POS for this store', '为此商店启用仓库与 POS')}</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                    <label className="aurora-glass-deep px-3 py-2.5 rounded-xl flex items-center gap-2 text-slate-300 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={manualNationalShipping}
+                        onChange={(e) => setManualNationalShipping(e.target.checked)}
+                        className="accent-cyan-400"
+                      />
+                      <span>{tr('Envío Nacional', 'National Shipping', '全国配送')}</span>
+                    </label>
+                    <label className="aurora-glass-deep px-3 py-2.5 rounded-xl flex items-center gap-2 text-slate-300 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={manualLocalDelivery}
+                        onChange={(e) => setManualLocalDelivery(e.target.checked)}
+                        className="accent-cyan-400"
+                      />
+                      <span>{tr('Delivery Local', 'Local Delivery', '同城配送')}</span>
+                    </label>
+                    <label className="aurora-glass-deep px-3 py-2.5 rounded-xl flex items-center gap-2 text-slate-300 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={manualPickupEnabled}
+                        onChange={(e) => setManualPickupEnabled(e.target.checked)}
+                        className="accent-cyan-400"
+                      />
+                      <span>{tr('Retiro en Tienda', 'Store Pickup', '门店自提')}</span>
+                    </label>
+                  </div>
+                </div>
 
                 <div className="flex flex-wrap justify-end gap-2.5 pt-2 border-t border-cyan-400/15">
                   <button
@@ -1650,7 +1853,7 @@ export const SuperAdminPanel: React.FC<SuperAdminPanelProps> = ({ onOpenWarehous
                     <Save className="w-4 h-4" />
                     <span>
                       {editingStoreTarget
-                        ? tr('Guardar Cambios del Dueño', 'Save Owner Changes', '保存店主更改')
+                        ? tr('Guardar Perfil de Tienda', 'Save Store Profile', '保存店铺资料')
                         : tr('Crear Dueño y Tienda', 'Create Owner & Store', '创建店主与商店')}
                     </span>
                   </button>

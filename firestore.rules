@@ -48,6 +48,19 @@ service cloud.firestore {
       return slug is string && slug.size() >= 2 && slug.size() <= 80 && slug.matches('^[a-z0-9\\-]+$');
     }
 
+    function isValidImageUrlList(urls) {
+      return urls is list &&
+        urls.size() <= 8 &&
+        (urls.size() < 1 || (urls[0] is string && urls[0].size() <= 150000)) &&
+        (urls.size() < 2 || (urls[1] is string && urls[1].size() <= 150000)) &&
+        (urls.size() < 3 || (urls[2] is string && urls[2].size() <= 150000)) &&
+        (urls.size() < 4 || (urls[3] is string && urls[3].size() <= 150000)) &&
+        (urls.size() < 5 || (urls[4] is string && urls[4].size() <= 150000)) &&
+        (urls.size() < 6 || (urls[5] is string && urls[5].size() <= 150000)) &&
+        (urls.size() < 7 || (urls[6] is string && urls[6].size() <= 150000)) &&
+        (urls.size() < 8 || (urls[7] is string && urls[7].size() <= 150000));
+    }
+
     // -------------------------------------------------------------------------
     // Entity Validation Blueprints (Anti-Update-Gap)
     // -------------------------------------------------------------------------
@@ -221,7 +234,8 @@ service cloud.firestore {
         ]) &&
         data.keys().hasOnly([
           'id', 'slug', 'ownerUid', 'storeName', 'registeredOwnerName',
-          'rif', 'logoUrl', 'businessWhatsapp', 'category', 'description', 'socialLinks',
+          'rif', 'logoUrl', 'bannerUrl', 'businessWhatsapp', 'category', 'description',
+          'physicalAddress', 'businessHours', 'socialLinks',
           'status', 'subscriptionPriceUSD',
           'nationalShippingEnabled', 'nationalCouriers',
           'localDeliveryEnabled', 'localDeliveryFeeUSD', 'localDeliveryZone',
@@ -237,9 +251,12 @@ service cloud.firestore {
         data.registeredOwnerName is string && data.registeredOwnerName.size() >= 2 && data.registeredOwnerName.size() <= 100 &&
         (!('rif' in data) || (data.rif is string && data.rif.size() <= 30)) &&
         (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() <= 150000)) &&
+        (!('bannerUrl' in data) || (data.bannerUrl is string && data.bannerUrl.size() <= 150000)) &&
         data.businessWhatsapp is string && data.businessWhatsapp.size() >= 7 && data.businessWhatsapp.size() <= 25 &&
         (!('category' in data) || (data.category is string && data.category.size() <= 60)) &&
         (!('description' in data) || (data.description is string && data.description.size() <= 500)) &&
+        (!('physicalAddress' in data) || (data.physicalAddress is string && data.physicalAddress.size() <= 220)) &&
+        (!('businessHours' in data) || (data.businessHours is string && data.businessHours.size() <= 120)) &&
         (!('socialLinks' in data) || isValidStoreSocialLinks(data.socialLinks)) &&
         data.status in ['pending', 'active', 'suspended'] &&
         data.subscriptionPriceUSD is number && data.subscriptionPriceUSD == 25 &&
@@ -352,7 +369,7 @@ service cloud.firestore {
         ]) &&
         data.keys().hasOnly([
           'id', 'storeId', 'ownerUid', 'name', 'description',
-          'priceUSD', 'costUSD', 'rating', 'reviewCount', 'imageUrl',
+          'priceUSD', 'costUSD', 'rating', 'reviewCount', 'imageUrl', 'imageUrls',
           'category', 'sku', 'stock', 'minStock', 'unit',
           'availableSizes', 'sizeGuide',
           'isActive', 'createdAt', 'updatedAt'
@@ -369,6 +386,7 @@ service cloud.firestore {
         data.rating is number && data.rating >= 1 && data.rating <= 5 &&
         (!('reviewCount' in data) || (data.reviewCount is number && data.reviewCount >= 0 && data.reviewCount <= 1000000)) &&
         (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 150000)) &&
+        (!('imageUrls' in data) || isValidImageUrlList(data.imageUrls)) &&
         (!('category' in data) || (data.category is string && data.category.size() <= 60)) &&
         (!('sku' in data) || (data.sku is string && data.sku.size() <= 60)) &&
         data.stock is number && data.stock >= 0 && data.stock <= 1000000 &&
@@ -786,7 +804,7 @@ service cloud.firestore {
         data.keys().hasOnly([
           'id', 'storeId', 'ownerUid', 'name', 'category', 'sku',
           'stock', 'minStock', 'costUSD', 'priceUSD', 'unit', 'barcode',
-          'image', 'description', 'rating', 'turnoverRate', 'batchNumber',
+          'image', 'imageUrls', 'description', 'rating', 'turnoverRate', 'batchNumber',
           'supplier', 'location', 'expirationDate', 'storefrontProductId',
           'availableSizes', 'sizeGuide',
           'createdAt', 'updatedAt'
@@ -806,6 +824,7 @@ service cloud.firestore {
         data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 30 &&
         data.barcode is string && data.barcode.size() <= 80 &&
         (!('image' in data) || (data.image is string && data.image.size() <= 150000)) &&
+        (!('imageUrls' in data) || isValidImageUrlList(data.imageUrls)) &&
         (!('description' in data) || (data.description is string && data.description.size() <= 1000)) &&
         (!('rating' in data) || (data.rating is number && data.rating >= 1 && data.rating <= 5)) &&
         (!('turnoverRate' in data) || data.turnoverRate in ['Alta', 'Media', 'Baja']) &&
@@ -1105,8 +1124,8 @@ service cloud.firestore {
              (('warehousePosEnabled' in incoming()) && ('warehousePosEnabled' in existing()) && incoming().warehousePosEnabled == existing().warehousePosEnabled)) &&
             (!('referralCode' in existing()) || ('referralCode' in incoming() && incoming().referralCode == existing().referralCode)) &&
             incoming().diff(existing()).affectedKeys().hasOnly([
-              'storeName', 'slug', 'registeredOwnerName', 'rif', 'logoUrl',
-              'businessWhatsapp', 'category', 'description', 'socialLinks',
+              'storeName', 'slug', 'registeredOwnerName', 'rif', 'logoUrl', 'bannerUrl',
+              'businessWhatsapp', 'category', 'description', 'physicalAddress', 'businessHours', 'socialLinks',
               'nationalShippingEnabled', 'nationalCouriers',
               'localDeliveryEnabled', 'localDeliveryFeeUSD', 'localDeliveryZone',
               'pickupEnabled', 'clothingSizesEnabled', 'defaultClothingSizes',
@@ -1383,7 +1402,7 @@ service cloud.firestore {
               get(/databases/$(database)/documents/stores/$(storeId)).data.ownerUid == request.auth.uid &&
               incoming().diff(existing()).affectedKeys().hasOnly([
                 'name', 'description', 'priceUSD', 'costUSD', 'rating',
-                'reviewCount', 'imageUrl', 'category', 'sku', 'stock',
+                'reviewCount', 'imageUrl', 'imageUrls', 'category', 'sku', 'stock',
                 'minStock', 'unit', 'availableSizes', 'sizeGuide',
                 'isActive', 'updatedAt'
               ])

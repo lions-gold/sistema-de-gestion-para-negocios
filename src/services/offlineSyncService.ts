@@ -481,9 +481,21 @@ function stripLargeImagesForLocalStorage(value: unknown): unknown {
   const clone: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(obj)) {
     if (
+      k === 'imageUrls' &&
+      Array.isArray(v)
+    ) {
+      clone[k] = v
+        .map((item) =>
+          typeof item === 'string' && item.startsWith('data:image/') && item.length > 8000
+            ? ''
+            : item
+        )
+        .filter((item) => Boolean(item));
+    } else if (
       (k === 'image' ||
         k === 'imageUrl' ||
         k === 'logoUrl' ||
+        k === 'bannerUrl' ||
         k === 'proofImageUrl' ||
         k === 'qrImageUrl' ||
         k === 'binanceQrUrl' ||

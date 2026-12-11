@@ -6,6 +6,7 @@ export interface PortableInventoryItem {
   nombre: string;
   descripcion: string;
   foto: string;
+  fotos?: string[];
   precioUSD: number;
   costoUSD: number;
   stock: number;
@@ -35,6 +36,7 @@ export function exportInventoryCatalogCSV(products: Product[]): void {
     'nombre',
     'descripcion',
     'foto',
+    'fotos',
     'precioUSD',
     'costoUSD',
     'stock',
@@ -51,11 +53,13 @@ export function exportInventoryCatalogCSV(products: Product[]): void {
     'guiaTallas',
   ];
 
-  const rows = products.map((p) =>
-    [
+  const rows = products.map((p) => {
+    const imgs = Array.from(new Set([p.image, ...(p.imageUrls || [])].filter((u): u is string => Boolean(u && u.trim()))));
+    return [
       escapeCsvCell(p.name),
       escapeCsvCell(p.description || ''),
-      escapeCsvCell(p.image || ''),
+      escapeCsvCell(imgs[0] || ''),
+      escapeCsvCell(imgs.join(' | ')),
       escapeCsvCell(p.priceUSD.toFixed(2)),
       escapeCsvCell(p.costUSD.toFixed(2)),
       escapeCsvCell(p.stock),
@@ -70,8 +74,8 @@ export function exportInventoryCatalogCSV(products: Product[]): void {
       escapeCsvCell(p.supplier || ''),
       escapeCsvCell((p.availableSizes || []).join(' | ')),
       escapeCsvCell(p.sizeGuide || ''),
-    ].join(',')
-  );
+    ].join(',');
+  });
 
   const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
@@ -87,25 +91,29 @@ export function exportInventoryCatalogJSON(products: Product[]): void {
     plataforma: 'Smith Solutions E-Commerce',
     exportadoEl: new Date().toISOString(),
     totalProductos: products.length,
-    productos: products.map<PortableInventoryItem>((p) => ({
-      nombre: p.name,
-      descripcion: p.description || '',
-      foto: p.image || '',
-      precioUSD: p.priceUSD,
-      costoUSD: p.costUSD,
-      stock: p.stock,
-      minStock: p.minStock,
-      calificacion: p.rating ?? 5,
-      categoria: p.category,
-      sku: p.sku,
-      unidad: p.unit,
-      codigoBarras: p.barcode,
-      rotacion: p.turnoverRate || 'Media',
-      ubicacion: p.location || 'Depósito Principal',
-      proveedor: p.supplier || '',
-      tallas: p.availableSizes || [],
-      guiaTallas: p.sizeGuide || '',
-    })),
+    productos: products.map<PortableInventoryItem>((p) => {
+      const imgs = Array.from(new Set([p.image, ...(p.imageUrls || [])].filter((u): u is string => Boolean(u && u.trim()))));
+      return {
+        nombre: p.name,
+        descripcion: p.description || '',
+        foto: imgs[0] || '',
+        fotos: imgs,
+        precioUSD: p.priceUSD,
+        costoUSD: p.costUSD,
+        stock: p.stock,
+        minStock: p.minStock,
+        calificacion: p.rating ?? 5,
+        categoria: p.category,
+        sku: p.sku,
+        unidad: p.unit,
+        codigoBarras: p.barcode,
+        rotacion: p.turnoverRate || 'Media',
+        ubicacion: p.location || 'Depósito Principal',
+        proveedor: p.supplier || '',
+        tallas: p.availableSizes || [],
+        guiaTallas: p.sizeGuide || '',
+      };
+    }),
   };
 
   const blob = new Blob([JSON.stringify(payload, null, 2)], {
@@ -250,10 +258,23 @@ export function parseInventoryImportFile(
             ) || 5
           )
         );
+        const rawPrimary = String(item.foto || item.image || item.imageUrl || item.imagen || '').trim();
+        const rawGallery = Array.isArray(item.fotos ?? item.imageUrls ?? item.images)
+          ? (item.fotos ?? item.imageUrls ?? item.images) as unknown[]
+          : [];
+        const imgs = Array.from(
+          new Set(
+            [
+              ...rawGallery.map((u) => String(u || '').trim()),
+              ...(rawPrimary ? [rawPrimary] : []),
+            ].filter(Boolean)
+          )
+        ).slice(0, 8);
         return {
           name,
           description: String(item.descripcion || item.description || '').trim() || undefined,
-          image: String(item.foto || item.image || item.imageUrl || item.imagen || '').trim() || undefined,
+          image: imgs[0] || undefined,
+          imageUrls: imgs.length > 0 ? imgs : undefined,
           priceUSD,
           costUSD,
           stock: Math.max(0, Math.floor(Number(item.stock ?? item.cantidad ?? 10) || 0)),
@@ -284,6 +305,7 @@ export function parseInventoryImportFile(
 
   const cName = findCol(['nombre', 'name', 'producto']);
   const cDesc = findCol(['descripcion', 'description']);
+  const cPhotos = findCol(['fotos', 'imageurls', 'images', 'galeria']);
   const cPhoto = findCol(['foto', 'imageurl', 'image', 'imagen']);
   const cPrice = findCol(['preciousd', 'precio', 'priceusd', 'price']);
   const cCost = findCol(['costousd', 'costo', 'costusd']);
@@ -314,11 +336,15 @@ export function parseInventoryImportFile(
         1,
         Math.min(5, Number((val(cRating) || '5').replace(',', '.')) || 5)
       );
+      const primaryImg = val(cPhoto);
+      const galleryRaw = cPhotos >= 0 ? val(cPhotos).split(/[|\n]+/).map((s) => s.trim()).filter(Boolean) : [];
+      const imgs = Array.from(new Set([...galleryRaw, ...(primaryImg ? [primaryImg] : [])])).slice(0, 8);
 
       return {
         name,
         description: val(cDesc) || undefined,
-        image: val(cPhoto) || undefined,
+        image: imgs[0] || undefined,
+        imageUrls: imgs.length > 0 ? imgs : undefined,
         priceUSD,
         costUSD,
         stock: Math.max(0, Math.floor(Number(val(cStock) || '10') || 0)),

@@ -29,6 +29,9 @@ import {
   QrCode,
   Maximize2,
   ExternalLink,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
 } from 'lucide-react';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { auth } from '../firebase';
@@ -44,6 +47,7 @@ import {
 import {
   createStoreOrderInCloud,
   fetchStoreByIdOrSlug,
+  getProductImages,
   signInWithGoogleAccount,
   subscribeActiveStores,
   subscribePublicStorePaymentMethods,
@@ -152,6 +156,8 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
   const [productSizeFilter, setProductSizeFilter] = useState<string>('all');
   const [selectedSizesByProduct, setSelectedSizesByProduct] = useState<Record<string, string>>({});
   const [quickViewProduct, setQuickViewProduct] = useState<StoreProduct | null>(null);
+  const [cardImageIndexByProduct, setCardImageIndexByProduct] = useState<Record<string, number>>({});
+  const [quickViewImageIndex, setQuickViewImageIndex] = useState(0);
   const [failedImageKeys, setFailedImageKeys] = useState<Record<string, boolean>>({});
   const [user, setUser] = useState<User | null>(auth.currentUser);
   const [zoomQrData, setZoomQrData] = useState<{
@@ -1131,22 +1137,33 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
             Boolean(selectedStore.clothingSizesEnabled) ||
             isFashionOrApparelCategory(selectedStore.category) ||
             availableStoreSizes.length > 0;
-          const heroBackdrop = isApparelStore ? fashionBoutiqueImg : editorialStorefrontImg;
+          const defaultBackdrop = isApparelStore ? fashionBoutiqueImg : editorialStorefrontImg;
+          const heroBackdrop =
+            selectedStore.bannerUrl && !failedImageKeys[`store-hero-${selectedStore.id}`]
+              ? selectedStore.bannerUrl
+              : defaultBackdrop;
           return (
             <div className="relative overflow-hidden aurora-glass-deep aurora-enter rounded-2xl min-w-0 shadow-2xl">
               <div className="relative h-36 sm:h-44 w-full overflow-hidden bg-[#0B0F1E]">
-                {!failedImageKeys[`store-hero-${selectedStore.id}`] ? (
+                {!failedImageKeys[`store-hero-fallback-${selectedStore.id}`] ? (
                   <img
                     src={heroBackdrop}
                     alt={selectedStore.storeName}
                     referrerPolicy="no-referrer"
-                    onError={() =>
-                      setFailedImageKeys((prev) => ({
-                        ...prev,
-                        [`store-hero-${selectedStore.id}`]: true,
-                      }))
-                    }
-                    className="w-full h-full object-cover object-center opacity-50"
+                    onError={() => {
+                      if (selectedStore.bannerUrl && !failedImageKeys[`store-hero-${selectedStore.id}`]) {
+                        setFailedImageKeys((prev) => ({
+                          ...prev,
+                          [`store-hero-${selectedStore.id}`]: true,
+                        }));
+                      } else {
+                        setFailedImageKeys((prev) => ({
+                          ...prev,
+                          [`store-hero-fallback-${selectedStore.id}`]: true,
+                        }));
+                      }
+                    }}
+                    className="w-full h-full object-cover object-center opacity-55"
                   />
                 ) : (
                   <div className="w-full h-full bg-gradient-to-br from-[#141A33] via-[#0B0F1E] to-[#141A33]" />
@@ -1268,6 +1285,24 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                           )}
                           <MapPin className="w-3.5 h-3.5 text-[#8B5CF6]" />
                           {t.marketplace.localPickup}
+                        </span>
+                      )}
+                      {selectedStore.physicalAddress && (
+                        <span className="inline-flex items-center gap-1.5 text-slate-300">
+                          {(selectedStore.nationalShippingEnabled || selectedStore.localDeliveryEnabled || selectedStore.pickupEnabled) && (
+                            <span className="text-slate-600" aria-hidden="true">·</span>
+                          )}
+                          <MapPin className="w-3.5 h-3.5 text-[#22D3EE]" />
+                          <span>{selectedStore.physicalAddress}</span>
+                        </span>
+                      )}
+                      {selectedStore.businessHours && (
+                        <span className="inline-flex items-center gap-1.5 text-slate-300">
+                          {(selectedStore.nationalShippingEnabled || selectedStore.localDeliveryEnabled || selectedStore.pickupEnabled || selectedStore.physicalAddress) && (
+                            <span className="text-slate-600" aria-hidden="true">·</span>
+                          )}
+                          <Clock className="w-3.5 h-3.5 text-[#34D399]" />
+                          <span>{selectedStore.businessHours}</span>
                         </span>
                       )}
                     </div>
@@ -1550,6 +1585,17 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
               const qtyInCart = getProductQtyInCart(product.id, activeCart);
               const remainingStock =
                 product.stock > 0 ? Math.max(0, product.stock - qtyInCart) : 0;
+              const productImages = getProductImages(product);
+              const cardImgIdx =
+                productImages.length > 0
+                  ? Math.min(cardImageIndexByProduct[product.id] ?? 0, productImages.length - 1)
+                  : 0;
+              const cardImgSrc = productImages[cardImgIdx] || '';
+
+              const openProductQuickView = () => {
+                setQuickViewImageIndex(cardImgIdx);
+                setQuickViewProduct(product);
+              };
 
               return (
                 <div
@@ -1557,18 +1603,18 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                   className="aurora-card aurora-enter rounded-2xl overflow-hidden flex flex-col transition-all duration-200 group"
                 >
                   <div
-                    onClick={() => setQuickViewProduct(product)}
+                    onClick={openProductQuickView}
                     className="aspect-[4/3] bg-[#0B0F1E]/75 relative overflow-hidden flex items-center justify-center cursor-pointer"
                   >
-                    {product.imageUrl && !failedImageKeys[`prod-${product.id}`] ? (
+                    {cardImgSrc && !failedImageKeys[`prod-${product.id}-${cardImgIdx}`] ? (
                       <img
-                        src={product.imageUrl}
+                        src={cardImgSrc}
                         alt={product.name}
                         referrerPolicy="no-referrer"
                         onError={() =>
                           setFailedImageKeys((prev) => ({
                             ...prev,
-                            [`prod-${product.id}`]: true,
+                            [`prod-${product.id}-${cardImgIdx}`]: true,
                           }))
                         }
                         className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500"
@@ -1586,11 +1632,70 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                         {translateCategoryLabel(product.category, lang)}
                       </span>
                     )}
+                    {productImages.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setCardImageIndexByProduct((prev) => ({
+                              ...prev,
+                              [product.id]:
+                                (cardImgIdx - 1 + productImages.length) % productImages.length,
+                            }));
+                          }}
+                          className="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-[#0B0F1E]/80 backdrop-blur-md border border-white/15 hover:border-[#22D3EE]/60 text-slate-100 flex items-center justify-center opacity-85 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity cursor-pointer"
+                          aria-label={tr('Foto anterior', 'Previous photo', '上一张')}
+                        >
+                          <ChevronLeft className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setCardImageIndexByProduct((prev) => ({
+                              ...prev,
+                              [product.id]: (cardImgIdx + 1) % productImages.length,
+                            }));
+                          }}
+                          className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-[#0B0F1E]/80 backdrop-blur-md border border-white/15 hover:border-[#22D3EE]/60 text-slate-100 flex items-center justify-center opacity-85 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity cursor-pointer"
+                          aria-label={tr('Siguiente foto', 'Next photo', '下一张')}
+                        >
+                          <ChevronRight className="w-4 h-4" />
+                        </button>
+                        <div className="absolute inset-x-0 bottom-2 px-3 flex items-center justify-between pointer-events-none">
+                          <div className="flex items-center gap-1 pointer-events-auto">
+                            {productImages.map((_, dotIdx) => (
+                              <button
+                                key={dotIdx}
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setCardImageIndexByProduct((prev) => ({
+                                    ...prev,
+                                    [product.id]: dotIdx,
+                                  }));
+                                }}
+                                aria-label={`${tr('Foto', 'Photo', '图片')} ${dotIdx + 1}`}
+                                className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                                  dotIdx === cardImgIdx
+                                    ? 'w-4 bg-[#22D3EE]'
+                                    : 'w-1.5 bg-white/45 hover:bg-white/80'
+                                }`}
+                              />
+                            ))}
+                          </div>
+                          <span className="px-1.5 py-0.5 rounded bg-[#0B0F1E]/85 border border-white/15 text-[10px] font-mono text-slate-200 tabular-nums">
+                            {cardImgIdx + 1}/{productImages.length}
+                          </span>
+                        </div>
+                      </>
+                    )}
                     <button
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        setQuickViewProduct(product);
+                        openProductQuickView();
                       }}
                       className="absolute top-2.5 right-2.5 w-8 h-8 rounded-xl bg-[#0B0F1E]/85 backdrop-blur-md border border-[#22D3EE]/25 hover:border-[#22D3EE]/60 text-slate-200 hover:text-[#22D3EE] flex items-center justify-center transition-colors cursor-pointer"
                       title={tr('Vista rápida y tallas', 'Quick view & sizes', '快速查看与尺码')}
@@ -1604,7 +1709,7 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
                     <div className="space-y-1.5">
                       {renderStars(product.rating)}
                       <h3
-                        onClick={() => setQuickViewProduct(product)}
+                        onClick={openProductQuickView}
                         className="text-sm font-bold text-[#F1F5F9] group-hover:text-[#22D3EE] transition-colors line-clamp-2 font-display cursor-pointer"
                       >
                         {product.name}
@@ -1703,7 +1808,12 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
         )}
 
         {/* Quick View PDP Modal */}
-        {quickViewProduct && (
+        {quickViewProduct && (() => {
+          const qvImages = getProductImages(quickViewProduct);
+          const qvActiveIdx =
+            qvImages.length > 0 ? Math.min(quickViewImageIndex, qvImages.length - 1) : 0;
+          const qvCurrentSrc = qvImages[qvActiveIdx] || '';
+          return (
           <div
             className="fixed inset-0 z-[75] bg-[#0B0F1E]/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
             onClick={() => setQuickViewProduct(null)}
@@ -1713,22 +1823,77 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
               onClick={(e) => e.stopPropagation()}
             >
               <div className="grid grid-cols-1 md:grid-cols-12">
-                <div className="md:col-span-5 bg-[#0B0F1E]/80 relative aspect-[4/3] md:aspect-auto md:min-h-[340px] flex items-center justify-center">
-                  {quickViewProduct.imageUrl && !failedImageKeys[`prod-${quickViewProduct.id}`] ? (
-                    <img
-                      src={quickViewProduct.imageUrl}
-                      alt={quickViewProduct.name}
-                      referrerPolicy="no-referrer"
-                      onError={() =>
-                        setFailedImageKeys((prev) => ({
-                          ...prev,
-                          [`prod-${quickViewProduct.id}`]: true,
-                        }))
-                      }
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <Package className="w-14 h-14 text-[#22D3EE]/45" />
+                <div className="md:col-span-5 bg-[#0B0F1E]/80 flex flex-col">
+                  <div className="relative aspect-[4/3] md:aspect-auto md:flex-1 md:min-h-[300px] flex items-center justify-center overflow-hidden">
+                    {qvCurrentSrc && !failedImageKeys[`prod-${quickViewProduct.id}-${qvActiveIdx}`] ? (
+                      <img
+                        src={qvCurrentSrc}
+                        alt={`${quickViewProduct.name} (${qvActiveIdx + 1}/${qvImages.length})`}
+                        referrerPolicy="no-referrer"
+                        onError={() =>
+                          setFailedImageKeys((prev) => ({
+                            ...prev,
+                            [`prod-${quickViewProduct.id}-${qvActiveIdx}`]: true,
+                          }))
+                        }
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <Package className="w-14 h-14 text-[#22D3EE]/45" />
+                    )}
+                    {qvImages.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setQuickViewImageIndex(
+                              (qvActiveIdx - 1 + qvImages.length) % qvImages.length
+                            )
+                          }
+                          className="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[#0B0F1E]/85 backdrop-blur-md border border-white/15 hover:border-[#22D3EE]/60 text-slate-100 flex items-center justify-center cursor-pointer"
+                          aria-label={tr('Foto anterior', 'Previous photo', '上一张')}
+                        >
+                          <ChevronLeft className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setQuickViewImageIndex((qvActiveIdx + 1) % qvImages.length)
+                          }
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[#0B0F1E]/85 backdrop-blur-md border border-white/15 hover:border-[#22D3EE]/60 text-slate-100 flex items-center justify-center cursor-pointer"
+                          aria-label={tr('Siguiente foto', 'Next photo', '下一张')}
+                        >
+                          <ChevronRight className="w-4 h-4" />
+                        </button>
+                        <span className="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-[#0B0F1E]/90 border border-white/15 text-[11px] font-mono text-slate-100 tabular-nums">
+                          {qvActiveIdx + 1} / {qvImages.length}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                  {qvImages.length > 1 && (
+                    <div className="p-2.5 bg-[#0B0F1E]/95 border-t border-white/[0.08] flex items-center gap-2 overflow-x-auto">
+                      {qvImages.map((thumbSrc, thumbIdx) => (
+                        <button
+                          key={`${thumbIdx}-${thumbSrc.slice(0, 24)}`}
+                          type="button"
+                          onClick={() => setQuickViewImageIndex(thumbIdx)}
+                          className={`w-12 h-12 rounded-lg overflow-hidden shrink-0 border transition-all cursor-pointer ${
+                            thumbIdx === qvActiveIdx
+                              ? 'ring-2 ring-[#22D3EE] border-[#22D3EE] opacity-100'
+                              : 'border-white/15 opacity-60 hover:opacity-100'
+                          }`}
+                          aria-label={`${tr('Ver foto', 'View photo', '查看图片')} ${thumbIdx + 1}`}
+                        >
+                          <img
+                            src={thumbSrc}
+                            alt={`${quickViewProduct.name} ${thumbIdx + 1}`}
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover"
+                          />
+                        </button>
+                      ))}
+                    </div>
                   )}
                 </div>
 
@@ -1868,7 +2033,8 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
               </div>
             </div>
           </div>
-        )}
+          );
+        })()}
 
         {/* Per-Store Shopping Cart & Custom Invoice Checkout Modal/Drawer */}
         {isCartOpen && (
@@ -2884,7 +3050,11 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
           {filteredStores.map((store) => {
             const isApparel =
               Boolean(store.clothingSizesEnabled) || isFashionOrApparelCategory(store.category);
-            const coverImg = isApparel ? fashionBoutiqueImg : editorialStorefrontImg;
+            const defaultCoverImg = isApparel ? fashionBoutiqueImg : editorialStorefrontImg;
+            const coverImg =
+              store.bannerUrl && !failedImageKeys[`card-cover-${store.id}`]
+                ? store.bannerUrl
+                : defaultCoverImg;
             return (
               <div
                 key={store.id}

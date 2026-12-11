@@ -132,12 +132,17 @@ export function makeSafeDocId(prefix: string): string {
 }
 
 /**
- * Compresses an uploaded image file to JPEG DataURL (max 420px, <= ~60KB) so it safely fits Firestore limits (< 150KB)
+export const MAX_PRODUCT_IMAGES = 8;
+export const MAX_PRODUCT_IMAGES_TOTAL_BYTES = 650000;
+
+/**
+ * Compresses an uploaded image file to JPEG DataURL (default <= ~145KB, or custom maxBytes) so it safely fits Firestore limits
  */
 export function compressImageFileToDataURL(
   file: File,
   maxDimension = 420,
-  quality = 0.72
+  quality = 0.72,
+  maxBytes = 145000
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -169,11 +174,15 @@ export function compressImageFileToDataURL(
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         let dataUrl = canvas.toDataURL('image/jpeg', quality);
-        if (dataUrl.length > 140000) {
-          dataUrl = canvas.toDataURL('image/jpeg', 0.48);
+        const targetCap = Math.max(25000, Math.min(145000, maxBytes));
+        if (dataUrl.length > targetCap) {
+          dataUrl = canvas.toDataURL('image/jpeg', 0.56);
         }
-        if (dataUrl.length > 145000) {
-          dataUrl = canvas.toDataURL('image/jpeg', 0.34);
+        if (dataUrl.length > targetCap) {
+          dataUrl = canvas.toDataURL('image/jpeg', 0.42);
+        }
+        if (dataUrl.length > targetCap) {
+          dataUrl = canvas.toDataURL('image/jpeg', 0.30);
         }
         resolve(dataUrl);
       };
@@ -181,6 +190,68 @@ export function compressImageFileToDataURL(
     };
     reader.readAsDataURL(file);
   });
+}
+
+export const MAX_PRODUCT_IMAGES = 8;
+export const MAX_PRODUCT_IMAGES_TOTAL_BYTES = 650000;
+
+function splitImageListInput(raw: unknown): string[] {
+  if (Array.isArray(raw)) {
+    return raw.map((item) => String(item || '').trim()).filter(Boolean);
+  }
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (!trimmed) return [];
+    if (trimmed.startsWith('data:image/')) {
+      return trimmed.includes('|') || trimmed.includes('\n')
+        ? trimmed.split(/[|\n]+/).map((s) => s.trim()).filter(Boolean)
+        : [trimmed];
+    }
+    return trimmed.split(/[|\n]+/).map((s) => s.trim()).filter(Boolean);
+  }
+  return [];
+}
+
+export function normalizeProductImagesPayload(
+  primaryUrl?: unknown,
+  galleryUrls?: unknown
+): string[] {
+  const candidates: string[] = [];
+  const galleryList = splitImageListInput(galleryUrls);
+  const primary = typeof primaryUrl === 'string' ? primaryUrl.trim() : '';
+
+  if (galleryList.length > 0) {
+    candidates.push(...galleryList);
+    if (primary && !galleryList.includes(primary)) {
+      candidates.unshift(primary);
+    }
+  } else if (primary) {
+    candidates.push(primary);
+  }
+
+  const seen = new Set<string>();
+  const out: string[] = [];
+  let totalBytes = 0;
+
+  for (const raw of candidates) {
+    const clean = raw.trim();
+    if (!clean || clean.length > 150000) continue;
+    if (seen.has(clean)) continue;
+    if (totalBytes + clean.length > MAX_PRODUCT_IMAGES_TOTAL_BYTES) continue;
+    seen.add(clean);
+    out.push(clean);
+    totalBytes += clean.length;
+    if (out.length >= MAX_PRODUCT_IMAGES) break;
+  }
+
+  return out;
+}
+
+export function getProductImages(
+  product?: { imageUrl?: string; image?: string; imageUrls?: string[] } | null
+): string[] {
+  if (!product) return [];
+  return normalizeProductImagesPayload(product.imageUrl || product.image, product.imageUrls);
 }
 
 // -----------------------------------------------------------------------------
@@ -1116,9 +1187,12 @@ export interface StoreRegistrationInput {
   registeredOwnerName: string;
   rif?: string;
   logoUrl?: string;
+  bannerUrl?: string;
   businessWhatsapp: string;
   category?: string;
   description?: string;
+  physicalAddress?: string;
+  businessHours?: string;
   socialLinks?: StoreSocialLinks;
   nationalShippingEnabled: boolean;
   nationalCouriers?: string;
@@ -1214,9 +1288,14 @@ function buildCleanStoreOptionalFields(input: Partial<StoreRegistrationInput>): 
   const optional: Record<string, unknown> = {};
   if (input.rif && input.rif.trim()) optional.rif = input.rif.trim().slice(0, 30);
   if (input.logoUrl && input.logoUrl.trim()) optional.logoUrl = input.logoUrl.trim().slice(0, 150000);
+  if (input.bannerUrl && input.bannerUrl.trim()) optional.bannerUrl = input.bannerUrl.trim().slice(0, 150000);
   if (input.category && input.category.trim()) optional.category = input.category.trim().slice(0, 60);
   if (input.description && input.description.trim())
     optional.description = input.description.trim().slice(0, 500);
+  if (input.physicalAddress && input.physicalAddress.trim())
+    optional.physicalAddress = input.physicalAddress.trim().slice(0, 220);
+  if (input.businessHours && input.businessHours.trim())
+    optional.businessHours = input.businessHours.trim().slice(0, 120);
   const cleanSocial = sanitizeSocialLinksMap(input.socialLinks);
   if (cleanSocial) {
     optional.socialLinks = cleanSocial;
@@ -1364,6 +1443,18 @@ export async function updateStoreTenantByOwner(
 ): Promise<void> {
   const path = `stores/${store.id}`;
   const cleanName = (updates.storeName ?? store.storeName).trim().slice(0, 100);
+  const cleanOwner = (updates.registeredOwnerName ?? store.registeredOwnerName).trim().slice(0, 100);
+  const cleanWhatsapp = (updates.businessWhatsapp ?? store.businessWhatsapp).trim().slice(0, 25);
+
+  if (cleanName.length < 2) {
+    throw new Error('El nombre de la tienda debe tener al menos 2 caracteres.');
+  }
+  if (cleanOwner.length < 2) {
+    throw new Error('El nombre del titular debe tener al menos 2 caracteres.');
+  }
+  if (cleanWhatsapp.length < 7) {
+    throw new Error('Ingresa un número de WhatsApp comercial válido (mínimo 7 dígitos).');
+  }
 
   let nextSlug = store.slug;
   if (updates.slug !== undefined) {
@@ -1387,12 +1478,17 @@ export async function updateStoreTenantByOwner(
 
   const optionalMerged: StoreRegistrationInput = {
     storeName: cleanName,
-    registeredOwnerName: (updates.registeredOwnerName ?? store.registeredOwnerName).trim().slice(0, 100),
+    registeredOwnerName: cleanOwner,
     rif: updates.rif !== undefined ? updates.rif : store.rif,
     logoUrl: updates.logoUrl !== undefined ? updates.logoUrl : store.logoUrl,
-    businessWhatsapp: (updates.businessWhatsapp ?? store.businessWhatsapp).trim().slice(0, 25),
+    bannerUrl: updates.bannerUrl !== undefined ? updates.bannerUrl : store.bannerUrl,
+    businessWhatsapp: cleanWhatsapp,
     category: updates.category !== undefined ? updates.category : store.category,
     description: updates.description !== undefined ? updates.description : store.description,
+    physicalAddress:
+      updates.physicalAddress !== undefined ? updates.physicalAddress : store.physicalAddress,
+    businessHours:
+      updates.businessHours !== undefined ? updates.businessHours : store.businessHours,
     socialLinks: updates.socialLinks !== undefined ? updates.socialLinks : store.socialLinks,
     nationalShippingEnabled:
       updates.nationalShippingEnabled ?? store.nationalShippingEnabled,
@@ -1625,8 +1721,23 @@ export async function adminUpdateStoreAndOwner(
     ownerEmail: string;
     businessWhatsapp: string;
     storeName: string;
+    slug?: string;
     rif?: string;
     category?: string;
+    description?: string;
+    physicalAddress?: string;
+    businessHours?: string;
+    logoUrl?: string;
+    bannerUrl?: string;
+    socialLinks?: StoreSocialLinks;
+    status?: StoreStatus;
+    warehousePosEnabled?: boolean;
+    nationalShippingEnabled?: boolean;
+    nationalCouriers?: string;
+    localDeliveryEnabled?: boolean;
+    localDeliveryFeeUSD?: number;
+    localDeliveryZone?: string;
+    pickupEnabled?: boolean;
   },
   existingClaim?: StoreOwnerClaim | null
 ): Promise<void> {
@@ -1642,22 +1753,89 @@ export async function adminUpdateStoreAndOwner(
     throw new Error('Ingresa un correo electrónico válido para el dueño.');
   }
 
+  let nextSlug = store.slug;
+  if (updates.slug !== undefined) {
+    const normalized = normalizeStoreSubdomainSlug(updates.slug);
+    if (normalized && normalized !== store.slug) {
+      const validity = isValidStoreSubdomainSlug(normalized);
+      if (!validity.valid) {
+        throw new Error(
+          validity.reason === 'reserved'
+            ? `El identificador "/@${normalized}" está reservado por la plataforma. Elige otro.`
+            : 'El enlace de perfil debe tener entre 2 y 60 caracteres (solo letras minúsculas, números y guiones).'
+        );
+      }
+      const available = await isStoreSlugAvailable(normalized, store.id);
+      if (!available) {
+        throw new Error(`El enlace "${normalized}" ya está ocupado por otra tienda activa.`);
+      }
+      nextSlug = normalized;
+    }
+  }
+
+  const optionalMerged: StoreRegistrationInput = {
+    storeName: cleanStoreName,
+    registeredOwnerName: cleanOwnerName,
+    rif: updates.rif !== undefined ? updates.rif : store.rif,
+    logoUrl: updates.logoUrl !== undefined ? updates.logoUrl : store.logoUrl,
+    bannerUrl: updates.bannerUrl !== undefined ? updates.bannerUrl : store.bannerUrl,
+    businessWhatsapp: cleanWhatsapp,
+    category: updates.category !== undefined ? updates.category : store.category,
+    description: updates.description !== undefined ? updates.description : store.description,
+    physicalAddress:
+      updates.physicalAddress !== undefined ? updates.physicalAddress : store.physicalAddress,
+    businessHours:
+      updates.businessHours !== undefined ? updates.businessHours : store.businessHours,
+    socialLinks: updates.socialLinks !== undefined ? updates.socialLinks : store.socialLinks,
+    nationalShippingEnabled:
+      updates.nationalShippingEnabled ?? store.nationalShippingEnabled,
+    nationalCouriers:
+      updates.nationalCouriers !== undefined ? updates.nationalCouriers : store.nationalCouriers,
+    localDeliveryEnabled: updates.localDeliveryEnabled ?? store.localDeliveryEnabled,
+    localDeliveryFeeUSD:
+      updates.localDeliveryFeeUSD !== undefined
+        ? updates.localDeliveryFeeUSD
+        : store.localDeliveryFeeUSD,
+    localDeliveryZone:
+      updates.localDeliveryZone !== undefined ? updates.localDeliveryZone : store.localDeliveryZone,
+    pickupEnabled: updates.pickupEnabled ?? store.pickupEnabled,
+    clothingSizesEnabled: store.clothingSizesEnabled,
+    defaultClothingSizes: store.defaultClothingSizes,
+  };
+
+  const nextStorePayload: Record<string, unknown> = {
+    id: store.id,
+    slug: nextSlug,
+    ownerUid: store.ownerUid,
+    storeName: cleanStoreName,
+    registeredOwnerName: cleanOwnerName,
+    businessWhatsapp: cleanWhatsapp,
+    status: updates.status ?? store.status,
+    subscriptionPriceUSD: 25,
+    nationalShippingEnabled: optionalMerged.nationalShippingEnabled,
+    localDeliveryEnabled: optionalMerged.localDeliveryEnabled,
+    pickupEnabled: optionalMerged.pickupEnabled,
+    ...(updates.warehousePosEnabled !== undefined
+      ? { warehousePosEnabled: updates.warehousePosEnabled }
+      : store.warehousePosEnabled !== undefined
+        ? { warehousePosEnabled: store.warehousePosEnabled }
+        : {}),
+    ...(store.referralCode ? { referralCode: store.referralCode } : {}),
+    ...(store.referredByCode ? { referredByCode: store.referredByCode } : {}),
+    ...(store.referredByStoreId ? { referredByStoreId: store.referredByStoreId } : {}),
+    ...(store.referredByStoreName ? { referredByStoreName: store.referredByStoreName } : {}),
+    ...(store.referralRewardGranted !== undefined
+      ? { referralRewardGranted: store.referralRewardGranted }
+      : {}),
+    ...buildCleanStoreOptionalFields(optionalMerged),
+    createdAt: store.createdAt,
+    updatedAt: serverTimestamp(),
+  };
+
   const path = `stores/${store.id}`;
   try {
     const batch = writeBatch(db);
-    const storePatch: Record<string, unknown> = {
-      registeredOwnerName: cleanOwnerName,
-      storeName: cleanStoreName,
-      businessWhatsapp: cleanWhatsapp,
-      updatedAt: serverTimestamp(),
-    };
-    if (updates.rif !== undefined) {
-      storePatch.rif = updates.rif.trim().slice(0, 30);
-    }
-    if (updates.category !== undefined && updates.category.trim()) {
-      storePatch.category = updates.category.trim().slice(0, 60);
-    }
-    batch.update(doc(db, 'stores', store.id), storePatch);
+    batch.set(doc(db, 'stores', store.id), nextStorePayload);
 
     const accountRef = doc(db, 'stores', store.id, 'private', 'account');
     const accountSnap = await getDoc(accountRef);
@@ -2180,6 +2358,7 @@ export interface StoreProductInput {
   rating: number;
   reviewCount?: number;
   imageUrl?: string;
+  imageUrls?: string[];
   category?: string;
   sku?: string;
   stock: number;
@@ -2238,8 +2417,10 @@ function buildProductFirestoreDoc(
   if (typeof input.reviewCount === 'number' && input.reviewCount >= 0) {
     payload.reviewCount = Math.floor(input.reviewCount);
   }
-  if (input.imageUrl && input.imageUrl.trim()) {
-    payload.imageUrl = input.imageUrl.trim().slice(0, 150000);
+  const cleanImages = normalizeProductImagesPayload(input.imageUrl, input.imageUrls);
+  if (cleanImages.length > 0) {
+    payload.imageUrl = cleanImages[0];
+    payload.imageUrls = cleanImages;
   }
   if (input.category && input.category.trim()) {
     payload.category = input.category.trim().slice(0, 60);
@@ -2368,6 +2549,7 @@ export interface PortableProductRecord {
   precioUSD: number;
   calificacionEstrellas: number;
   foto: string;
+  fotos?: string[];
   categoria?: string;
   sku?: string;
   stock: number;
@@ -2378,20 +2560,24 @@ export interface PortableProductRecord {
 }
 
 export function exportProductsToJSON(store: StoreTenant, products: StoreProduct[]): void {
-  const records: PortableProductRecord[] = products.map((p) => ({
-    nombre: p.name,
-    descripcion: p.description,
-    precioUSD: p.priceUSD,
-    calificacionEstrellas: p.rating,
-    foto: p.imageUrl || '',
-    categoria: p.category || 'General',
-    sku: p.sku || '',
-    stock: p.stock,
-    costoUSD: p.costUSD ?? 0,
-    unidad: p.unit || 'und',
-    tallas: p.availableSizes || [],
-    guiaTallas: p.sizeGuide || '',
-  }));
+  const records: PortableProductRecord[] = products.map((p) => {
+    const imgs = getProductImages(p);
+    return {
+      nombre: p.name,
+      descripcion: p.description,
+      precioUSD: p.priceUSD,
+      calificacionEstrellas: p.rating,
+      foto: imgs[0] || '',
+      fotos: imgs,
+      categoria: p.category || 'General',
+      sku: p.sku || '',
+      stock: p.stock,
+      costoUSD: p.costUSD ?? 0,
+      unidad: p.unit || 'und',
+      tallas: p.availableSizes || [],
+      guiaTallas: p.sizeGuide || '',
+    };
+  });
   const blob = new Blob([JSON.stringify({ tienda: store.storeName, exportado: new Date().toISOString(), productos: records }, null, 2)], {
     type: 'application/json;charset=utf-8',
   });
@@ -2418,6 +2604,7 @@ export function exportProductsToCSV(store: StoreTenant, products: StoreProduct[]
     'precioUSD',
     'calificacionEstrellas',
     'foto',
+    'fotos',
     'categoria',
     'sku',
     'stock',
@@ -2426,13 +2613,15 @@ export function exportProductsToCSV(store: StoreTenant, products: StoreProduct[]
     'tallas',
     'guiaTallas',
   ];
-  const rows = products.map((p) =>
-    [
+  const rows = products.map((p) => {
+    const imgs = getProductImages(p);
+    return [
       escapeCsvCell(p.name),
       escapeCsvCell(p.description),
       escapeCsvCell(p.priceUSD),
       escapeCsvCell(p.rating),
-      escapeCsvCell(p.imageUrl || ''),
+      escapeCsvCell(imgs[0] || ''),
+      escapeCsvCell(imgs.join(' | ')),
       escapeCsvCell(p.category || 'General'),
       escapeCsvCell(p.sku || ''),
       escapeCsvCell(p.stock),
@@ -2440,8 +2629,8 @@ export function exportProductsToCSV(store: StoreTenant, products: StoreProduct[]
       escapeCsvCell(p.unit || 'und'),
       escapeCsvCell((p.availableSizes || []).join(' | ')),
       escapeCsvCell(p.sizeGuide || ''),
-    ].join(',')
-  );
+    ].join(',');
+  });
   const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
@@ -2509,27 +2698,34 @@ export function parseImportedDatabaseFile(
           ? parsed.products
           : [];
     return list
-      .map((item) => ({
-        name: String(item.nombre || item.name || item.producto || '').trim(),
-        description: String(item.descripcion || item.description || 'Producto importado').trim(),
-        priceUSD: Number(item.precioUSD ?? item.precio ?? item.priceUSD ?? item.price ?? 0) || 0,
-        costUSD:
-          item.costoUSD !== undefined || item.costUSD !== undefined
-            ? Number(item.costoUSD ?? item.costUSD) || 0
-            : undefined,
-        rating: Math.max(
-          1,
-          Math.min(5, Number(item.calificacionEstrellas ?? item.calificacion ?? item.rating ?? item.estrellas ?? 5) || 5)
-        ),
-        imageUrl: String(item.foto || item.imageUrl || item.imagen || item.image || '').trim(),
-        category: String(item.categoria || item.category || 'General').trim(),
-        sku: String(item.sku || '').trim(),
-        stock: Number(item.stock ?? item.cantidad ?? 10) || 0,
-        unit: String(item.unidad || item.unit || 'und').trim(),
-        availableSizes: normalizeSizesPayload(item.tallas ?? item.availableSizes ?? item.sizes),
-        sizeGuide: String(item.guiaTallas || item.sizeGuide || '').trim() || undefined,
-        isActive: true,
-      }))
+      .map((item) => {
+        const imgs = normalizeProductImagesPayload(
+          item.foto || item.imageUrl || item.imagen || item.image || '',
+          item.fotos ?? item.imageUrls ?? item.images
+        );
+        return {
+          name: String(item.nombre || item.name || item.producto || '').trim(),
+          description: String(item.descripcion || item.description || 'Producto importado').trim(),
+          priceUSD: Number(item.precioUSD ?? item.precio ?? item.priceUSD ?? item.price ?? 0) || 0,
+          costUSD:
+            item.costoUSD !== undefined || item.costUSD !== undefined
+              ? Number(item.costoUSD ?? item.costUSD) || 0
+              : undefined,
+          rating: Math.max(
+            1,
+            Math.min(5, Number(item.calificacionEstrellas ?? item.calificacion ?? item.rating ?? item.estrellas ?? 5) || 5)
+          ),
+          imageUrl: imgs[0] || '',
+          imageUrls: imgs.length > 0 ? imgs : undefined,
+          category: String(item.categoria || item.category || 'General').trim(),
+          sku: String(item.sku || '').trim(),
+          stock: Number(item.stock ?? item.cantidad ?? 10) || 0,
+          unit: String(item.unidad || item.unit || 'und').trim(),
+          availableSizes: normalizeSizesPayload(item.tallas ?? item.availableSizes ?? item.sizes),
+          sizeGuide: String(item.guiaTallas || item.sizeGuide || '').trim() || undefined,
+          isActive: true,
+        };
+      })
       .filter((p) => p.name.length > 0);
   }
 
@@ -2544,6 +2740,7 @@ export function parseImportedDatabaseFile(
   const iDesc = idx(['descripcion', 'description', 'detalle']);
   const iPrice = idx(['preciousd', 'precio', 'priceusd', 'price']);
   const iRating = idx(['calificacionestrellas', 'calificacion', 'rating', 'estrellas']);
+  const iPhotos = idx(['fotos', 'imageurls', 'images', 'galeria']);
   const iPhoto = idx(['foto', 'imageurl', 'imagen', 'image', 'url']);
   const iCat = idx(['categoria', 'category']);
   const iSku = idx(['sku', 'codigo']);
@@ -2558,12 +2755,17 @@ export function parseImportedDatabaseFile(
     .map((cols) => {
       const get = (colIndex: number) => (colIndex >= 0 && colIndex < cols.length ? cols[colIndex].trim() : '');
       const name = get(iName >= 0 ? iName : 0);
+      const imgs = normalizeProductImagesPayload(
+        get(iPhoto >= 0 ? iPhoto : 4),
+        iPhotos >= 0 ? get(iPhotos) : undefined
+      );
       return {
         name,
         description: get(iDesc >= 0 ? iDesc : 1) || 'Producto importado',
         priceUSD: Number(get(iPrice >= 0 ? iPrice : 2).replace(',', '.')) || 0,
         rating: Math.max(1, Math.min(5, Number(get(iRating >= 0 ? iRating : 3).replace(',', '.')) || 5)),
-        imageUrl: get(iPhoto >= 0 ? iPhoto : 4),
+        imageUrl: imgs[0] || '',
+        imageUrls: imgs.length > 0 ? imgs : undefined,
         category: get(iCat) || 'General',
         sku: get(iSku) || '',
         stock: Number(get(iStock)) || 10,
@@ -3357,8 +3559,10 @@ function buildWarehouseProductDoc(
     updatedAt: serverTimestamp(),
   };
 
-  if (product.image && product.image.trim()) {
-    payload.image = product.image.trim().slice(0, 150000);
+  const cleanImages = normalizeProductImagesPayload(product.image, product.imageUrls);
+  if (cleanImages.length > 0) {
+    payload.image = cleanImages[0];
+    payload.imageUrls = cleanImages;
   }
   if (product.description && product.description.trim()) {
     payload.description = product.description.trim().slice(0, 1000);
@@ -3563,7 +3767,8 @@ export async function syncWarehouseProductToStorefront(
       priceUSD: product.priceUSD,
       costUSD: product.costUSD,
       rating: product.rating ?? 5,
-      imageUrl: product.image,
+      imageUrl: getProductImages(product)[0],
+      imageUrls: getProductImages(product),
       category: product.category || 'General',
       sku: product.sku,
       stock: product.stock,
@@ -3637,7 +3842,8 @@ export async function syncAllWarehouseProductsToStorefront(
         priceUSD: prod.priceUSD,
         costUSD: prod.costUSD,
         rating: prod.rating ?? 5,
-        imageUrl: prod.image,
+        imageUrl: getProductImages(prod)[0],
+        imageUrls: getProductImages(prod),
         category: prod.category || 'General',
         sku: prod.sku,
         stock: prod.stock,
