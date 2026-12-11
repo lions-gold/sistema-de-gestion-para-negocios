@@ -191,7 +191,7 @@ export const VideoTutorialsSection: React.FC<VideoTutorialsProps> = ({
                   '该分类下暂无视频教程'
                 )}
           </h3>
-          <p className="text-xs text-zinc-400 max-w-md mx-auto">
+          <p className="text-xs text-[#94A3B8] max-w-md mx-auto">
             {videos.length === 0
               ? tr(
                   'El administrador está preparando las guías en video. Mientras tanto, puedes descargar la guía completa en PDF trilingüe arriba.',

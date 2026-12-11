@@ -23,7 +23,7 @@
     max-width: 100%;
     background-color: #0B0F1E;
     color: #F1F5F9;
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     line-height: 1.6;
     letter-spacing: 0.005em;
     -webkit-font-smoothing: antialiased;
@@ -42,7 +42,7 @@
   h5,
   h6,
   .font-display {
-    font-family: 'Sora', 'Inter', sans-serif;
+    font-family: 'Sora', 'Plus Jakarta Sans', sans-serif;
     font-weight: 600;
     letter-spacing: -0.02em;
   }
@@ -93,7 +93,6 @@
 
 @layer components {
   /* Aurora Digital Subtle Surface Canvas (soft ambient depth without heavy gridlines) */
-  .bg-obsidian-grid,
   .bg-aurora-canvas {
     background-image:
       radial-gradient(ellipse 80% 50% at 15% 0%, rgba(34, 211, 238, 0.08), transparent 65%),
@@ -101,8 +100,6 @@
   }
 
   /* Aurora Digital Glassmorphism Cards (#141A33 translucent + blur 14px + 1px cyan->violet gradient border + hover accent glow) */
-  .obsidian-surface,
-  .cyber-glass,
   .aurora-card {
     position: relative;
     background: linear-gradient(
@@ -122,8 +119,6 @@
       transform 250ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
-  .obsidian-surface::before,
-  .cyber-glass::before,
   .aurora-card::before {
     content: "";
     position: absolute;
@@ -146,14 +141,10 @@
     transition: opacity 250ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
-  .obsidian-surface:hover::before,
-  .cyber-glass:hover::before,
   .aurora-card:hover::before {
     opacity: 1;
   }
 
-  .obsidian-surface:hover,
-  .cyber-glass:hover,
   .aurora-card:hover {
     box-shadow:
       0 20px 48px -20px rgba(4, 7, 18, 0.9),
@@ -161,7 +152,6 @@
       0 0 24px -14px rgba(139, 92, 246, 0.22);
   }
 
-  .cyber-glass-deep,
   .aurora-glass-deep {
     position: relative;
     background: linear-gradient(
@@ -180,7 +170,6 @@
       box-shadow 250ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
-  .cyber-glass-deep::before,
   .aurora-glass-deep::before {
     content: "";
     position: absolute;
@@ -320,7 +309,6 @@
   }
 }
 
-.cyber-energy-aura,
 .aurora-energy-aura {
   animation: aurora-pulse 6s ease-in-out infinite;
 }

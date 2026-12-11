@@ -422,7 +422,7 @@ export const VECTOR_GUIDE_MEMORY_SUMMARY = `
 
 const CJK_CHAR_RE = /[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/;
 const FONT_FAMILY =
-  '"Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", "WenQuanYi Micro Hei", system-ui, -apple-system, sans-serif';
+  '"Plus Jakarta Sans", "Sora", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", "WenQuanYi Micro Hei", system-ui, -apple-system, sans-serif';
 
 interface WrappedToken {
   lines: string[];
@@ -568,35 +568,38 @@ function renderEditionPagesToCanvases(edition: LanguageGuideEdition): HTMLCanvas
 
   const paintHeaderBand = (isContinuation: boolean) => {
     const headerH = isContinuation ? 104 : 184;
-    ctx.fillStyle = '#09090b';
+    ctx.fillStyle = '#0B0F1E';
     ctx.fillRect(0, 0, 1240, headerH);
 
-    // Amber accent stripe
-    ctx.fillStyle = '#f59e0b';
+    // Aurora cyan-to-violet accent stripe
+    const stripeGrad = ctx.createLinearGradient(0, headerH, 1240, headerH);
+    stripeGrad.addColorStop(0, '#22D3EE');
+    stripeGrad.addColorStop(1, '#8B5CF6');
+    ctx.fillStyle = stripeGrad;
     ctx.fillRect(0, headerH, 1240, 6);
 
     // Language badge on top right
-    drawRoundedRect(ctx, 1240 - marginX - 156, 26, 156, 34, 8, '#1c1917', '#f59e0b', 1.5);
-    ctx.fillStyle = '#fbbf24';
+    drawRoundedRect(ctx, 1240 - marginX - 156, 26, 156, 34, 8, '#141A33', '#22D3EE', 1.5);
+    ctx.fillStyle = '#22D3EE';
     ctx.font = `700 16px ${FONT_FAMILY}`;
     ctx.textAlign = 'center';
     ctx.fillText(edition.languageName.toUpperCase(), 1240 - marginX - 78, 49);
     ctx.textAlign = 'left';
 
     if (isContinuation) {
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = '#F1F5F9';
       ctx.font = `700 22px ${FONT_FAMILY}`;
       ctx.fillText(edition.documentTitle, marginX, 48);
-      ctx.fillStyle = '#a1a1aa';
+      ctx.fillStyle = '#94A3B8';
       ctx.font = `500 15px ${FONT_FAMILY}`;
       ctx.fillText(edition.platformTag, marginX, 78);
       y = headerH + 34;
     } else {
-      ctx.fillStyle = '#fbbf24';
+      ctx.fillStyle = '#22D3EE';
       ctx.font = `700 15px ${FONT_FAMILY}`;
       ctx.fillText(edition.versionLabel, marginX, 44);
 
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = '#F1F5F9';
       ctx.font = `800 30px ${FONT_FAMILY}`;
       ctx.fillText(edition.documentTitle, marginX, 88);
 
@@ -665,9 +668,9 @@ function renderEditionPagesToCanvases(edition: LanguageGuideEdition): HTMLCanvas
     ensureSpace(sectionHeaderH + 130);
 
     // Section Banner Card
-    drawRoundedRect(ctx, marginX, y, maxContentW, sectionHeaderH, 12, '#f8fafc', '#e2e8f0', 1.5);
-    drawRoundedRect(ctx, marginX + 16, y + 16, 48, 44, 10, '#f59e0b');
-    ctx.fillStyle = '#09090b';
+    drawRoundedRect(ctx, marginX, y, maxContentW, sectionHeaderH, 12, '#f8fafc', '#cbd5e1', 1.5);
+    drawRoundedRect(ctx, marginX + 16, y + 16, 48, 44, 10, '#0B0F1E', '#22D3EE', 1.5);
+    ctx.fillStyle = '#22D3EE';
     ctx.font = `800 20px ${FONT_FAMILY}`;
     ctx.textAlign = 'center';
     ctx.fillText(section.code, marginX + 40, y + 45);
@@ -681,7 +684,7 @@ function renderEditionPagesToCanvases(edition: LanguageGuideEdition): HTMLCanvas
       ty += 28;
     }
 
-    ctx.fillStyle = '#b45309';
+    ctx.fillStyle = '#0e7490';
     ctx.font = `600 15px ${FONT_FAMILY}`;
     for (const l of subWrap.lines) {
       ctx.fillText(l, marginX + 80, ty);
@@ -701,8 +704,8 @@ function renderEditionPagesToCanvases(edition: LanguageGuideEdition): HTMLCanvas
       ensureSpace(cardH + 12);
 
       drawRoundedRect(ctx, marginX, y, maxContentW, cardH, 10, '#ffffff', '#e2e8f0', 1.2);
-      // Left gold indicator bar
-      ctx.fillStyle = '#f59e0b';
+      // Left Aurora cyan-violet indicator bar
+      ctx.fillStyle = '#0891b2';
       ctx.fillRect(marginX, y + 10, 5, cardH - 20);
 
       let cy = y + 30;
@@ -734,9 +737,9 @@ function renderEditionPagesToCanvases(edition: LanguageGuideEdition): HTMLCanvas
     const calloutH = 22 + highlightLines.length * 21 + 14;
     ensureSpace(calloutH + 22);
 
-    drawRoundedRect(ctx, marginX, y, maxContentW, calloutH, 10, '#fffbeb', '#fcd34d', 1.4);
+    drawRoundedRect(ctx, marginX, y, maxContentW, calloutH, 10, '#f0f9ff', '#67e8f9', 1.4);
     let hy = y + 28;
-    ctx.fillStyle = '#78350f';
+    ctx.fillStyle = '#0c4a6e';
     ctx.font = `600 14px ${FONT_FAMILY}`;
     for (const l of highlightLines) {
       ctx.fillText(l, marginX + 20, hy);

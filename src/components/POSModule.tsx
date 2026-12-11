@@ -815,28 +815,28 @@ export const POSModule: React.FC<POSModuleProps> = ({
               (selectedCustomMethod.accountDetails ||
                 selectedCustomMethod.instructions ||
                 selectedCustomMethod.qrImageUrl) && (
-              <div className="p-2.5 rounded-lg bg-slate-950/75 border border-emerald-400/25 text-[11px] space-y-2">
-                <div className="font-semibold text-emerald-300 flex items-center justify-between gap-2">
+              <div className="p-2.5 rounded-xl bg-[#0B0F1E]/82 border border-[#34D399]/30 text-[11px] space-y-2">
+                <div className="font-semibold text-[#34D399] flex items-center justify-between gap-2">
                   <span>
                     {tr('Datos configurados para cobrar', 'Configured receiving details', '已配置的收款信息')} (
                     {getMethodDisplayLabel(selectedCustomMethod.name)})
                   </span>
                   {selectedCustomMethod.currency && (
-                    <span className="font-mono text-zinc-400">{selectedCustomMethod.currency}</span>
+                    <span className="font-mono text-[#94A3B8]">{selectedCustomMethod.currency}</span>
                   )}
                 </div>
                 {selectedCustomMethod.accountHolder && (
-                  <div className="text-zinc-400">
+                  <div className="text-[#94A3B8]">
                     {tr('Titular:', 'Holder:', '户名：')} {selectedCustomMethod.accountHolder}
                   </div>
                 )}
                 {selectedCustomMethod.accountDetails && (
-                  <div className="text-zinc-200 font-mono whitespace-pre-line">
+                  <div className="text-[#F1F5F9] font-mono whitespace-pre-line">
                     {selectedCustomMethod.accountDetails}
                   </div>
                 )}
                 {selectedCustomMethod.instructions && (
-                  <div className="text-zinc-400">
+                  <div className="text-[#94A3B8]">
                     {translateCommonPaymentInstruction(selectedCustomMethod.instructions, lang)}
                   </div>
                 )}

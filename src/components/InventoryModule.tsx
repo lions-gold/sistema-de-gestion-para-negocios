@@ -975,7 +975,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                       {syncedProductsCount} / {products.length} {tr('publicados en Tienda', 'published to Store', '已发布至商店')}
                     </span>
                   </div>
-                  <p className="text-xs text-zinc-400 mt-0.5">
+                  <p className="text-xs text-[#94A3B8] mt-0.5">
                     {products.length === 0
                       ? tr(
                           'Tu almacén inicia vacío. Registra aquí tus productos manualmente o importa un CSV/JSON para abastecer tu Tienda Online.',
@@ -1579,7 +1579,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                 <tbody className="divide-y divide-white/[0.07]/80">
                   {filteredProducts.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="py-8 text-center text-zinc-400">
+                      <td colSpan={8} className="py-8 text-center text-[#94A3B8]">
                         {tr('No se encontraron productos coincidentes.', 'No matching products found.', '未找到匹配商品。')}
                       </td>
                     </tr>

@@ -52,10 +52,8 @@ export default defineConfig(({ mode }) => {
           enabled: false,
         },
         includeAssets: [
-          'favicon.svg',
           'icon.svg',
           'apple-touch-icon.png',
-          'smith-logo-animated.gif',
         ],
         manifest: {
           id: manifestStartUrl,
@@ -63,8 +61,8 @@ export default defineConfig(({ mode }) => {
           short_name: 'SmithSaaS',
           description:
             'Plataforma Multi-SaaS, almacenes, punto de venta multidivisa BCV y modo offline con recopilación local.',
-          theme_color: '#09090b',
-          background_color: '#09090b',
+          theme_color: '#0B0F1E',
+          background_color: '#0B0F1E',
           display: 'standalone',
           orientation: 'any',
           scope: manifestStartUrl,

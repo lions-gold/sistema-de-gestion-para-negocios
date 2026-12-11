@@ -299,13 +299,13 @@ export const MerchantVectorTab: React.FC<MerchantVectorTabProps> = ({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
           <div>
-            <label className="block text-zinc-400 mb-1">{tr('Idioma Principal', 'Primary Language', '主要语言')}</label>
+            <label className="block text-[#94A3B8] mb-1">{tr('Idioma Principal', 'Primary Language', '主要语言')}</label>
             <select
               value={config.idiomaPrincipal}
               onChange={(e) =>
                 setConfig((p) => ({ ...p, idiomaPrincipal: e.target.value as VectorLanguage }))
               }
-              className="w-full bg-slate-950/75 border border-cyan-400/20 focus:border-cyan-400 outline-none rounded-lg px-3 py-2 text-zinc-100"
+              className="w-full aurora-input rounded-lg px-3 py-2"
             >
               <option value="es">Español (ES)</option>
               <option value="en">English (EN)</option>
@@ -313,66 +313,66 @@ export const MerchantVectorTab: React.FC<MerchantVectorTabProps> = ({
             </select>
           </div>
           <div>
-            <label className="block text-zinc-400 mb-1">{tr('Tratamiento en Español', 'Spanish Form of Address', '西班牙语称呼方式')}</label>
+            <label className="block text-[#94A3B8] mb-1">{tr('Tratamiento en Español', 'Spanish Form of Address', '西班牙语称呼方式')}</label>
             <select
               value={config.tratamientoEs}
               onChange={(e) =>
                 setConfig((p) => ({ ...p, tratamientoEs: e.target.value as 'usted' | 'tu' }))
               }
-              className="w-full bg-slate-950/75 border border-cyan-400/20 rounded-lg px-3 py-2 text-zinc-100 focus:border-cyan-400 focus:outline-none"
+              className="w-full aurora-input rounded-lg px-3 py-2"
             >
               <option value="usted">{tr('Usted (Recomendado alta gama)', 'Formal "Usted" (Recommended)', '尊称 Usted（推荐高端品牌）')}</option>
               <option value="tu">{tr('Tú', 'Informal "Tú"', '亲切称呼 Tú')}</option>
             </select>
           </div>
           <div>
-            <label className="block text-zinc-400 mb-1">{tr('Emojis Máximos', 'Max Emojis', '最多表情符号数')}</label>
+            <label className="block text-[#94A3B8] mb-1">{tr('Emojis Máximos', 'Max Emojis', '最多表情符号数')}</label>
             <select
               value={config.emojiMax}
               onChange={(e) =>
                 setConfig((p) => ({ ...p, emojiMax: Number(e.target.value) === 1 ? 1 : 0 }))
               }
-              className="w-full bg-slate-950/75 border border-cyan-400/20 rounded-lg px-3 py-2 text-zinc-100 focus:border-cyan-400 focus:outline-none"
+              className="w-full aurora-input rounded-lg px-3 py-2"
             >
               <option value={0}>{tr('0 emojis (Por defecto)', '0 emojis (Default)', '0 个表情（默认）')}</option>
               <option value={1}>{tr('1 emoji máximo', '1 emoji max', '最多 1 个表情')}</option>
             </select>
           </div>
           <div>
-            <label className="block text-zinc-400 mb-1">{tr('Horario y Zona Horaria', 'Hours & Timezone', '营业时间与时区')}</label>
+            <label className="block text-[#94A3B8] mb-1">{tr('Horario y Zona Horaria', 'Hours & Timezone', '营业时间与时区')}</label>
             <input
               type="text"
               value={`${config.horarioAtencion} (${config.zonaHoraria})`}
               onChange={(e) => setConfig((p) => ({ ...p, horarioAtencion: e.target.value }))}
-              className="w-full bg-slate-950/75 border border-cyan-400/20 rounded-lg px-3 py-2 text-zinc-100 focus:border-cyan-400 focus:outline-none"
+              className="w-full aurora-input rounded-lg px-3 py-2"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
           <div>
-            <label className="block text-zinc-400 mb-1">{tr('Política Real de Envíos', 'Real Shipping Policy', '真实配送政策')}</label>
+            <label className="block text-[#94A3B8] mb-1">{tr('Política Real de Envíos', 'Real Shipping Policy', '真实配送政策')}</label>
             <textarea
               rows={2}
               value={config.politicaEnvios}
               onChange={(e) => setConfig((p) => ({ ...p, politicaEnvios: e.target.value }))}
-              className="w-full bg-slate-950/75 border border-cyan-400/20 rounded-lg px-3 py-2 text-zinc-100 focus:border-cyan-400 focus:outline-none"
+              className="w-full aurora-input rounded-lg px-3 py-2"
             />
           </div>
           <div>
-            <label className="block text-zinc-400 mb-1">{tr('Política Real de Devoluciones', 'Real Return Policy', '真实退换货政策')}</label>
+            <label className="block text-[#94A3B8] mb-1">{tr('Política Real de Devoluciones', 'Real Return Policy', '真实退换货政策')}</label>
             <textarea
               rows={2}
               value={config.politicaDevoluciones}
               onChange={(e) => setConfig((p) => ({ ...p, politicaDevoluciones: e.target.value }))}
-              className="w-full bg-slate-950/75 border border-cyan-400/20 rounded-lg px-3 py-2 text-zinc-100 focus:border-cyan-400 focus:outline-none"
+              className="w-full aurora-input rounded-lg px-3 py-2"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
           <div>
-            <label className="block text-zinc-400 mb-1">{tr('SLA Crítica (min)', 'Critical SLA (min)', '紧急 SLA（分钟）')}</label>
+            <label className="block text-[#94A3B8] mb-1">{tr('SLA Crítica (min)', 'Critical SLA (min)', '紧急 SLA（分钟）')}</label>
             <input
               type="number"
               min={1}
@@ -381,11 +381,11 @@ export const MerchantVectorTab: React.FC<MerchantVectorTabProps> = ({
               onChange={(e) =>
                 setConfig((p) => ({ ...p, slaCriticaMin: Number(e.target.value) || 15 }))
               }
-              className="w-full bg-slate-950/75 border border-cyan-400/20 rounded-lg px-3 py-2 text-zinc-100 focus:border-cyan-400 focus:outline-none tabular-nums"
+              className="w-full aurora-input rounded-lg px-3 py-2 tabular-nums"
             />
           </div>
           <div>
-            <label className="block text-zinc-400 mb-1">{tr('SLA Alta (min)', 'High SLA (min)', '高优先级 SLA（分钟）')}</label>
+            <label className="block text-[#94A3B8] mb-1">{tr('SLA Alta (min)', 'High SLA (min)', '高优先级 SLA（分钟）')}</label>
             <input
               type="number"
               min={1}
@@ -394,11 +394,11 @@ export const MerchantVectorTab: React.FC<MerchantVectorTabProps> = ({
               onChange={(e) =>
                 setConfig((p) => ({ ...p, slaAltaMin: Number(e.target.value) || 60 }))
               }
-              className="w-full bg-slate-950/75 border border-cyan-400/20 rounded-lg px-3 py-2 text-zinc-100 focus:border-cyan-400 focus:outline-none tabular-nums"
+              className="w-full aurora-input rounded-lg px-3 py-2 tabular-nums"
             />
           </div>
           <div>
-            <label className="block text-zinc-400 mb-1">{tr('Intentos Máx. Bot', 'Max Bot Attempts', '机器人最多尝试次数')}</label>
+            <label className="block text-[#94A3B8] mb-1">{tr('Intentos Máx. Bot', 'Max Bot Attempts', '机器人最多尝试次数')}</label>
             <input
               type="number"
               min={1}
@@ -407,16 +407,16 @@ export const MerchantVectorTab: React.FC<MerchantVectorTabProps> = ({
               onChange={(e) =>
                 setConfig((p) => ({ ...p, maxIntentosBot: Number(e.target.value) || 3 }))
               }
-              className="w-full bg-slate-950/75 border border-cyan-400/20 rounded-lg px-3 py-2 text-zinc-100 focus:border-cyan-400 focus:outline-none tabular-nums"
+              className="w-full aurora-input rounded-lg px-3 py-2 tabular-nums"
             />
           </div>
           <div>
-            <label className="block text-zinc-400 mb-1">{tr('Cola N1 (Marca)', 'N1 Queue (Brand)', 'N1 队列（品牌）')}</label>
+            <label className="block text-[#94A3B8] mb-1">{tr('Cola N1 (Marca)', 'N1 Queue (Brand)', 'N1 队列（品牌）')}</label>
             <input
               type="text"
               value={config.nivel1Cola}
               onChange={(e) => setConfig((p) => ({ ...p, nivel1Cola: e.target.value }))}
-              className="w-full bg-slate-950/75 border border-cyan-400/20 rounded-lg px-3 py-2 text-zinc-100 focus:border-cyan-400 focus:outline-none"
+              className="w-full aurora-input rounded-lg px-3 py-2"
             />
           </div>
         </div>

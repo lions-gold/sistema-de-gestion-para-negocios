@@ -5,7 +5,6 @@ interface MaterialAssembleLogoProps {
   showText?: boolean;
   className?: string;
   variant?: 'full' | 'compact' | 'monochrome';
-  useAnimatedGif?: boolean;
   heroShowcase?: boolean;
 }
 

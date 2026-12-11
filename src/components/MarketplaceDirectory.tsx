@@ -917,7 +917,7 @@ export const MarketplaceDirectory: React.FC<MarketplaceDirectoryProps> = ({
             }`}
           />
         ))}
-        <span className="ml-1 text-[11px] font-mono text-zinc-400 tabular-nums">
+        <span className="ml-1 text-[11px] font-mono text-[#94A3B8] tabular-nums">
           {Number(rating || 5).toFixed(1)}
         </span>
       </div>

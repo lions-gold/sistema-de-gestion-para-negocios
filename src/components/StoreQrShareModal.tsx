@@ -752,7 +752,7 @@ export const StoreQrShareModal: React.FC<StoreQrShareModalProps> = ({
 
               {socialShareIntents && (
                 <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                  <span className="text-[11px] text-zinc-400 mr-1">
+                  <span className="text-[11px] text-[#94A3B8] mr-1">
                     {tr('Compartir directo:', 'Quick share:', '一键分享到：')}
                   </span>
                   <a
@@ -775,7 +775,7 @@ export const StoreQrShareModal: React.FC<StoreQrShareModalProps> = ({
                     href={socialShareIntents.x}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-white/[0.12] text-[11px] font-semibold text-zinc-200 transition-colors whitespace-nowrap"
+                    className="px-2.5 py-1.5 rounded-lg aurora-btn-secondary text-[11px] font-semibold text-[#F1F5F9] transition-colors whitespace-nowrap"
                   >
                     X / Twitter
                   </a>
