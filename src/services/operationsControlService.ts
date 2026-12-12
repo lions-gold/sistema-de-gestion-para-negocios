@@ -2,6 +2,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   onSnapshot,
   query,
   serverTimestamp,
@@ -197,9 +198,35 @@ export async function upsertPendingCheckoutUser(
   }
 
   try {
-    await setDoc(doc(db, 'stores', store.id, 'pendingUsers', pendingId), payload, {
-      merge: true,
-    });
+    const ref = doc(db, 'stores', store.id, 'pendingUsers', pendingId);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) {
+      await setDoc(ref, payload);
+    } else {
+      const existingData = snap.data() as { userUid?: string; storeOwnerUid?: string };
+      if (existingData.userUid === user.uid) {
+        const buyerUpdates: Record<string, unknown> = {
+          userName: payload.userName,
+          userEmail: payload.userEmail,
+          status: 'pending',
+          stageLabel: payload.stageLabel,
+          itemsCount: payload.itemsCount,
+          subtotalUSD: payload.subtotalUSD,
+          lastActivityAtMs: payload.lastActivityAtMs,
+          updatedAt: serverTimestamp(),
+        };
+        if (payload.userPhone) buyerUpdates.userPhone = payload.userPhone;
+        if (payload.itemsSummary) buyerUpdates.itemsSummary = payload.itemsSummary;
+        await updateDoc(ref, buyerUpdates);
+      } else {
+        await updateDoc(ref, {
+          status: 'pending',
+          stageLabel: payload.stageLabel,
+          lastActivityAtMs: payload.lastActivityAtMs,
+          updatedAt: serverTimestamp(),
+        });
+      }
+    }
     return pendingId;
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
@@ -333,7 +360,23 @@ export async function upsertPendingNotification(
   }
 
   try {
-    await setDoc(doc(db, 'stores', store.id, 'pendingNotifications', notificationId), payload);
+    const ref = doc(db, 'stores', store.id, 'pendingNotifications', notificationId);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) {
+      await setDoc(ref, payload);
+    } else {
+      await updateDoc(ref, {
+        targetEmail: cleanEmail,
+        targetName: payload.targetName,
+        subject: payload.subject,
+        bodySummary: payload.bodySummary,
+        status: 'pending',
+        intervalMinutes,
+        maxAttempts,
+        nextAttemptAtMs: payload.nextAttemptAtMs,
+        updatedAt: serverTimestamp(),
+      });
+    }
     return {
       ...(payload as unknown as StorePendingNotification),
       createdAt: new Date().toISOString(),

@@ -7,7 +7,8 @@ const SUPER_ADMIN_EMAIL = 'empresaalhadiqainvest@gmail.com';
 const DEFAULT_SUPPORT_WA = '584220273766';
 
 function getFirebaseApiKey(): string {
-  if (process.env.VITE_FIREBASE_API_KEY) return process.env.VITE_FIREBASE_API_KEY;
+  const envKey = process.env.FIREBASE_API_KEY || process.env.VITE_FIREBASE_API_KEY;
+  if (envKey) return envKey;
   if (firebaseConfig && typeof firebaseConfig.apiKey === 'string' && firebaseConfig.apiKey) {
     return firebaseConfig.apiKey;
   }

@@ -1,14 +1,17 @@
 import crypto from 'crypto';
 import type { Request, Response, NextFunction } from 'express';
 
-const EPHEMERAL_HMAC_SECRET = crypto.randomBytes(32);
+let ephemeralHmacSecret: Buffer | null = null;
 
 function getHmacKey(): Buffer {
   const configured = (process.env.ANTIBOT_HMAC_SECRET || process.env.AUTH_SECRET || '').trim();
   if (configured.length >= 16) {
     return crypto.createHash('sha256').update(configured).digest();
   }
-  return EPHEMERAL_HMAC_SECRET;
+  if (!ephemeralHmacSecret) {
+    ephemeralHmacSecret = crypto.randomBytes(32);
+  }
+  return ephemeralHmacSecret;
 }
 
 export function getClientIp(req: Request): string {
@@ -83,9 +86,9 @@ const usedChallengeNonces = new Map<string, number>();
 const PENALTY_WINDOW_MS = 15 * 60 * 1000; // 15 minutes temporary jail for active scanners
 const MAX_SCANNER_STRIKES = 4;
 
-// Periodic memory cleanup so long-running servers don't leak bucket entries
-const cleanupTimer = setInterval(() => {
-  const now = Date.now();
+let cleanupTimerStarted = false;
+
+function pruneExpiredShieldEntries(now = Date.now()): void {
   for (const [key, rec] of scannerStrikes.entries()) {
     if (now - rec.lastSeen > 30 * 60 * 1000 && rec.blockedUntil < now) {
       scannerStrikes.delete(key);
@@ -102,9 +105,18 @@ const cleanupTimer = setInterval(() => {
       usedChallengeNonces.delete(nonce);
     }
   }
-}, 5 * 60 * 1000);
-if (typeof cleanupTimer.unref === 'function') {
-  cleanupTimer.unref();
+}
+
+// Lazily start periodic cleanup only inside Node/Express middleware (avoids Cloudflare Workers global-scope timer errors)
+function ensureCleanupTimer(): void {
+  if (cleanupTimerStarted) return;
+  cleanupTimerStarted = true;
+  const cleanupTimer = setInterval(() => {
+    pruneExpiredShieldEntries();
+  }, 5 * 60 * 1000);
+  if (typeof cleanupTimer.unref === 'function') {
+    cleanupTimer.unref();
+  }
 }
 
 function recordScannerStrike(ip: string): boolean {
@@ -159,6 +171,7 @@ export function applyAntiScanAndBotShield(
   res: Response,
   next: NextFunction
 ): void {
+  ensureCleanupTimer();
   const reqPath = req.path || '/';
   const rawUrl = req.originalUrl || req.url || '/';
   const decodedUrl = safeDecode(rawUrl);
@@ -269,7 +282,7 @@ export function applyAntiScanAndBotShield(
       limit = 20;
     } else if (
       reqPath.startsWith('/api/vector/') ||
-      reqPath.startsWith('/api/payment-proof/')
+      reqPath.startsWith('/api/payments/')
     ) {
       bucketGroup = 'api_ai_notify';
       limit = 40;
@@ -364,6 +377,8 @@ export function verifyAntiBotChallenge(
   if (!Number.isFinite(expiresAt) || Date.now() > expiresAt) {
     return { valid: false, reason: 'El reto de seguridad expiró. Genera uno nuevo.' };
   }
+
+  pruneExpiredShieldEntries();
 
   if (usedChallengeNonces.has(nonce)) {
     return { valid: false, reason: 'Este reto ya fue utilizado.' };

@@ -470,7 +470,9 @@ export function applyStorefrontMetaTags(
 
   const safeLogo = isSafeHttpUrl(store.logoUrl)
     ? store.logoUrl
-    : `${origin}/pwa-512x512.png`;
+    : isSafeHttpUrl(store.bannerUrl)
+      ? store.bannerUrl
+      : `${origin}/pwa-512x512.png`;
 
   setMetaTag('meta[property="og:title"]', 'property', 'og:title', title);
   setMetaTag('meta[property="og:description"]', 'property', 'og:description', description);

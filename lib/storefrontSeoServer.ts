@@ -79,9 +79,12 @@ export interface ResolvedPublicStore {
   registeredOwnerName?: string;
   rif?: string;
   logoUrl?: string;
+  bannerUrl?: string;
   businessWhatsapp?: string;
   category?: string;
   description?: string;
+  physicalAddress?: string;
+  businessHours?: string;
   socialLinks?: Record<string, string>;
   status: 'active';
   subscriptionPriceUSD?: number;
@@ -302,9 +305,12 @@ function decodeFirestoreFields(fields?: FirestoreFieldMap): ResolvedPublicStore 
     registeredOwnerName: str('registeredOwnerName') || storeName,
     rif: str('rif') || undefined,
     logoUrl: str('logoUrl') || undefined,
+    bannerUrl: str('bannerUrl') || undefined,
     businessWhatsapp: str('businessWhatsapp') || '',
     category: str('category') || undefined,
     description: str('description') || undefined,
+    physicalAddress: str('physicalAddress') || undefined,
+    businessHours: str('businessHours') || undefined,
     socialLinks,
     status: 'active',
     subscriptionPriceUSD: num('subscriptionPriceUSD') ?? 25,
@@ -510,7 +516,9 @@ export function injectStorefrontSeoIntoHtml(
   const image =
     store.logoUrl && /^https?:\/\//i.test(store.logoUrl)
       ? store.logoUrl
-      : `${baseOrigin}/pwa-512x512.png`;
+      : store.bannerUrl && /^https?:\/\//i.test(store.bannerUrl)
+        ? store.bannerUrl
+        : `${baseOrigin}/pwa-512x512.png`;
 
   const eTitle = escapeHtmlAttr(title);
   const eDesc = escapeHtmlAttr(desc);

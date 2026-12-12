@@ -1268,6 +1268,43 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
     }
   };
 
+  const handleDeleteProduct = async (prod: StoreProduct) => {
+    if (!activeStore) return;
+    setIsBusy(true);
+    try {
+      await deleteStoreProduct(activeStore.id, prod.id);
+      if (editingProduct?.id === prod.id) {
+        setEditingProduct(null);
+        setProdName('');
+        setProdDesc('');
+        setProdPrice('');
+        setProdCost('');
+        setProdRating('5');
+        setProdImages([]);
+        setProdImageUrlInput('');
+        setProdSku('');
+        setProdStock('15');
+        setProdAvailableSizes([]);
+        setProdSizeGuide('');
+      }
+      notify(
+        tr(
+          `Producto "${prod.name}" eliminado del catálogo.`,
+          `Product "${prod.name}" deleted from catalog.`,
+          `商品“${prod.name}”已从目录中删除。`
+        )
+      );
+    } catch (err) {
+      notifyError(
+        err instanceof Error
+          ? err.message
+          : tr('Error eliminando producto.', 'Error deleting product.', '删除商品时出错。')
+      );
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
   const resetStoreMethodForm = () => {
     setEditingStoreMethod(null);
     setStPmName('');
@@ -3973,8 +4010,10 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                           <Edit3 className="w-3.5 h-3.5" />
                         </button>
                         <button
-                          onClick={() => deleteStoreProduct(activeStore.id, prod.id)}
-                          className="p-2 rounded-lg bg-rose-950/60 hover:bg-rose-900/70 border border-rose-500/30 text-rose-300 transition-colors"
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => handleDeleteProduct(prod)}
+                          className="p-2 rounded-lg bg-rose-950/60 hover:bg-rose-900/70 border border-rose-500/30 text-rose-300 transition-colors disabled:opacity-50"
                           title={t.common.delete}
                         >
                           <Trash2 className="w-3.5 h-3.5" />

@@ -28,6 +28,8 @@ export interface Product {
   storefrontProductId?: string;
   availableSizes?: string[];
   sizeGuide?: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
 }
 
 export interface CartItem {

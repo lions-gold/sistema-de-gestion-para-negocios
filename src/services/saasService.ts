@@ -1,12 +1,14 @@
 import {
   collection,
   doc,
+  DocumentReference,
   getDoc,
   getDocs,
   onSnapshot,
   query,
   serverTimestamp,
   setDoc,
+  Timestamp,
   updateDoc,
   deleteDoc,
   deleteField,
@@ -131,9 +133,57 @@ export function makeSafeDocId(prefix: string): string {
   return `${prefix}-${Date.now()}-${rand}`.replace(/[^a-zA-Z0-9_-]/g, '');
 }
 
-/**
-export const MAX_PRODUCT_IMAGES = 8;
-export const MAX_PRODUCT_IMAGES_TOTAL_BYTES = 650000;
+export function coerceFirestoreTimestamp(value: unknown): Timestamp | null {
+  if (!value) return null;
+  if (value instanceof Timestamp) return value;
+  if (typeof value === 'object' && value !== null) {
+    const rec = value as {
+      seconds?: unknown;
+      nanoseconds?: unknown;
+      _seconds?: unknown;
+      _nanoseconds?: unknown;
+    };
+    const sec =
+      typeof rec.seconds === 'number'
+        ? rec.seconds
+        : typeof rec._seconds === 'number'
+          ? rec._seconds
+          : null;
+    const ns =
+      typeof rec.nanoseconds === 'number'
+        ? rec.nanoseconds
+        : typeof rec._nanoseconds === 'number'
+          ? rec._nanoseconds
+          : 0;
+    if (sec !== null && Number.isFinite(sec)) {
+      return new Timestamp(
+        Math.floor(sec),
+        Math.max(0, Math.floor(Number.isFinite(ns) ? ns : 0))
+      );
+    }
+  }
+  return null;
+}
+
+async function resolvePreservedCreatedAt(
+  ref: DocumentReference,
+  candidate?: unknown
+): Promise<Timestamp | ReturnType<typeof serverTimestamp>> {
+  const coerced = coerceFirestoreTimestamp(candidate);
+  if (coerced) return coerced;
+  try {
+    const snap = await getDoc(ref);
+    if (snap.exists()) {
+      const existing = coerceFirestoreTimestamp(
+        (snap.data() as { createdAt?: unknown })?.createdAt
+      );
+      if (existing) return existing;
+    }
+  } catch {
+    // Ignore read error when offline; fallback handles create or queued sync
+  }
+  return serverTimestamp();
+}
 
 /**
  * Compresses an uploaded image file to JPEG DataURL (default <= ~145KB, or custom maxBytes) so it safely fits Firestore limits
@@ -868,21 +918,27 @@ export async function saveSalesPaymentMethod(
     throw new Error('Debes indicar el nombre del método de pago para ventas (mínimo 2 caracteres).');
   }
 
-  const payload: Record<string, unknown> = {
-    id: methodId,
-    name: cleanName,
-    currency: input.currency || 'USD',
-    appliesIgtf: Boolean(input.appliesIgtf),
-    isActive: Boolean(input.isActive),
-    createdAt: existingMethod?.createdAt || serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  };
-  if (input.description && input.description.trim()) {
-    payload.description = input.description.trim().slice(0, 240);
-  }
-
   try {
-    await setDoc(doc(db, 'salesPaymentMethods', methodId), payload);
+    const targetRef = doc(db, 'salesPaymentMethods', methodId);
+    const preservedCreatedAt = await resolvePreservedCreatedAt(
+      targetRef,
+      existingMethod?.createdAt
+    );
+
+    const payload: Record<string, unknown> = {
+      id: methodId,
+      name: cleanName,
+      currency: input.currency || 'USD',
+      appliesIgtf: Boolean(input.appliesIgtf),
+      isActive: Boolean(input.isActive),
+      createdAt: preservedCreatedAt,
+      updatedAt: serverTimestamp(),
+    };
+    if (input.description && input.description.trim()) {
+      payload.description = input.description.trim().slice(0, 240);
+    }
+
+    await setDoc(targetRef, payload);
     return {
       ...payload,
       createdAt: existingMethod?.createdAt || new Date().toISOString(),
@@ -1512,35 +1568,38 @@ export async function updateStoreTenantByOwner(
         : store.defaultClothingSizes,
   };
 
-  const nextPayload: Record<string, unknown> = {
-    id: store.id,
-    slug: nextSlug,
-    ownerUid: store.ownerUid,
-    storeName: optionalMerged.storeName,
-    registeredOwnerName: optionalMerged.registeredOwnerName,
-    businessWhatsapp: optionalMerged.businessWhatsapp,
-    status: store.status,
-    subscriptionPriceUSD: 25,
-    nationalShippingEnabled: optionalMerged.nationalShippingEnabled,
-    localDeliveryEnabled: optionalMerged.localDeliveryEnabled,
-    pickupEnabled: optionalMerged.pickupEnabled,
-    ...(store.warehousePosEnabled !== undefined
-      ? { warehousePosEnabled: store.warehousePosEnabled }
-      : {}),
-    ...(store.referralCode ? { referralCode: store.referralCode } : {}),
-    ...(store.referredByCode ? { referredByCode: store.referredByCode } : {}),
-    ...(store.referredByStoreId ? { referredByStoreId: store.referredByStoreId } : {}),
-    ...(store.referredByStoreName ? { referredByStoreName: store.referredByStoreName } : {}),
-    ...(store.referralRewardGranted !== undefined
-      ? { referralRewardGranted: store.referralRewardGranted }
-      : {}),
-    ...buildCleanStoreOptionalFields(optionalMerged),
-    createdAt: store.createdAt,
-    updatedAt: serverTimestamp(),
-  };
-
   try {
-    await setDoc(doc(db, 'stores', store.id), nextPayload);
+    const storeRef = doc(db, 'stores', store.id);
+    const preservedCreatedAt = await resolvePreservedCreatedAt(storeRef, store.createdAt);
+
+    const nextPayload: Record<string, unknown> = {
+      id: store.id,
+      slug: nextSlug,
+      ownerUid: store.ownerUid,
+      storeName: optionalMerged.storeName,
+      registeredOwnerName: optionalMerged.registeredOwnerName,
+      businessWhatsapp: optionalMerged.businessWhatsapp,
+      status: store.status,
+      subscriptionPriceUSD: 25,
+      nationalShippingEnabled: optionalMerged.nationalShippingEnabled,
+      localDeliveryEnabled: optionalMerged.localDeliveryEnabled,
+      pickupEnabled: optionalMerged.pickupEnabled,
+      ...(store.warehousePosEnabled !== undefined
+        ? { warehousePosEnabled: store.warehousePosEnabled }
+        : {}),
+      ...(store.referralCode ? { referralCode: store.referralCode } : {}),
+      ...(store.referredByCode ? { referredByCode: store.referredByCode } : {}),
+      ...(store.referredByStoreId ? { referredByStoreId: store.referredByStoreId } : {}),
+      ...(store.referredByStoreName ? { referredByStoreName: store.referredByStoreName } : {}),
+      ...(store.referralRewardGranted !== undefined
+        ? { referralRewardGranted: store.referralRewardGranted }
+        : {}),
+      ...buildCleanStoreOptionalFields(optionalMerged),
+      createdAt: preservedCreatedAt,
+      updatedAt: serverTimestamp(),
+    };
+
+    await setDoc(storeRef, nextPayload);
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
@@ -1803,39 +1862,42 @@ export async function adminUpdateStoreAndOwner(
     defaultClothingSizes: store.defaultClothingSizes,
   };
 
-  const nextStorePayload: Record<string, unknown> = {
-    id: store.id,
-    slug: nextSlug,
-    ownerUid: store.ownerUid,
-    storeName: cleanStoreName,
-    registeredOwnerName: cleanOwnerName,
-    businessWhatsapp: cleanWhatsapp,
-    status: updates.status ?? store.status,
-    subscriptionPriceUSD: 25,
-    nationalShippingEnabled: optionalMerged.nationalShippingEnabled,
-    localDeliveryEnabled: optionalMerged.localDeliveryEnabled,
-    pickupEnabled: optionalMerged.pickupEnabled,
-    ...(updates.warehousePosEnabled !== undefined
-      ? { warehousePosEnabled: updates.warehousePosEnabled }
-      : store.warehousePosEnabled !== undefined
-        ? { warehousePosEnabled: store.warehousePosEnabled }
-        : {}),
-    ...(store.referralCode ? { referralCode: store.referralCode } : {}),
-    ...(store.referredByCode ? { referredByCode: store.referredByCode } : {}),
-    ...(store.referredByStoreId ? { referredByStoreId: store.referredByStoreId } : {}),
-    ...(store.referredByStoreName ? { referredByStoreName: store.referredByStoreName } : {}),
-    ...(store.referralRewardGranted !== undefined
-      ? { referralRewardGranted: store.referralRewardGranted }
-      : {}),
-    ...buildCleanStoreOptionalFields(optionalMerged),
-    createdAt: store.createdAt,
-    updatedAt: serverTimestamp(),
-  };
-
   const path = `stores/${store.id}`;
   try {
+    const storeRef = doc(db, 'stores', store.id);
+    const preservedCreatedAt = await resolvePreservedCreatedAt(storeRef, store.createdAt);
+
+    const nextStorePayload: Record<string, unknown> = {
+      id: store.id,
+      slug: nextSlug,
+      ownerUid: store.ownerUid,
+      storeName: cleanStoreName,
+      registeredOwnerName: cleanOwnerName,
+      businessWhatsapp: cleanWhatsapp,
+      status: updates.status ?? store.status,
+      subscriptionPriceUSD: 25,
+      nationalShippingEnabled: optionalMerged.nationalShippingEnabled,
+      localDeliveryEnabled: optionalMerged.localDeliveryEnabled,
+      pickupEnabled: optionalMerged.pickupEnabled,
+      ...(updates.warehousePosEnabled !== undefined
+        ? { warehousePosEnabled: updates.warehousePosEnabled }
+        : store.warehousePosEnabled !== undefined
+          ? { warehousePosEnabled: store.warehousePosEnabled }
+          : {}),
+      ...(store.referralCode ? { referralCode: store.referralCode } : {}),
+      ...(store.referredByCode ? { referredByCode: store.referredByCode } : {}),
+      ...(store.referredByStoreId ? { referredByStoreId: store.referredByStoreId } : {}),
+      ...(store.referredByStoreName ? { referredByStoreName: store.referredByStoreName } : {}),
+      ...(store.referralRewardGranted !== undefined
+        ? { referralRewardGranted: store.referralRewardGranted }
+        : {}),
+      ...buildCleanStoreOptionalFields(optionalMerged),
+      createdAt: preservedCreatedAt,
+      updatedAt: serverTimestamp(),
+    };
+
     const batch = writeBatch(db);
-    batch.set(doc(db, 'stores', store.id), nextStorePayload);
+    batch.set(storeRef, nextStorePayload);
 
     const accountRef = doc(db, 'stores', store.id, 'private', 'account');
     const accountSnap = await getDoc(accountRef);
@@ -2491,15 +2553,20 @@ export async function saveStoreProduct(
 ): Promise<void> {
   const productId = existingProduct?.id || input.id || makeSafeDocId('prod');
   const path = `stores/${storeId}/products/${productId}`;
-  const docPayload = buildProductFirestoreDoc(
-    storeId,
-    ownerUid,
-    productId,
-    input,
-    existingProduct?.createdAt
-  );
   try {
-    await setDoc(doc(db, 'stores', storeId, 'products', productId), docPayload);
+    const productRef = doc(db, 'stores', storeId, 'products', productId);
+    const preservedCreatedAt = await resolvePreservedCreatedAt(
+      productRef,
+      existingProduct?.createdAt
+    );
+    const docPayload = buildProductFirestoreDoc(
+      storeId,
+      ownerUid,
+      productId,
+      input,
+      preservedCreatedAt
+    );
+    await setDoc(productRef, docPayload);
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
   }
@@ -3628,9 +3695,14 @@ export async function saveWarehouseProductInCloud(
 ): Promise<void> {
   const path = `stores/${storeId}/warehouseProducts/${product.id}`;
   try {
+    const whRef = doc(db, 'stores', storeId, 'warehouseProducts', product.id);
+    const preservedCreatedAt = await resolvePreservedCreatedAt(
+      whRef,
+      existingCreatedAt ?? product.createdAt
+    );
     await setDoc(
-      doc(db, 'stores', storeId, 'warehouseProducts', product.id),
-      buildWarehouseProductDoc(storeId, ownerUid, product, existingCreatedAt)
+      whRef,
+      buildWarehouseProductDoc(storeId, ownerUid, product, preservedCreatedAt)
     );
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
@@ -3645,13 +3717,27 @@ export async function importWarehouseProductsBatchInCloud(
   if (products.length === 0) return;
   const path = `stores/${storeId}/warehouseProducts`;
   try {
+    const existingCreatedMap = new Map<string, Timestamp>();
+    const needsLookup = products.some((p) => !coerceFirestoreTimestamp(p.createdAt));
+    if (needsLookup) {
+      const existingSnap = await getDocs(
+        query(collection(db, 'stores', storeId, 'warehouseProducts'), where('ownerUid', '==', ownerUid))
+      );
+      existingSnap.docs.forEach((d) => {
+        const ts = coerceFirestoreTimestamp((d.data() as { createdAt?: unknown })?.createdAt);
+        if (ts) existingCreatedMap.set(d.id, ts);
+      });
+    }
+
     for (let i = 0; i < products.length; i += 400) {
       const chunk = products.slice(i, i + 400);
       const batch = writeBatch(db);
       for (const prod of chunk) {
+        const preservedCreatedAt =
+          coerceFirestoreTimestamp(prod.createdAt) ?? existingCreatedMap.get(prod.id);
         batch.set(
           doc(db, 'stores', storeId, 'warehouseProducts', prod.id),
-          buildWarehouseProductDoc(storeId, ownerUid, prod)
+          buildWarehouseProductDoc(storeId, ownerUid, prod, preservedCreatedAt)
         );
       }
       await batch.commit();
@@ -3754,42 +3840,54 @@ export async function syncWarehouseProductToStorefront(
     product.storefrontProductId || existingStorefrontProduct?.id || makeSafeDocId('prod');
   const path = `stores/${store.id}/products/${storefrontId}`;
 
-  const sfDoc = buildProductFirestoreDoc(
-    store.id,
-    ownerUid,
-    storefrontId,
-    {
-      id: storefrontId,
-      name: product.name,
-      description:
-        product.description?.trim() ||
-        `${product.name} · Disponible en ${store.storeName} (${product.unit || 'und'})`,
-      priceUSD: product.priceUSD,
-      costUSD: product.costUSD,
-      rating: product.rating ?? 5,
-      imageUrl: getProductImages(product)[0],
-      imageUrls: getProductImages(product),
-      category: product.category || 'General',
-      sku: product.sku,
-      stock: product.stock,
-      minStock: product.minStock,
-      unit: product.unit || 'und',
-      availableSizes: product.availableSizes,
-      sizeGuide: product.sizeGuide,
-      isActive: true,
-    },
-    existingStorefrontProduct?.createdAt
-  );
-
   try {
+    const sfRef = doc(db, 'stores', store.id, 'products', storefrontId);
+    const whRef = doc(db, 'stores', store.id, 'warehouseProducts', product.id);
+    const [preservedSfCreatedAt, preservedWhCreatedAt] = await Promise.all([
+      resolvePreservedCreatedAt(sfRef, existingStorefrontProduct?.createdAt),
+      resolvePreservedCreatedAt(whRef, product.createdAt),
+    ]);
+
+    const sfDoc = buildProductFirestoreDoc(
+      store.id,
+      ownerUid,
+      storefrontId,
+      {
+        id: storefrontId,
+        name: product.name,
+        description:
+          product.description?.trim() ||
+          `${product.name} · Disponible en ${store.storeName} (${product.unit || 'und'})`,
+        priceUSD: product.priceUSD,
+        costUSD: product.costUSD,
+        rating: product.rating ?? 5,
+        imageUrl: getProductImages(product)[0],
+        imageUrls: getProductImages(product),
+        category: product.category || 'General',
+        sku: product.sku,
+        stock: product.stock,
+        minStock: product.minStock,
+        unit: product.unit || 'und',
+        availableSizes: product.availableSizes,
+        sizeGuide: product.sizeGuide,
+        isActive: true,
+      },
+      preservedSfCreatedAt
+    );
+
     const batch = writeBatch(db);
-    batch.set(doc(db, 'stores', store.id, 'products', storefrontId), sfDoc);
+    batch.set(sfRef, sfDoc);
     batch.set(
-      doc(db, 'stores', store.id, 'warehouseProducts', product.id),
-      buildWarehouseProductDoc(store.id, ownerUid, {
-        ...product,
-        storefrontProductId: storefrontId,
-      })
+      whRef,
+      buildWarehouseProductDoc(
+        store.id,
+        ownerUid,
+        {
+          ...product,
+          storefrontProductId: storefrontId,
+        },
+        preservedWhCreatedAt
+      )
     );
     await batch.commit();
     return storefrontId;
@@ -3808,59 +3906,108 @@ export async function syncAllWarehouseProductsToStorefront(
     return { syncedCount: 0, updatedWarehouseProducts: warehouseProducts };
   }
 
-  const updatedWarehouseProducts: Product[] = [];
-  const pairs: Array<{
-    wh: Product;
-    sfId: string;
-    sfDoc: Record<string, unknown>;
-  }> = [];
-
-  for (const prod of warehouseProducts) {
-    const matchedBySku =
-      !prod.storefrontProductId && prod.sku
-        ? existingStoreProducts.find(
-            (sp) => sp.sku && sp.sku.trim().toLowerCase() === prod.sku.trim().toLowerCase()
-          )
-        : undefined;
-    const matchedExisting =
-      existingStoreProducts.find((sp) => sp.id === prod.storefrontProductId) || matchedBySku;
-
-    const sfId = prod.storefrontProductId || matchedExisting?.id || makeSafeDocId('prod');
-    const updatedWh: Product = { ...prod, storefrontProductId: sfId };
-    updatedWarehouseProducts.push(updatedWh);
-
-    const sfDoc = buildProductFirestoreDoc(
-      store.id,
-      ownerUid,
-      sfId,
-      {
-        id: sfId,
-        name: prod.name,
-        description:
-          prod.description?.trim() ||
-          `${prod.name} · Disponible en ${store.storeName} (${prod.unit || 'und'})`,
-        priceUSD: prod.priceUSD,
-        costUSD: prod.costUSD,
-        rating: prod.rating ?? 5,
-        imageUrl: getProductImages(prod)[0],
-        imageUrls: getProductImages(prod),
-        category: prod.category || 'General',
-        sku: prod.sku,
-        stock: prod.stock,
-        minStock: prod.minStock,
-        unit: prod.unit || 'und',
-        availableSizes: prod.availableSizes,
-        sizeGuide: prod.sizeGuide,
-        isActive: true,
-      },
-      matchedExisting?.createdAt
-    );
-
-    pairs.push({ wh: updatedWh, sfId, sfDoc });
-  }
-
   const path = `stores/${store.id}/products`;
   try {
+    const whCreatedMap = new Map<string, Timestamp>();
+    const sfCreatedMap = new Map<string, Timestamp>();
+
+    const needsWhLookup = warehouseProducts.some((p) => !coerceFirestoreTimestamp(p.createdAt));
+    const needsSfLookup = warehouseProducts.some((p) => {
+      const matched =
+        existingStoreProducts.find((sp) => sp.id === p.storefrontProductId) ||
+        (!p.storefrontProductId && p.sku
+          ? existingStoreProducts.find(
+              (sp) => sp.sku && sp.sku.trim().toLowerCase() === p.sku.trim().toLowerCase()
+            )
+          : undefined);
+      return !matched || !coerceFirestoreTimestamp(matched.createdAt);
+    });
+
+    const [whSnap, sfSnap] = await Promise.all([
+      needsWhLookup
+        ? getDocs(
+            query(
+              collection(db, 'stores', store.id, 'warehouseProducts'),
+              where('ownerUid', '==', ownerUid)
+            )
+          )
+        : Promise.resolve(null),
+      needsSfLookup
+        ? getDocs(
+            query(
+              collection(db, 'stores', store.id, 'products'),
+              where('ownerUid', '==', ownerUid)
+            )
+          )
+        : Promise.resolve(null),
+    ]);
+
+    whSnap?.docs.forEach((d) => {
+      const ts = coerceFirestoreTimestamp((d.data() as { createdAt?: unknown })?.createdAt);
+      if (ts) whCreatedMap.set(d.id, ts);
+    });
+    sfSnap?.docs.forEach((d) => {
+      const ts = coerceFirestoreTimestamp((d.data() as { createdAt?: unknown })?.createdAt);
+      if (ts) sfCreatedMap.set(d.id, ts);
+    });
+
+    const updatedWarehouseProducts: Product[] = [];
+    const pairs: Array<{
+      wh: Product;
+      whCreatedAt?: Timestamp;
+      sfId: string;
+      sfDoc: Record<string, unknown>;
+    }> = [];
+
+    for (const prod of warehouseProducts) {
+      const matchedBySku =
+        !prod.storefrontProductId && prod.sku
+          ? existingStoreProducts.find(
+              (sp) => sp.sku && sp.sku.trim().toLowerCase() === prod.sku.trim().toLowerCase()
+            )
+          : undefined;
+      const matchedExisting =
+        existingStoreProducts.find((sp) => sp.id === prod.storefrontProductId) || matchedBySku;
+
+      const sfId = prod.storefrontProductId || matchedExisting?.id || makeSafeDocId('prod');
+      const updatedWh: Product = { ...prod, storefrontProductId: sfId };
+      updatedWarehouseProducts.push(updatedWh);
+
+      const preservedSfCreatedAt =
+        coerceFirestoreTimestamp(matchedExisting?.createdAt) ?? sfCreatedMap.get(sfId);
+      const preservedWhCreatedAt =
+        coerceFirestoreTimestamp(prod.createdAt) ?? whCreatedMap.get(prod.id);
+
+      const sfDoc = buildProductFirestoreDoc(
+        store.id,
+        ownerUid,
+        sfId,
+        {
+          id: sfId,
+          name: prod.name,
+          description:
+            prod.description?.trim() ||
+            `${prod.name} · Disponible en ${store.storeName} (${prod.unit || 'und'})`,
+          priceUSD: prod.priceUSD,
+          costUSD: prod.costUSD,
+          rating: prod.rating ?? 5,
+          imageUrl: getProductImages(prod)[0],
+          imageUrls: getProductImages(prod),
+          category: prod.category || 'General',
+          sku: prod.sku,
+          stock: prod.stock,
+          minStock: prod.minStock,
+          unit: prod.unit || 'und',
+          availableSizes: prod.availableSizes,
+          sizeGuide: prod.sizeGuide,
+          isActive: true,
+        },
+        preservedSfCreatedAt
+      );
+
+      pairs.push({ wh: updatedWh, whCreatedAt: preservedWhCreatedAt, sfId, sfDoc });
+    }
+
     // 200 pairs = 400 writes per Firestore batch (< 500 limit)
     for (let i = 0; i < pairs.length; i += 200) {
       const chunk = pairs.slice(i, i + 200);
@@ -3869,7 +4016,7 @@ export async function syncAllWarehouseProductsToStorefront(
         batch.set(doc(db, 'stores', store.id, 'products', pair.sfId), pair.sfDoc);
         batch.set(
           doc(db, 'stores', store.id, 'warehouseProducts', pair.wh.id),
-          buildWarehouseProductDoc(store.id, ownerUid, pair.wh)
+          buildWarehouseProductDoc(store.id, ownerUid, pair.wh, pair.whCreatedAt)
         );
       }
       await batch.commit();
@@ -3995,26 +4142,29 @@ export async function savePlatformGuideVideo(
   const cleanOrder = Math.max(0, Math.min(9999, Math.round(Number(input.sortOrder) || 0)));
   const createdByEmail = (adminUser.email || SUPER_ADMIN_EMAIL).trim().slice(0, 160);
 
-  const payload: Record<string, unknown> = {
-    id: docId,
-    title: cleanTitle,
-    youtubeUrl: cleanUrl.length >= 8 ? cleanUrl : `https://www.youtube.com/watch?v=${youtubeId}`,
-    youtubeId,
-    audience: input.audience,
-    language: input.language,
-    sortOrder: cleanOrder,
-    isActive: Boolean(input.isActive),
-    createdByEmail,
-    createdAt: input.existingCreatedAt || serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  };
-
-  if (cleanDesc) {
-    payload.description = cleanDesc;
-  }
-
   try {
-    await setDoc(doc(db, 'platformGuideVideos', docId), payload);
+    const videoRef = doc(db, 'platformGuideVideos', docId);
+    const preservedCreatedAt = await resolvePreservedCreatedAt(videoRef, input.existingCreatedAt);
+
+    const payload: Record<string, unknown> = {
+      id: docId,
+      title: cleanTitle,
+      youtubeUrl: cleanUrl.length >= 8 ? cleanUrl : `https://www.youtube.com/watch?v=${youtubeId}`,
+      youtubeId,
+      audience: input.audience,
+      language: input.language,
+      sortOrder: cleanOrder,
+      isActive: Boolean(input.isActive),
+      createdByEmail,
+      createdAt: preservedCreatedAt,
+      updatedAt: serverTimestamp(),
+    };
+
+    if (cleanDesc) {
+      payload.description = cleanDesc;
+    }
+
+    await setDoc(videoRef, payload);
     return {
       ...(payload as unknown as PlatformGuideVideo),
       createdAt: new Date().toISOString(),

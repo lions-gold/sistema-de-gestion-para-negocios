@@ -372,7 +372,12 @@ app.get('/api/stores/resolve', async (req, res) => {
     '';
 
   const host = req.headers.host || 'ais-pre-hdtyonewfttsukmm6b3ynl-909389987801.us-east1.run.app';
-  const proto = String(req.headers['x-forwarded-proto'] || (host.includes('localhost') ? 'http' : 'https')).split(',')[0].trim();
+  const proto = String(
+    req.headers['x-forwarded-proto'] ||
+      (host.includes('localhost') || host.includes('127.0.0.1') ? 'http' : 'https')
+  )
+    .split(',')[0]
+    .trim();
   const baseOrigin = `${proto}://${host}`;
 
   if (!candidateSlug) {
@@ -401,7 +406,12 @@ app.all('/api/*', (_req, res) => {
 // Serve dynamic robots.txt with canonical origin (SEO friendly + Anti-Scraper)
 app.get('/robots.txt', (req, res) => {
   const host = req.headers.host || 'ais-pre-hdtyonewfttsukmm6b3ynl-909389987801.us-east1.run.app';
-  const proto = req.headers['x-forwarded-proto'] || (host.includes('localhost') ? 'http' : 'https');
+  const proto = String(
+    req.headers['x-forwarded-proto'] ||
+      (host.includes('localhost') || host.includes('127.0.0.1') ? 'http' : 'https')
+  )
+    .split(',')[0]
+    .trim();
   const baseUrl = `${proto}://${host}`;
   res.type('text/plain').send(
 `# Robots.txt — Smith Solutions E-Commerce
@@ -469,7 +479,12 @@ Sitemap: ${baseUrl}/sitemap.xml
 // Serve dynamic sitemap.xml with live origin, current date, and all active store URLs
 app.get('/sitemap.xml', async (req, res) => {
   const host = req.headers.host || 'ais-pre-hdtyonewfttsukmm6b3ynl-909389987801.us-east1.run.app';
-  const proto = String(req.headers['x-forwarded-proto'] || (host.includes('localhost') ? 'http' : 'https')).split(',')[0].trim();
+  const proto = String(
+    req.headers['x-forwarded-proto'] ||
+      (host.includes('localhost') || host.includes('127.0.0.1') ? 'http' : 'https')
+  )
+    .split(',')[0]
+    .trim();
   const baseUrl = `${proto}://${host}`;
   const today = new Date().toISOString().split('T')[0];
 
@@ -547,7 +562,12 @@ async function startServer() {
     app.get('*', async (req, res) => {
       res.setHeader('Cache-Control', 'no-cache');
       const host = req.headers.host || 'ais-pre-hdtyonewfttsukmm6b3ynl-909389987801.us-east1.run.app';
-      const proto = String(req.headers['x-forwarded-proto'] || (host.includes('localhost') ? 'http' : 'https')).split(',')[0].trim();
+      const proto = String(
+        req.headers['x-forwarded-proto'] ||
+          (host.includes('localhost') || host.includes('127.0.0.1') ? 'http' : 'https')
+      )
+        .split(',')[0]
+        .trim();
       const baseOrigin = `${proto}://${host}`;
       const storeSlug = extractStoreSlugFromRequest(
         req.path,
@@ -615,7 +635,12 @@ async function startServer() {
 
         const rawHtml = fs.readFileSync(path.resolve(__dirname, 'index.html'), 'utf8');
         const transformed = await vite.transformIndexHtml(req.originalUrl, rawHtml);
-        const proto = String(req.headers['x-forwarded-proto'] || (host.includes('localhost') ? 'http' : 'https')).split(',')[0].trim();
+        const proto = String(
+          req.headers['x-forwarded-proto'] ||
+            (host.includes('localhost') || host.includes('127.0.0.1') ? 'http' : 'https')
+        )
+          .split(',')[0]
+          .trim();
         const isCatalogOnly = req.path.startsWith('/catalogo/');
         const personalized = injectStorefrontSeoIntoHtml(
           transformed,
